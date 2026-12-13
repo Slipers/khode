@@ -1,0 +1,780 @@
+%% module: dictionnaires
+titre: Dictionnaires
+court: Clés, valeurs, comptage, regroupement
+objectif: Associer des valeurs à des clés, compter et regrouper rapidement.
+avant: listes, chaines
+%% cours
+## Des clés et des valeurs
+Une liste range par position. Un **dictionnaire** range par **clé** : à chaque clé correspond une **valeur**.
+
+```python run
+ages = {"Ada": 36, "Alan": 41}
+print(ages["Ada"])        # lire
+ages["Grace"] = 85        # ajouter
+ages["Alan"] = 42         # modifier
+print(ages, len(ages))
+```
+
+L'écriture `d[cle] = valeur` crée la clé si elle n'existe pas, et remplace la valeur si elle existe. Le dictionnaire vide se note `{}`.
+
+- Les clés sont **uniques** et **immuables** : nombre, chaîne ou tuple, mais jamais une liste.
+- Les valeurs sont quelconques : nombre, liste, et même un autre dictionnaire.
+
+:::piege KeyError
+Lire une clé absente provoque l'erreur `KeyError`. On vérifie avant avec `if cle in d`.
+:::
+
+## Parcourir
+```python run
+notes = {"Maths": 12, "Physique": 15, "ITC": 18}
+for cle in notes:                  # par clé
+    print(cle, notes[cle])
+for cle, v in notes.items():       # clé et valeur ensemble
+    print(cle, "->", v)
+print(list(notes.keys()), list(notes.values()))
+```
+
+:::retenir
+`for x in d` parcourt les **clés**, pas les valeurs.
+:::
+
+?? sortie
+-- code
+d = {"a": 1, "b": 2}
+d["a"] = d["a"] + 5
+d["c"] = 0
+print(len(d), d["a"], 2 in d)
+-- explication
+`in` cherche parmi les **clés** : 2 est une valeur, donc `2 in d` est faux.
+??fin
+
+## Compter avec un dictionnaire
+Le motif à connaître par cœur : pour chaque élément, soit c'est la première fois qu'on le voit, soit on augmente son compteur.
+
+```python run
+def compte(L):
+    d = {}
+    for x in L:
+        if x in d:
+            d[x] = d[x] + 1
+        else:
+            d[x] = 1
+    return d
+
+print(compte([1, 2, 7, 2, 4, 2]))
+print(compte("banane"))
+```
+
+Même idée pour **regrouper** : au lieu d'un compteur, la valeur est une liste.
+
+```python run
+d = {}
+for mot in ["arbre", "banc", "avion", "bol"]:
+    c = mot[0]
+    if c not in d:
+        d[c] = []
+    d[c].append(mot)
+print(d)
+```
+
+## Pourquoi c'est rapide
+Chercher `x in L` dans une liste demande de la parcourir. Chercher `x in d` dans un dictionnaire prend un temps **constant** en moyenne, quelle que soit sa taille.
+
+Un dictionnaire est une **table de hachage** : une fonction de hachage transforme la clé en un numéro de case, et Python va directement la voir. C'est pour cela que la clé doit être immuable : si elle changeait, on ne la retrouverait plus.
+
+:::concours
+Remplacer `x in liste` par `x in dictionnaire` dans une boucle fait souvent passer un algorithme de $O(n^2)$ à $O(n)$. C'est une réponse attendue aux questions « comment améliorer la complexité ? ».
+:::
+
+## Supprimer et construire
+```python run
+d = {k: k ** 2 for k in range(4)}    # en compréhension
+print(d)
+v = d.pop(2)                         # retire la clé 2 et renvoie sa valeur
+print(v, d)
+```
+
+## Des dictionnaires dans des dictionnaires
+```python run
+classe = {"Alain": {"Maths": [12, 3], "PC": [17]},
+          "Céline": {"Maths": [17, 15], "PC": [12, 14]}}
+print(classe["Céline"]["Maths"])         # liste de notes
+print(classe["Céline"]["Maths"][0])      # première note
+```
+
+On lit de gauche à droite : chaque crochet descend d'un niveau.
+%% fiche
+- `d = {}`, `d[cle] = v` (ajoute ou remplace), `d[cle]` (lit, `KeyError` si absente).
+- `cle in d` teste les **clés**, en temps constant.
+- `for cle in d`, `for cle, v in d.items()`, `d.values()`.
+- Compter : `if x in d: d[x] += 1` sinon `d[x] = 1`.
+- Regrouper : `if c not in d: d[c] = []` puis `d[c].append(x)`.
+- Clés immuables (nombre, chaîne, tuple). `d.pop(cle)` supprime.
+- Table de hachage : accès en temps constant en moyenne.
+%% exo: 1 | Lire et modifier | TP
+?? sortie
+-- code
+d = {"a": 1, "b": 2, "c": 3}
+d["§k:b|a§"] = 10
+d["z"] = 4
+print(len(d), d["b"])
+-- explication
+Écrire sur une clé existante remplace la valeur. Écrire sur une clé nouvelle l'ajoute.
+?? sortie
+-- code
+d = {3: "trois", 5: "cinq"}
+for x in d:
+    print(x)
+-- explication
+Le parcours direct donne les clés.
+?? qcm
+Lesquelles de ces valeurs peuvent servir de clé ?
+- [x] `"nom"`
+- [x] `(2, 3)`
+- [ ] `[2, 3]`
+- [x] `42`
+-- explication
+Une clé doit être immuable. Une liste est modifiable, donc refusée.
+%% exo: 1 | Un premier dictionnaire
+-- fourni
+stock = {"cahier": 12, "stylo": 40, "gomme": 0}
+?? code
+Ajoute à `stock` la clé `"regle"` avec la valeur 7, et augmente de 5 le nombre de cahiers.
+-- solution
+stock["regle"] = 7
+stock["cahier"] = stock["cahier"] + 5
+-- tests
+stock["regle"] == 7
+stock["cahier"] == 17
+stock["stylo"] == 40
+?? code
+Écris `quantite(d, nom)` qui renvoie la quantité de `nom` dans le dictionnaire `d`, ou 0 si l'article n'existe pas.
+-- depart
+def quantite(d, nom):
+
+-- solution
+def quantite(d, nom):
+    if nom in d:
+        return d[nom]
+    return 0
+-- tests
+quantite({"a": 3}, "a") == 3
+quantite({"a": 3}, "b") == 0
+quantite({}, "a") == 0
+?? code
+Écris `total(d)` qui renvoie la somme des valeurs de `d`, sans `sum`.
+-- depart
+def total(d):
+
+-- solution
+def total(d):
+    s = 0
+    for cle in d:
+        s = s + d[cle]
+    return s
+-- tests
+total({"a": 3, "b": 4}) == 7
+total({}) == 0
+%% exo: 1 | Compter | TP
+?? code
+Écris `compte(L)` qui renvoie un dictionnaire associant à chaque valeur de `L` son nombre d'apparitions.
+-- depart
+def compte(L):
+
+-- solution
+def compte(L):
+    d = {}
+    for x in L:
+        if x in d:
+            d[x] = d[x] + 1
+        else:
+            d[x] = 1
+    return d
+-- tests
+compte([1, 2, 7, -5, 2, 4, 2]) == {1: 1, 2: 3, 7: 1, -5: 1, 4: 1}
+compte([]) == {}
+compte("KIWI") == {"K": 1, "I": 2, "W": 1}
+-- indice
+Deux cas : la clé est déjà dans `d`, ou c'est la première fois.
+?? code
+Écris `positions(L)` qui associe à chaque valeur la liste de ses indices.
+-- depart
+def positions(L):
+
+-- solution
+def positions(L):
+    d = {}
+    for i in range(len(L)):
+        if L[i] not in d:
+            d[L[i]] = []
+        d[L[i]].append(i)
+    return d
+-- tests
+positions([5, 8, 5]) == {5: [0, 2], 8: [1]}
+positions([]) == {}
+%% exo: 2 | Jouons aux dés | TP
+Un dictionnaire `D` associe à chaque face de 1 à 6 le nombre de fois où elle est sortie.
+?? code
+Écris `vide()` qui renvoie un dictionnaire avec les clés 1 à 6, toutes à 0.
+-- depart
+def vide():
+
+-- solution
+def vide():
+    return {k: 0 for k in range(1, 7)}
+-- tests
+vide() == {1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0}
+?? code
+Écris `plus_sorties(D)` qui renvoie la liste de **toutes** les faces les plus sorties.
+-- depart
+def plus_sorties(D):
+
+-- solution
+def plus_sorties(D):
+    m = 0
+    for k in D:
+        if D[k] > m:
+            m = D[k]
+    return [k for k in D if D[k] == m]
+-- tests
+plus_sorties({1: 1, 2: 0, 3: 2, 4: 1, 5: 2, 6: 0}) == [3, 5]
+plus_sorties({1: 0, 2: 0, 3: 1, 4: 0, 5: 0, 6: 0}) == [3]
+-- indice
+Cherche d'abord la plus grande valeur, puis toutes les clés qui l'ont.
+?? code
+Écris `frequences(D)` qui renvoie la liste des couples `(face, fréquence)`. On suppose qu'il y a eu au moins un lancer.
+-- depart
+def frequences(D):
+
+-- solution
+def frequences(D):
+    n = 0
+    for k in D:
+        n = n + D[k]
+    return [(k, D[k] / n) for k in D]
+-- tests
+frequences({1: 1, 2: 0, 3: 2, 4: 1, 5: 0, 6: 0}) == [(1, 0.25), (2, 0.0), (3, 0.5), (4, 0.25), (5, 0.0), (6, 0.0)]
+%% exo: 2 | Scrabble | TP
+-- fourni
+scrabble = {"A": 1, "B": 3, "C": 3, "D": 2, "E": 1, "F": 4, "G": 2, "H": 4, "I": 1,
+            "J": 8, "K": 10, "L": 1, "M": 2, "N": 1, "O": 1, "P": 3, "Q": 8, "R": 1,
+            "S": 1, "T": 1, "U": 1, "V": 4, "W": 10, "X": 10, "Y": 10, "Z": 10}
+?? code
+Écris `points(mot)` qui renvoie le nombre de points d'un mot en majuscules.
+-- depart
+def points(mot):
+
+-- solution
+def points(mot):
+    s = 0
+    for c in mot:
+        s = s + scrabble[c]
+    return s
+-- tests
+points("KIWI") == 22
+points("") == 0
+points("PYTHON") == 20
+?? code points=2
+Certaines cases multiplient la valeur de la lettre. Écris `points_cases(mot, mult)` où `mult` est la liste des multiplicateurs (1, 2 ou 3), un par lettre.
+-- depart
+def points_cases(mot, mult):
+
+-- solution
+def points_cases(mot, mult):
+    s = 0
+    for i in range(len(mot)):
+        s = s + scrabble[mot[i]] * mult[i]
+    return s
+-- tests
+points_cases("KIWI", [1, 1, 1, 1]) == 22
+points_cases("KIWI", [2, 1, 1, 3]) == 34
+?? code
+Écris `meilleur(mots)` qui renvoie le mot qui rapporte le plus de points dans une liste non vide (le premier en cas d'égalité).
+-- depart
+def meilleur(mots):
+
+-- solution
+def meilleur(mots):
+    m = mots[0]
+    for mot in mots:
+        if points(mot) > points(m):
+            m = mot
+    return m
+-- tests
+meilleur(["CHAT", "KIWI", "ROSE"]) == "KIWI"
+meilleur(["OS", "SO"]) == "OS"
+%% exo: 2 | Inverser un dictionnaire
+?? code
+Écris `inverse(d)` qui échange clés et valeurs, en supposant toutes les valeurs différentes.
+-- depart
+def inverse(d):
+
+-- solution
+def inverse(d):
+    r = {}
+    for cle in d:
+        r[d[cle]] = cle
+    return r
+-- tests
+inverse({"a": 1, "b": 2}) == {1: "a", 2: "b"}
+inverse({}) == {}
+?? texte
+Que se passe-t-il si deux clés ont la même valeur ?
+-- solution
+La deuxième écrase la première : une clé est unique, donc on perd de l'information. Il faudrait associer à chaque valeur la **liste** des clés.
+-- criteres
+- une des deux clés est perdue (écrasée)
+?? code
+Écris `inverse2(d)` qui associe à chaque valeur la liste des clés correspondantes.
+-- depart
+def inverse2(d):
+
+-- solution
+def inverse2(d):
+    r = {}
+    for cle in d:
+        v = d[cle]
+        if v not in r:
+            r[v] = []
+        r[v].append(cle)
+    return r
+-- tests
+inverse2({"a": 1, "b": 2, "c": 1}) == {1: ["a", "c"], 2: ["b"]}
+inverse2({}) == {}
+%% exo: 3 | Relevés de notes | TP
+-- fourni
+cpge = {
+    "Alain": {"Maths": [12, 3, 14], "PC": [17, 5, 6], "Anglais": [1, 7]},
+    "Céline": {"Maths": [17, 15], "PC": [12, 14, 9], "Anglais": [9, 3, 12]},
+    "David": {"Maths": [13, 15, 8], "PC": [7, 15, 10], "Anglais": [19, 13, 15]},
+}
+?? code
+Range dans `a` la première note de maths de Céline et dans `b` le nombre de notes d'Alain en anglais.
+-- solution
+a = cpge["Céline"]["Maths"][0]
+b = len(cpge["Alain"]["Anglais"])
+-- tests
+a == 17
+b == 2
+?? code
+Écris `moyenne(table, nom, matiere)` qui renvoie la moyenne de l'élève dans cette matière.
+-- depart
+def moyenne(table, nom, matiere):
+
+-- solution
+def moyenne(table, nom, matiere):
+    L = table[nom][matiere]
+    s = 0
+    for x in L:
+        s = s + x
+    return s / len(L)
+-- tests
+moyenne(cpge, "Céline", "Maths") == 16.0
+moyenne(cpge, "Alain", "Anglais") == 4.0
+?? code points=3
+Écris `moyenne_generale(table, nom, coefs)` où `coefs` associe à chaque matière son coefficient. Une matière où l'élève n'a pas été évalué (clé absente) ne compte pas.
+-- depart
+def moyenne_generale(table, nom, coefs):
+
+-- solution
+def moyenne_generale(table, nom, coefs):
+    s = 0
+    c = 0
+    for matiere in coefs:
+        if matiere in table[nom]:
+            s = s + coefs[matiere] * moyenne(table, nom, matiere)
+            c = c + coefs[matiere]
+    return s / c
+-- tests
+moyenne_generale(cpge, "Céline", {"Maths": 5, "PC": 5}) == 13.833333333333334
+moyenne_generale(cpge, "Céline", {"Maths": 5, "ITC": 2}) == 16.0
+moyenne_generale({"Zoé": {"Maths": [10], "Anglais": [16]}}, "Zoé", {"Maths": 5, "PC": 5, "Anglais": 1}) == 11.0
+-- indice
+Additionne aussi les coefficients réellement utilisés, pour diviser par le bon total.
+%% exo: 3 | Gestion de commandes | TP
+Un dictionnaire associe à chaque numéro de commande un dictionnaire avec les clés `"nom"`, `"ville"` et `"etat"`.
+-- fourni
+commandes = {
+    "EMA704": {"nom": "Ada Lovelace", "ville": "Tours", "etat": "En cours"},
+    "NKR345": {"nom": "Ada Lovelace", "ville": "Bordeaux", "etat": "Livrée"},
+    "QWE586": {"nom": "Alonzo Church", "ville": "Paris", "etat": "Retour"},
+}
+?? code
+Écris `par_nom(commandes, nom)` qui renvoie la liste des numéros des commandes de ce client.
+-- depart
+def par_nom(commandes, nom):
+
+-- solution
+def par_nom(commandes, nom):
+    L = []
+    for num in commandes:
+        if commandes[num]["nom"] == nom:
+            L.append(num)
+    return L
+-- tests
+par_nom(commandes, "Ada Lovelace") == ["EMA704", "NKR345"]
+par_nom(commandes, "Alan Turing") == []
+?? code
+Écris `change_etat(commandes, num, etat)` qui modifie l'état d'une commande en place. Elle renvoie `True` si la commande existe, `False` sinon.
+-- depart
+def change_etat(commandes, num, etat):
+
+-- solution
+def change_etat(commandes, num, etat):
+    if num in commandes:
+        commandes[num]["etat"] = etat
+        return True
+    return False
+-- tests
+> C = {"A1": {"nom": "X", "ville": "Y", "etat": "En cours"}}
+change_etat(C, "A1", "Livrée") == True
+C["A1"]["etat"] == "Livrée"
+change_etat(C, "B2", "Livrée") == False
+len(C) == 1
+?? code
+Écris `bilan(commandes)` qui renvoie un dictionnaire associant à chaque état le nombre de commandes concernées.
+-- depart
+def bilan(commandes):
+
+-- solution
+def bilan(commandes):
+    d = {}
+    for num in commandes:
+        e = commandes[num]["etat"]
+        if e in d:
+            d[e] = d[e] + 1
+        else:
+            d[e] = 1
+    return d
+-- tests
+bilan({"A": {"etat": "Retour"}, "B": {"etat": "Livrée"}, "C": {"etat": "Retour"}}) == {"Retour": 2, "Livrée": 1}
+bilan({}) == {}
+%% exo: 3 | Gagner en complexité
+?? code
+Écris `doublon(L)` qui renvoie `True` si la liste contient au moins deux éléments égaux. Utilise un dictionnaire pour ne parcourir la liste qu'une fois.
+-- depart
+def doublon(L):
+
+-- solution
+def doublon(L):
+    vus = {}
+    for x in L:
+        if x in vus:
+            return True
+        vus[x] = True
+    return False
+-- tests
+doublon([4, 1, 8, 1]) == True
+doublon([4, 1, 8]) == False
+doublon([]) == False
+?? texte
+Compare avec la version qui utilise deux boucles `for` imbriquées.
+-- solution
+Avec deux boucles, on compare toutes les paires : de l'ordre de $n^2$ comparaisons. Avec le dictionnaire, on fait un seul parcours et chaque test `x in vus` est en temps constant en moyenne : de l'ordre de $n$.
+-- criteres
+- n² pour les deux boucles
+- n pour le dictionnaire, car la recherche de clé est en temps constant
+?? code points=3
+Écris `paire(L, s)` qui renvoie un couple `(a, b)` d'éléments de `L`, pris à deux positions différentes, tels que $a + b = s$, avec `a` rencontré avant `b`. Renvoie `None` s'il n'y en a pas. Un seul parcours.
+-- depart
+def paire(L, s):
+
+-- solution
+def paire(L, s):
+    vus = {}
+    for x in L:
+        if s - x in vus:
+            return s - x, x
+        vus[x] = True
+    return None
+-- tests
+paire([3, 8, 5, 1], 9) == (8, 1)
+paire([4, 1], 8) == None
+paire([4, 4], 8) == (4, 4)
+paire([], 3) == None
+-- indice
+Quand tu lis `x`, demande-toi si tu as déjà vu son complément `s - x`.
+%% exo: 4 | Les plus fréquents
+?? code points=2
+Écris `frequence_mots(texte)` qui renvoie le dictionnaire des nombres d'apparitions de chaque mot. Les mots sont séparés par un espace, et on ne distingue pas majuscules et minuscules (`lower` et `split` sont autorisés).
+-- depart
+def frequence_mots(texte):
+
+-- solution
+def frequence_mots(texte):
+    d = {}
+    for mot in texte.lower().split():
+        if mot in d:
+            d[mot] = d[mot] + 1
+        else:
+            d[mot] = 1
+    return d
+-- tests
+frequence_mots("Le chat et le chien") == {"le": 2, "chat": 1, "et": 1, "chien": 1}
+frequence_mots("") == {}
+?? code points=3
+Écris `podium(d, k)` qui renvoie la liste des `k` clés de plus grande valeur, dans l'ordre décroissant des valeurs. `d` ne doit pas être modifié. On suppose toutes les valeurs différentes.
+-- depart
+def podium(d, k):
+
+-- solution
+def podium(d, k):
+    choisis = []
+    while len(choisis) < k and len(choisis) < len(d):
+        m = None
+        for cle in d:
+            if cle not in choisis and (m is None or d[cle] > d[m]):
+                m = cle
+        choisis.append(m)
+    return choisis
+-- tests
+podium({"a": 4, "b": 9, "c": 1, "d": 6}, 2) == ["b", "d"]
+podium({"a": 4, "b": 9}, 5) == ["b", "a"]
+podium({}, 3) == []
+> D = {"a": 1, "b": 2}
+> r = podium(D, 2)
+D == {"a": 1, "b": 2}
+-- indice
+Répète `k` fois une recherche de maximum, en ignorant les clés déjà choisies.
+%% exo: 4 | Mémoriser des résultats
+Une fonction lente, `f(n)`, est donnée. Le dictionnaire `memo` sert à ne jamais refaire deux fois le même calcul : c'est la **mémoïsation**.
+-- fourni
+appels = []
+
+def f(n):
+    """fonction très lente : on note ses appels dans la liste appels"""
+    appels.append(n)
+    return n * n + 1
+
+memo = {}
+?? code points=2
+Écris `g(n)` qui renvoie la même valeur que `f(n)`, mais n'appelle `f` que si le résultat n'est pas déjà dans `memo`.
+-- depart
+def g(n):
+
+-- solution
+def g(n):
+    if n not in memo:
+        memo[n] = f(n)
+    return memo[n]
+-- tests
+> a = [g(3), g(4), g(3), g(3)]
+a == [10, 17, 10, 10]
+appels == [3, 4]
+g(0) == 1
+?? texte
+Quel est l'inconvénient de cette technique ?
+-- solution
+Elle consomme de la mémoire : tous les résultats restent stockés. On échange du temps contre de la mémoire.
+-- criteres
+- elle utilise plus de mémoire
+%% exo: 5 | Matrice creuse
+Une matrice **creuse** contient presque que des zéros. On ne stocke que ses coefficients non nuls dans un dictionnaire `{(i, j): valeur}`.
+?? code points=2
+Écris `creuse(M)` qui convertit une liste de listes en dictionnaire.
+-- depart
+def creuse(M):
+
+-- solution
+def creuse(M):
+    d = {}
+    for i in range(len(M)):
+        for j in range(len(M[0])):
+            if M[i][j] != 0:
+                d[(i, j)] = M[i][j]
+    return d
+-- tests
+creuse([[0, 5], [0, 0]]) == {(0, 1): 5}
+creuse([[0]]) == {}
+creuse([[1, 0], [0, 2]]) == {(0, 0): 1, (1, 1): 2}
+?? code points=3
+Écris `somme(A, B)` qui renvoie la somme de deux matrices creuses. Aucun zéro ne doit être stocké dans le résultat, et `A` et `B` ne doivent pas être modifiées.
+-- depart
+def somme(A, B):
+
+-- solution
+def somme(A, B):
+    S = {}
+    for c in A:
+        S[c] = A[c]
+    for c in B:
+        if c in S:
+            S[c] = S[c] + B[c]
+            if S[c] == 0:
+                S.pop(c)
+        else:
+            S[c] = B[c]
+    return S
+-- tests
+somme({(0, 1): 5}, {(0, 1): 2, (1, 1): 3}) == {(0, 1): 7, (1, 1): 3}
+somme({(0, 0): 4}, {(0, 0): -4}) == {}
+> A = {(0, 0): 1}
+> r = somme(A, {(0, 0): 1})
+A == {(0, 0): 1}
+?? code points=3
+Écris `applique(A, X)` qui renvoie le produit de la matrice creuse `A`, carrée de taille $n$, par la liste `X` de longueur $n$.
+-- depart
+def applique(A, X):
+
+-- solution
+def applique(A, X):
+    Y = [0] * len(X)
+    for (i, j) in A:
+        Y[i] = Y[i] + A[(i, j)] * X[j]
+    return Y
+-- tests
+applique({(0, 0): 1, (1, 1): 2}, [3, 4]) == [3, 8]
+applique({(0, 1): 5, (0, 0): 1}, [1, 2]) == [11, 0]
+applique({}, [1, 2, 3]) == [0, 0, 0]
+-- indice
+$Y_i = \sum_j A_{i,j} X_j$ : seuls les coefficients stockés comptent.
+?? texte points=2
+Quel est l'intérêt pour une matrice $1000 \times 1000$ avec 5000 coefficients non nuls ?
+-- solution
+On stocke 5000 valeurs au lieu d'un million, et le produit par un vecteur fait 5000 multiplications au lieu d'un million.
+-- criteres
+- gain de mémoire
+- gain de calculs : 5000 au lieu de 10⁶
+%% exo: 5 | Table de hachage maison
+On construit une petite table de hachage : une liste de `m` cases, chacune contenant une liste de couples `[cle, valeur]`.
+-- fourni
+def h(cle, m):
+    """numéro de case d'une chaîne, entre 0 et m - 1"""
+    s = 0
+    for c in cle:
+        s = (31 * s + ord(c)) % m
+    return s
+?? code
+Écris `nouvelle(m)` qui renvoie une table vide de `m` cases indépendantes.
+-- depart
+def nouvelle(m):
+
+-- solution
+def nouvelle(m):
+    return [[] for i in range(m)]
+-- tests
+nouvelle(3) == [[], [], []]
+> T = nouvelle(2)
+> T[0].append(1)
+T == [[1], []]
+?? code points=3
+Écris `ecrit(T, cle, valeur)` qui ajoute le couple dans la bonne case, ou remplace la valeur si la clé existe déjà.
+-- depart
+def ecrit(T, cle, valeur):
+
+-- solution
+def ecrit(T, cle, valeur):
+    case = T[h(cle, len(T))]
+    for couple in case:
+        if couple[0] == cle:
+            couple[1] = valeur
+            return
+    case.append([cle, valeur])
+-- tests
+> T = [[] for i in range(4)]
+> ecrit(T, "a", 1)
+> ecrit(T, "b", 2)
+> ecrit(T, "a", 9)
+sorted(sum(T, [])) == [["a", 9], ["b", 2]]
+T[h("a", 4)][0][0] == "a" or len(T[h("a", 4)]) > 1
+?? code points=2
+Écris `lit_cle(T, cle)` qui renvoie la valeur associée, ou `None`.
+-- depart
+def lit_cle(T, cle):
+
+-- solution
+def lit_cle(T, cle):
+    for couple in T[h(cle, len(T))]:
+        if couple[0] == cle:
+            return couple[1]
+    return None
+-- tests
+> T = [[] for i in range(2)]
+> ecrit(T, "a", 1)
+> ecrit(T, "b", 2)
+> ecrit(T, "c", 3)
+lit_cle(T, "a") == 1
+lit_cle(T, "c") == 3
+lit_cle(T, "z") == None
+?? texte points=2
+Deux clés différentes peuvent tomber dans la même case : c'est une **collision**. Que devient le coût de la recherche si toutes les clés sont dans la même case ?
+-- solution
+La recherche revient à parcourir une liste : coût proportionnel au nombre de clés. C'est le pire des cas. Une bonne fonction de hachage répartit les clés, et le coût moyen reste constant.
+-- criteres
+- coût linéaire dans le pire des cas
+%% ds: 30 | Mini-DS : dictionnaires | dictionnaires
+?? sortie points=2
+-- code
+d = {}
+for x in [3, 1, 3, 3]:
+    d[x] = d[x] + 1 if x in d else 1
+print(d)
+-- explication
+3 apparaît trois fois et 1 une fois. Les clés gardent leur ordre d'arrivée.
+?? code points=4
+Écris `majoritaire(L)` qui renvoie l'élément qui apparaît strictement plus de `len(L) / 2` fois, ou `None`.
+-- depart
+def majoritaire(L):
+
+-- solution
+def majoritaire(L):
+    d = {}
+    for x in L:
+        if x in d:
+            d[x] = d[x] + 1
+        else:
+            d[x] = 1
+        if d[x] > len(L) / 2:
+            return x
+    return None
+-- tests
+majoritaire([2, 5, 2, 2]) == 2
+majoritaire([1, 2]) == None
+majoritaire([]) == None
+majoritaire([7]) == 7
+?? code points=5
+Un carnet associe à chaque personne la liste de ses amis. Écris `sans_retour(carnet)` qui renvoie la liste des couples `(a, b)` tels que `b` est dans la liste de `a`, mais `a` n'est pas dans celle de `b`. Toutes les personnes citées sont des clés.
+-- depart
+def sans_retour(carnet):
+
+-- solution
+def sans_retour(carnet):
+    L = []
+    for a in carnet:
+        for b in carnet[a]:
+            if a not in carnet[b]:
+                L.append((a, b))
+    return L
+-- tests
+sans_retour({"A": ["B"], "B": []}) == [("A", "B")]
+sans_retour({"A": ["B"], "B": ["A"]}) == []
+sans_retour({"A": ["B", "C"], "B": ["C"], "C": ["A"]}) == [("A", "B"), ("B", "C")]
+?? code points=4
+Écris `fusionne(d1, d2)` qui renvoie un **nouveau** dictionnaire avec les clés des deux. Si une clé est commune, les valeurs sont additionnées.
+-- depart
+def fusionne(d1, d2):
+
+-- solution
+def fusionne(d1, d2):
+    r = {}
+    for c in d1:
+        r[c] = d1[c]
+    for c in d2:
+        if c in r:
+            r[c] = r[c] + d2[c]
+        else:
+            r[c] = d2[c]
+    return r
+-- tests
+fusionne({"a": 1, "b": 2}, {"b": 5, "c": 3}) == {"a": 1, "b": 7, "c": 3}
+fusionne({}, {}) == {}
+> A = {"a": 1}
+> r = fusionne(A, {"a": 1})
+A == {"a": 1}
+?? texte points=3
+Pourquoi une liste ne peut-elle pas être une clé de dictionnaire ?
+-- solution
+Une liste est modifiable. La position d'une clé dans la table est calculée à partir de sa valeur, par hachage : si la clé changeait, on chercherait dans la mauvaise case et on ne la retrouverait plus.
+-- criteres
+- une liste est muable
+- la position dépend du hachage de la clé

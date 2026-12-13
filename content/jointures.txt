@@ -1,0 +1,400 @@
+%% module: jointures
+titre: SQL avec jointures
+court: Clés étrangères, JOIN, LEFT JOIN, ensembles
+objectif: Croiser plusieurs tables dans une même requête.
+avant: sql
+%% cours
+## Pourquoi plusieurs tables
+On pourrait écrire le nom du département sur la ligne de chaque commune. Mais il serait répété des centaines de fois, et un changement de nom demanderait de tout corriger. On range donc chaque **type d'objet** dans sa table, et on les relie.
+
+- `regions(id, nom, superficie)`
+- `departements(code, nom, region_id, prefecture_id)`
+- `communes(id, nom, dep, population, altitude, superficie)`
+
+Une **clé étrangère** est un attribut qui contient la clé primaire d'une **autre** table. Ici, `communes.dep` contient un `departements.code`, et `departements.region_id` contient un `regions.id`.
+
+## La jointure
+`JOIN … ON …` met côte à côte les lignes des deux tables qui vont ensemble.
+
+```sql run
+SELECT communes.nom, departements.nom
+FROM communes
+JOIN departements ON communes.dep = departements.code
+```
+
+Avec des **alias**, c'est plus court :
+
+```sql run
+SELECT c.nom, d.nom AS departement
+FROM communes AS c
+JOIN departements AS d ON c.dep = d.code
+WHERE c.population > 200000
+```
+
+:::retenir
+La condition du `ON` relie presque toujours une **clé étrangère** à la **clé primaire** qu'elle désigne.
+:::
+
+:::piege
+Quand un attribut existe dans les deux tables (ici `nom`), il faut préciser la table : `c.nom`. Sinon, la requête est refusée car ambiguë.
+:::
+
+?? qcm
+Que se passe-t-il si on oublie la condition `ON` ?
+- [ ] rien ne s'affiche
+- [x] chaque ligne de la première table est associée à toutes celles de la seconde
+- [ ] SQL devine la bonne condition
+-- explication
+On obtient le **produit cartésien** : avec 31 communes et 14 départements, 434 lignes sans intérêt.
+??fin
+
+## Trois tables
+On enchaîne les `JOIN`. Il faut une condition par jointure.
+
+```sql run
+SELECT c.nom, r.nom AS region
+FROM communes AS c
+JOIN departements AS d ON c.dep = d.code
+JOIN regions AS r ON d.region_id = r.id
+WHERE c.altitude > 400
+```
+
+Pour construire une requête : trouve les tables qui contiennent ce que tu veux **afficher** et ce que tu veux **tester**, puis cherche le chemin de clés qui les relie.
+
+## Jointure et regroupement
+```sql run
+SELECT r.nom, COUNT(*) AS nombre
+FROM departements AS d
+JOIN regions AS r ON d.region_id = r.id
+GROUP BY r.id
+ORDER BY nombre DESC
+```
+
+On regroupe selon la **clé primaire** plutôt que selon le nom : deux objets différents peuvent avoir le même nom.
+
+## La jointure externe
+Une jointure ordinaire fait **disparaître** les lignes sans correspondance. La Corse n'a aucun département dans notre base : elle manque au résultat précédent. `LEFT JOIN` garde **toutes** les lignes de la table de gauche, complétées par `NULL`.
+
+```sql run
+SELECT r.nom, COUNT(d.code) AS nombre
+FROM regions AS r
+LEFT JOIN departements AS d ON d.region_id = r.id
+GROUP BY r.id
+```
+
+`COUNT(d.code)` ne compte pas les `NULL` : la Corse a bien 0. Avec `COUNT(*)`, on trouverait 1.
+
+## L'autojointure
+On peut joindre une table avec **elle-même** pour comparer ses lignes. Les alias sont alors obligatoires.
+
+```sql run
+SELECT a.nom, b.nom
+FROM communes AS a
+JOIN communes AS b ON a.dep = b.dep
+WHERE a.id < b.id AND a.dep = 34
+```
+
+La condition `a.id < b.id` évite d'associer une commune à elle-même et de compter chaque paire deux fois.
+
+## Opérations sur les ensembles
+Entre deux requêtes qui ont les **mêmes colonnes** :
+
+| Opérateur | Résultat |
+|---|---|
+| `UNION` | lignes de l'une **ou** de l'autre |
+| `INTERSECT` | lignes communes aux **deux** |
+| `EXCEPT` | lignes de la première mais **pas** de la seconde |
+
+```sql run
+SELECT id FROM regions
+EXCEPT
+SELECT region_id FROM departements
+```
+
+## Concevoir une base
+On repère les **entités** (objets) et les **associations** entre elles.
+
+- Association **1-\*** (un département a plusieurs communes, une commune est dans un seul département) : une **clé étrangère** du côté « plusieurs ».
+- Association **\*-\*** (un film a plusieurs acteurs, un acteur joue dans plusieurs films) : une **table supplémentaire** qui contient les deux clés étrangères, par exemple `joue(film_id, acteur_id)`.
+%% fiche
+- **Clé étrangère** : attribut qui désigne la clé primaire d'une autre table.
+- `FROM communes AS c JOIN departements AS d ON c.dep = d.code`
+- Une condition `ON` par jointure. Attribut commun : préciser `c.nom`.
+- Sans `ON` : produit cartésien.
+- `GROUP BY` sur la clé primaire de l'objet compté.
+- `LEFT JOIN` : garde toutes les lignes de gauche, avec `NULL`. Compter avec `COUNT(d.code)`.
+- Sans correspondance : `LEFT JOIN … WHERE d.code IS NULL`.
+- Autojointure : deux alias, et `a.id < b.id` pour éviter les doublons.
+- `UNION`, `INTERSECT`, `EXCEPT` : mêmes colonnes des deux côtés.
+- 1-\* : clé étrangère. \*-\* : table d'association.
+%% exo: 1 | Comprendre les liens
+Les tables sont `regions(id, nom, superficie)`, `departements(code, nom, region_id, prefecture_id)` et `communes(id, nom, dep, population, altitude, superficie)`.
+?? qcm
+Quels attributs sont des clés étrangères ?
+- [x] `communes.dep`
+- [ ] `communes.id`
+- [x] `departements.region_id`
+- [ ] `regions.nom`
+- [x] `departements.prefecture_id`
+-- explication
+Chacun contient la clé primaire d'une autre table. Le préfixe `_id` est un bon indice.
+?? qcm
+Quelle condition relie les départements à leur région ?
+- [ ] `d.code = r.id`
+- [x] `d.region_id = r.id`
+- [ ] `d.nom = r.nom`
+-- explication
+Clé étrangère d'un côté, clé primaire de l'autre.
+?? court
+Combien de lignes renvoie `SELECT * FROM regions, departements` (6 régions, 14 départements) ?
+-- reponse
+84
+-- explication
+Sans condition, c'est le produit cartésien : $6 \times 14 = 84$.
+%% exo: 1 | Premières jointures | TP
+?? sql
+Affiche le nom de chaque commune et le nom de son département.
+-- solution
+SELECT c.nom, d.nom FROM communes AS c JOIN departements AS d ON c.dep = d.code
+-- indice
+Relie `c.dep` à `d.code`.
+?? sql
+Affiche le nom des départements d'Occitanie, sans utiliser le numéro de la région.
+-- solution
+SELECT d.nom FROM departements AS d JOIN regions AS r ON d.region_id = r.id WHERE r.nom = 'Occitanie'
+?? sql
+Affiche le nom de chaque département et celui de sa préfecture.
+-- solution
+SELECT d.nom, c.nom FROM departements AS d JOIN communes AS c ON d.prefecture_id = c.id
+-- indice
+Ici, la clé étrangère est `prefecture_id`, pas `dep`.
+%% exo: 1 | Jointure et condition | TP
+?? sql
+Quelle est la préfecture de la Creuse ?
+-- solution
+SELECT c.nom FROM communes AS c JOIN departements AS d ON d.prefecture_id = c.id WHERE d.nom = 'Creuse'
+?? sql
+Dans quelle région est ce département ?
+-- solution
+SELECT r.nom FROM regions AS r JOIN departements AS d ON d.region_id = r.id WHERE d.nom = 'Creuse'
+?? sql
+Affiche le nom et l'altitude des communes de Savoie situées à plus de 1 000 m.
+-- solution
+SELECT c.nom, c.altitude FROM communes AS c JOIN departements AS d ON c.dep = d.code WHERE d.nom = 'Savoie' AND c.altitude > 1000
+%% exo: 2 | Trois tables
+?? sql
+Affiche le nom des communes de Bretagne.
+-- solution
+SELECT c.nom FROM communes AS c JOIN departements AS d ON c.dep = d.code JOIN regions AS r ON d.region_id = r.id WHERE r.nom = 'Bretagne'
+-- indice
+communes → departements → regions : deux jointures.
+?? sql
+Affiche le nom, le département et la région des communes de plus de 250 000 habitants, de la plus peuplée à la moins peuplée.
+-- solution
+SELECT c.nom, d.nom, r.nom FROM communes AS c JOIN departements AS d ON c.dep = d.code JOIN regions AS r ON d.region_id = r.id WHERE c.population > 250000 ORDER BY c.population DESC
+?? sql
+Affiche, sans doublon, le nom des régions qui ont une commune à plus de 700 m d'altitude.
+-- solution
+SELECT DISTINCT r.nom FROM communes AS c JOIN departements AS d ON c.dep = d.code JOIN regions AS r ON d.region_id = r.id WHERE c.altitude > 700
+%% exo: 2 | Regrouper après une jointure | TP
+?? sql
+Affiche, pour chaque région qui en a, son nom et son nombre de départements, par ordre alphabétique de région.
+-- solution
+SELECT r.nom, COUNT(*) FROM departements AS d JOIN regions AS r ON d.region_id = r.id GROUP BY r.id ORDER BY r.nom
+?? sql
+Affiche le nom des départements dont l'altitude moyenne des communes dépasse 400 m, avec cette moyenne.
+-- solution
+SELECT d.nom, AVG(c.altitude) FROM communes AS c JOIN departements AS d ON c.dep = d.code GROUP BY d.code HAVING AVG(c.altitude) > 400
+?? sql
+Affiche, pour chaque région qui a des communes, son nom et leur population totale, par total décroissant.
+-- solution
+SELECT r.nom, SUM(c.population) AS total FROM communes AS c JOIN departements AS d ON c.dep = d.code JOIN regions AS r ON d.region_id = r.id GROUP BY r.id ORDER BY total DESC
+%% exo: 3 | Ne perdre personne
+?? sql
+Affiche le nom de **toutes** les régions avec leur nombre de départements, y compris 0.
+-- solution
+SELECT r.nom, COUNT(d.code) FROM regions AS r LEFT JOIN departements AS d ON d.region_id = r.id GROUP BY r.id
+-- indice
+`LEFT JOIN` garde toutes les régions. Compte `d.code` et non `*`.
+?? sql
+Affiche le nom des régions qui n'ont aucun département dans la base, avec une jointure externe.
+-- solution
+SELECT r.nom FROM regions AS r LEFT JOIN departements AS d ON d.region_id = r.id WHERE d.code IS NULL
+?? sql
+Même question avec `EXCEPT`, en affichant l'`id` des régions.
+-- solution
+SELECT id FROM regions EXCEPT SELECT region_id FROM departements
+?? texte
+Pourquoi `COUNT(*)` donne-t-il 1 au lieu de 0 pour la Corse dans la première question ?
+-- solution
+`LEFT JOIN` crée une ligne pour la Corse, complétée par des `NULL`. `COUNT(*)` compte les lignes, donc 1. `COUNT(d.code)` ne compte que les valeurs non nulles, donc 0.
+-- criteres
+- une ligne avec des NULL existe
+- COUNT(colonne) ignore les NULL
+%% exo: 3 | Comparer des lignes entre elles
+?? sql
+Affiche les paires de communes du même département dont les altitudes diffèrent de moins de 10 m. Chaque paire n'apparaît qu'une fois, avec la commune de plus petit `id` en premier.
+-- solution
+SELECT a.nom, b.nom FROM communes AS a JOIN communes AS b ON a.dep = b.dep WHERE a.id < b.id AND ABS(a.altitude - b.altitude) < 10
+-- indice
+Autojointure. `ABS` donne la valeur absolue.
+?? sql
+Affiche le nom des communes qui ont **la même population** qu'une autre commune de la table, sans doublon.
+-- solution
+SELECT DISTINCT a.nom FROM communes AS a JOIN communes AS b ON a.population = b.population WHERE a.id <> b.id
+?? sql
+Affiche le nom des communes plus peuplées que la préfecture de leur département, avec le nom de cette préfecture.
+-- solution
+SELECT c.nom, p.nom FROM communes AS c JOIN departements AS d ON c.dep = d.code JOIN communes AS p ON d.prefecture_id = p.id WHERE c.population > p.population
+-- indice
+Il faut deux fois la table `communes` : une fois pour la commune, une fois pour la préfecture.
+%% exo: 4 | Ensembles
+?? sql
+Affiche les noms qui sont à la fois un nom de commune et un nom de département.
+-- solution
+SELECT nom FROM communes INTERSECT SELECT nom FROM departements
+?? sql
+Affiche le nom des communes qui **ne sont pas** des préfectures.
+-- solution
+SELECT nom FROM communes EXCEPT SELECT c.nom FROM communes AS c JOIN departements AS d ON d.prefecture_id = c.id
+?? sql
+Affiche en une seule colonne tous les noms de régions et de départements.
+-- solution
+SELECT nom FROM regions UNION SELECT nom FROM departements
+%% exo: 4 | Construire une requête complète
+?? sql points=2
+Affiche, pour chaque région, son nom et le nombre de ses communes de plus de 100 000 habitants, en ne gardant que celles qui en ont au moins 2, par ordre alphabétique.
+-- solution
+SELECT r.nom, COUNT(*) FROM communes AS c JOIN departements AS d ON c.dep = d.code JOIN regions AS r ON d.region_id = r.id WHERE c.population > 100000 GROUP BY r.id HAVING COUNT(*) >= 2 ORDER BY r.nom
+?? sql points=2
+Affiche le nom des départements dont la préfecture rassemble plus de 80 % de la population des communes du département présentes dans la base.
+-- solution
+SELECT d.nom FROM departements AS d JOIN communes AS c ON c.dep = d.code JOIN communes AS p ON d.prefecture_id = p.id GROUP BY d.code HAVING p.population > 0.8 * SUM(c.population)
+-- indice
+Joins `communes` deux fois : `p` pour la préfecture, `c` pour toutes les communes du département.
+?? sql points=2
+Affiche le nom de la région qui contient la commune la plus haute.
+-- solution
+SELECT r.nom FROM communes AS c JOIN departements AS d ON c.dep = d.code JOIN regions AS r ON d.region_id = r.id WHERE c.altitude = (SELECT MAX(altitude) FROM communes)
+%% exo: 5 | Concevoir une base
+Une médiathèque veut enregistrer ses livres, ses adhérents et les emprunts. Un livre peut être emprunté plusieurs fois au cours du temps.
+?? texte points=2
+L'association entre adhérents et livres est-elle de type 1-\* ou \*-\* ? Que faut-il donc créer ?
+-- solution
+Un adhérent emprunte plusieurs livres, et un livre est emprunté par plusieurs adhérents au cours du temps : c'est une association \*-\*. Il faut une table `emprunts` avec deux clés étrangères.
+-- criteres
+- association *-*
+- table intermédiaire avec deux clés étrangères
+?? texte points=2
+Propose les trois tables avec leurs attributs, en indiquant les clés primaires et étrangères.
+-- solution
+`livres(id, titre, auteur)`, `adherents(id, nom, prenom)`, `emprunts(id, livre_id, adherent_id, date_emprunt, date_retour)`. Les `id` sont les clés primaires. `livre_id` et `adherent_id` sont des clés étrangères vers `livres.id` et `adherents.id`. `date_retour` vaut `NULL` tant que le livre n'est pas rendu.
+-- criteres
+- trois tables avec une clé primaire chacune
+- emprunts contient les deux clés étrangères
+- une ou plusieurs dates dans emprunts
+?? qcm
+Où faut-il enregistrer la date de retour ?
+- [ ] dans `livres`
+- [ ] dans `adherents`
+- [x] dans `emprunts`
+-- explication
+Elle dépend à la fois du livre, de l'adhérent et de l'occasion.
+%% exo: 5 | La médiathèque
+-- base
+CREATE TABLE livres (
+  id INTEGER PRIMARY KEY,
+  titre TEXT,
+  auteur TEXT
+);
+CREATE TABLE adherents (
+  id INTEGER PRIMARY KEY,
+  nom TEXT
+);
+CREATE TABLE emprunts (
+  id INTEGER PRIMARY KEY,
+  livre_id INTEGER,
+  adherent_id INTEGER,
+  jour INTEGER,
+  duree INTEGER,
+  FOREIGN KEY (livre_id) REFERENCES livres (id),
+  FOREIGN KEY (adherent_id) REFERENCES adherents (id)
+);
+INSERT INTO livres VALUES (1,'Les Misérables','Hugo'),(2,'Germinal','Zola'),(3,'Notre-Dame de Paris','Hugo'),(4,'Nana','Zola'),(5,'Candide','Voltaire');
+INSERT INTO adherents VALUES (1,'Ada'),(2,'Max'),(3,'Zoé'),(4,'Léo');
+INSERT INTO emprunts VALUES (1,1,1,3,20),(2,2,1,5,10),(3,1,2,30,15),(4,3,2,31,7),(5,2,3,40,NULL),(6,1,3,60,12),(7,3,1,62,NULL);
+?? sql
+`duree` vaut `NULL` si le livre n'est pas encore rendu. Affiche le titre des livres non rendus et le nom de l'emprunteur.
+-- solution
+SELECT l.titre, a.nom FROM emprunts AS e JOIN livres AS l ON e.livre_id = l.id JOIN adherents AS a ON e.adherent_id = a.id WHERE e.duree IS NULL
+-- indice
+Part de `emprunts`, et joins les deux autres tables.
+?? sql
+Affiche le titre de **tous** les livres avec leur nombre d'emprunts, du plus emprunté au moins emprunté, puis par titre.
+-- solution
+SELECT l.titre, COUNT(e.id) AS n FROM livres AS l LEFT JOIN emprunts AS e ON e.livre_id = l.id GROUP BY l.id ORDER BY n DESC, l.titre
+?? sql points=2
+Affiche le nom des adhérents qui ont emprunté **tous** les livres de Hugo.
+-- solution
+SELECT a.nom FROM adherents AS a JOIN emprunts AS e ON e.adherent_id = a.id JOIN livres AS l ON e.livre_id = l.id WHERE l.auteur = 'Hugo' GROUP BY a.id HAVING COUNT(DISTINCT l.id) = (SELECT COUNT(*) FROM livres WHERE auteur = 'Hugo')
+-- indice
+Compte les livres **différents** de Hugo empruntés par chacun avec `COUNT(DISTINCT l.id)`, et compare au nombre total de livres de Hugo.
+%% ds: 40 | Mini-DS : jointures | jointures, sql
+-- base
+CREATE TABLE films (
+  id INTEGER PRIMARY KEY,
+  titre TEXT,
+  annee INTEGER,
+  duree INTEGER,
+  realisateur_id INTEGER,
+  FOREIGN KEY (realisateur_id) REFERENCES personnes (id)
+);
+CREATE TABLE personnes (
+  id INTEGER PRIMARY KEY,
+  nom TEXT,
+  naissance INTEGER
+);
+CREATE TABLE joue (
+  film_id INTEGER,
+  acteur_id INTEGER,
+  PRIMARY KEY (film_id, acteur_id),
+  FOREIGN KEY (film_id) REFERENCES films (id),
+  FOREIGN KEY (acteur_id) REFERENCES personnes (id)
+);
+INSERT INTO personnes VALUES (1,'Morel',1960),(2,'Sarr',1975),(3,'Lopez',1982),(4,'Weber',1990),(5,'Diallo',1988),(6,'Petit',2001);
+INSERT INTO films VALUES (1,'La Digue',2005,98,1),(2,'Nuit blanche',2012,121,2),(3,'Le Phare',2012,87,1),(4,'Altitude',2019,134,3),(5,'Retour',2021,102,2),(6,'Marée basse',2023,95,1);
+INSERT INTO joue VALUES (1,2),(1,3),(2,3),(2,4),(3,3),(3,5),(4,3),(4,4),(4,5),(5,4),(5,2),(6,4),(6,6);
+?? texte points=2
+Pourquoi faut-il une table `joue` au lieu d'un attribut `acteur_id` dans `films` ?
+-- solution
+Un film a plusieurs acteurs et un acteur joue dans plusieurs films : c'est une association \*-\*. Un seul attribut ne pourrait contenir qu'un acteur par film.
+-- criteres
+- association plusieurs à plusieurs
+?? sql points=2
+Affiche le titre et l'année des films réalisés par Morel, par année croissante.
+-- solution
+SELECT f.titre, f.annee FROM films AS f JOIN personnes AS p ON f.realisateur_id = p.id WHERE p.nom = 'Morel' ORDER BY f.annee
+?? sql points=3
+Affiche le nom des acteurs du film « Altitude ».
+-- solution
+SELECT p.nom FROM personnes AS p JOIN joue AS j ON j.acteur_id = p.id JOIN films AS f ON j.film_id = f.id WHERE f.titre = 'Altitude'
+?? sql points=3
+Affiche, pour chaque réalisateur, son nom, son nombre de films et leur durée moyenne.
+-- solution
+SELECT p.nom, COUNT(*), AVG(f.duree) FROM films AS f JOIN personnes AS p ON f.realisateur_id = p.id GROUP BY p.id
+?? sql points=3
+Affiche le nom des personnes qui ont joué dans un film qu'elles ont réalisé.
+-- solution
+SELECT DISTINCT p.nom FROM films AS f JOIN joue AS j ON j.film_id = f.id AND j.acteur_id = f.realisateur_id JOIN personnes AS p ON p.id = f.realisateur_id
+-- indice
+L'acteur et le réalisateur du même film sont la même personne.
+?? sql points=3
+Affiche le nom des personnes qui n'ont joué dans aucun film.
+-- solution
+SELECT p.nom FROM personnes AS p LEFT JOIN joue AS j ON j.acteur_id = p.id WHERE j.film_id IS NULL
+?? sql points=4
+Affiche les paires d'acteurs qui ont joué ensemble dans au moins deux films, avec le nombre de films. Chaque paire n'apparaît qu'une fois, le plus petit `id` en premier.
+-- solution
+SELECT p1.nom, p2.nom, COUNT(*) FROM joue AS a JOIN joue AS b ON a.film_id = b.film_id JOIN personnes AS p1 ON a.acteur_id = p1.id JOIN personnes AS p2 ON b.acteur_id = p2.id WHERE a.acteur_id < b.acteur_id GROUP BY a.acteur_id, b.acteur_id HAVING COUNT(*) >= 2
+-- indice
+Autojointure de `joue` sur le film, puis regroupement par couple d'acteurs.

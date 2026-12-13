@@ -1,0 +1,571 @@
+%% module: vocabulaire
+titre: Vocabulaire et premiers repères
+court: Itérable, concaténation, compréhension, complexité… tous les mots à connaître
+objectif: Comprendre chaque mot d'un énoncé d'informatique avant de se lancer dans le code.
+%% cours
+## Programme, instruction, exécution
+Un **algorithme** est une méthode : une suite finie d'étapes qui résout un problème. Il existe sans ordinateur (une recette, la division posée). Un **programme** est la traduction d'un algorithme dans un langage, ici Python.
+
+Une **instruction** est un ordre donné à l'ordinateur. Python les **exécute** dans l'ordre, de haut en bas. C'est l'**interpréteur** qui lit et exécute le programme.
+
+```python run
+print("première instruction")
+print("deuxième instruction")  # ceci est un commentaire
+```
+
+Tout ce qui suit `#` est un **commentaire** : Python l'ignore, il sert à ceux qui relisent.
+
+| Mot | Ce que ça veut dire |
+|---|---|
+| **script** | un fichier qui contient un programme Python |
+| **bug** | un programme qui ne fait pas ce qu'on voulait |
+| **erreur de syntaxe** | la phrase Python est mal écrite : rien ne s'exécute |
+| **erreur d'exécution** | la phrase est correcte, mais impossible à faire (diviser par 0) |
+| **erreur de logique** | tout s'exécute, mais le résultat est faux : la plus dure à trouver |
+| **bibliothèque**, ou **module** | des fonctions toutes faites qu'on charge avec `import` |
+
+?? qcm
+Le programme suivant affiche 7 alors qu'on voulait la moyenne de 4 et 6. De quel type d'erreur s'agit-il ?
+`print(4 + 6 / 2)`
+- [ ] Une erreur de syntaxe
+- [ ] Une erreur d'exécution
+- [x] Une erreur de logique
+-- explication
+Python n'affiche aucun message : le code est valide. C'est le raisonnement qui est faux, il manque des parenthèses : `(4 + 6) / 2`.
+??fin
+
+## Variable, affectation, type
+Une **variable** est un nom donné à une valeur gardée en mémoire. **Affecter**, c'est donner une valeur à ce nom avec `=`.
+
+```python run
+age = 18        # affectation : age reçoit 18
+age = age + 1   # on calcule à droite, puis on range à gauche
+print(age)
+```
+
+:::piege Le signe = n'est pas une égalité
+En maths, $x = x + 1$ n'a pas de solution. En Python, c'est un ordre : « calcule `x + 1`, puis range le résultat dans `x` ». Dans les énoncés, l'affectation s'écrit souvent `x ← x + 1`.
+:::
+
+**Initialiser** une variable, c'est lui donner sa première valeur. **Incrémenter**, c'est lui ajouter 1 (`n = n + 1`, ou `n += 1`). **Décrémenter**, c'est lui retirer 1.
+
+Chaque valeur a un **type**, c'est-à-dire une nature :
+
+| Type | Nom courant | Exemple |
+|---|---|---|
+| `int` | entier | `42` |
+| `float` | flottant, nombre à virgule | `3.14` |
+| `str` | chaîne de caractères | `"bonjour"` |
+| `bool` | booléen, vrai ou faux | `True` |
+| `list` | liste | `[1, 2, 3]` |
+| `tuple` | tuple, ou n-uplet | `(1, 2)` |
+| `dict` | dictionnaire | `{"a": 1}` |
+
+## Opérateurs, expression, concaténation
+Une **expression** est un morceau de code qui a une valeur : `3 + 4`, `len(L)`, `x > 2`. **Évaluer** une expression, c'est calculer cette valeur.
+
+Les **opérateurs** combinent des valeurs. `+`, `-`, `*`, `/` sont connus. Deux autres servent tout le temps en informatique :
+
+- `//` donne le **quotient** de la division euclidienne : `17 // 5` vaut `3` ;
+- `%` donne le **reste**, qu'on appelle **modulo** : `17 % 5` vaut `2`.
+
+**Concaténer**, c'est mettre bout à bout. On concatène des chaînes ou des listes avec `+` :
+
+```python run
+print("info" + "rmatique")
+print([1, 2] + [3, 4])
+```
+
+:::retenir Le même signe, deux sens
+`2 + 3` additionne et vaut `5`. `"2" + "3"` concatène et vaut `"23"`.
+:::
+
+?? court
+Que vaut `"4" + "2"` ? Écris la valeur avec ses guillemets.
+-- reponse
+"42"
+42
+-- explication
+Ce sont des chaînes, donc `+` les met bout à bout. On obtient la chaîne `"42"`, pas le nombre 6.
+??fin
+
+## Condition, bloc, indentation
+Une **condition** est une expression qui vaut `True` ou `False` : `x > 3`, `n % 2 == 0`. On parle de **booléen**, du nom du mathématicien George Boole.
+
+Un **bloc** est un groupe d'instructions qui vont ensemble. En Python, c'est l'**indentation**, le décalage de 4 espaces vers la droite, qui délimite le bloc. La ligne au-dessus se termine toujours par deux-points.
+
+```python run
+note = 12
+if note >= 10:
+    print("admis")        # dans le bloc : seulement si la condition est vraie
+    print("bravo")        # toujours dans le bloc
+print("fin du programme") # hors du bloc : toujours exécuté
+```
+
+Les mots `if`, `elif` et `else` forment une **instruction conditionnelle**, ou **structure conditionnelle**. Ses différents chemins sont des **branches**. Une structure placée dans une autre est **imbriquée**.
+
+## Boucle, itération, itérable
+Une **boucle** répète un bloc. Chaque répétition est une **itération**, ou un **tour** de boucle.
+
+- La boucle `for` est **inconditionnelle** : on connaît d'avance le nombre de tours.
+- La boucle `while` est **conditionnelle** : on continue tant qu'une condition est vraie.
+
+Un **itérable** est un objet qu'une boucle `for` peut **parcourir**, élément par élément : une liste, une chaîne, un tuple, un dictionnaire, ou un `range`.
+
+```python run
+total = 0               # accumulateur, initialisé à 0
+for x in [5, 2, 10]:    # x prend tour à tour les valeurs 5, 2, 10
+    total = total + x   # 3 itérations
+print(total)
+```
+
+Dans cet exemple, `x` est la **variable de boucle** et `total` un **accumulateur** : une variable qui se construit tour après tour. Un **compteur** est un accumulateur auquel on ajoute 1.
+
+?? qcm
+Lequel de ces objets n'est pas itérable ?
+- [ ] `"python"`
+- [ ] `[3, 1, 4]`
+- [x] `314`
+- [ ] `range(10)`
+-- explication
+Un entier n'a pas d'éléments à parcourir. Écrire `for x in 314` provoque une erreur `'int' object is not iterable`.
+??fin
+
+## Fonction, paramètre, renvoyer
+Une **fonction** est un morceau de programme auquel on donne un nom, pour pouvoir le réutiliser.
+
+```python run
+def aire(largeur, hauteur):      # définition, 2 paramètres
+    """Renvoie l'aire d'un rectangle."""
+    return largeur * hauteur     # valeur renvoyée
+
+a = aire(3, 5)                   # appel, avec les arguments 3 et 5
+print(a)
+```
+
+- La **définition** (`def`) décrit la fonction. Elle n'exécute rien.
+- L'**appel** lance la fonction.
+- Les **paramètres** sont les noms entre parenthèses dans la définition. Les **arguments** sont les valeurs données lors de l'appel. Dans les énoncés, les deux mots sont souvent mélangés.
+- La **signature** est la première ligne : nom, paramètres, et parfois leurs types. `def aire(largeur: float, hauteur: float) -> float` se lit « prend deux flottants et renvoie un flottant ».
+- La **docstring** est le texte entre triples guillemets qui explique ce que fait la fonction : c'est sa **spécification**.
+
+:::piege Renvoyer n'est pas afficher
+`return` **renvoie** une valeur au programme, qui peut s'en resservir. `print` l'**affiche** à l'écran, et elle est perdue. Quand un énoncé dit « renvoie », il faut `return`.
+:::
+
+Une variable créée dans une fonction est **locale** : elle n'existe que dedans. Une variable créée en dehors est **globale**. Une fonction qui s'appelle elle-même est **récursive**.
+
+## Collections, indice, mutable
+Une **collection** regroupe plusieurs valeurs : liste, tuple, chaîne, dictionnaire. Sa **longueur** est son nombre d'éléments, donné par `len`.
+
+L'**indice** est le numéro d'une case. Il commence à **0**.
+
+```python run
+L = ["a", "b", "c", "d"]
+print(L[0], L[3], len(L))
+print(L[1:3])    # une tranche : indices 1 et 2
+```
+
+| Mot | Ce que ça veut dire |
+|---|---|
+| **slicing**, ou tranchage | extraire une partie avec `L[debut:fin]` |
+| **occurrence** | une apparition d'un élément : dans `[7, 2, 7]`, 7 a 2 occurrences |
+| **mutable** | modifiable sans en créer un autre : listes et dictionnaires |
+| **non mutable**, ou immuable | impossible à modifier : nombres, chaînes, tuples |
+| **en place** | on modifie la liste elle-même, sans en fabriquer une nouvelle |
+| **alias** | deux noms pour le même objet : après `M = L`, changer `M` change `L` |
+| **copie** | un nouvel objet, indépendant de l'original |
+| **clé** et **valeur** | dans un dictionnaire, la clé `"pain"` donne accès à la valeur `1.20` |
+| **matrice**, ou tableau | une liste de listes, rangée en lignes et colonnes |
+
+Une **liste en compréhension** (ou « par compréhension ») construit une liste en une ligne, en décrivant ses éléments. C'est l'équivalent de $\{x^2 \mid x \in [\![0, 4]\!]\}$ en maths :
+
+```python run
+carres = [x ** 2 for x in range(5)]
+pairs = [x for x in range(10) if x % 2 == 0]
+print(carres, pairs)
+```
+
+?? qcm
+« Écrire une fonction qui trie la liste **en place** » signifie que la fonction…
+- [x] modifie la liste donnée, sans avoir besoin de renvoyer une nouvelle liste
+- [ ] renvoie une nouvelle liste triée et laisse l'ancienne intacte
+- [ ] affiche la liste triée
+-- explication
+« En place » veut dire que c'est la liste d'origine qui change. C'est possible parce qu'une liste est mutable.
+??fin
+
+## Prouver et comparer les algorithmes
+Trois questions se posent devant un algorithme :
+
+1. **Est-ce qu'il s'arrête ?** C'est la **terminaison**. On la prouve avec un **variant** : un entier positif qui diminue strictement à chaque tour.
+2. **Est-ce qu'il donne le bon résultat ?** C'est la **correction**. On la prouve avec un **invariant** : une propriété vraie avant la boucle et conservée à chaque tour.
+3. **Est-ce qu'il est rapide ?** C'est la **complexité** : le nombre d'opérations en fonction de la taille $n$ des données. On la note avec un grand O.
+
+| Notation | Nom | Si $n$ double, le temps… |
+|---|---|---|
+| $O(1)$ | constante | ne change pas |
+| $O(\log n)$ | logarithmique | augmente à peine |
+| $O(n)$ | linéaire | double |
+| $O(n \log n)$ | quasi linéaire | fait un peu plus que doubler |
+| $O(n^2)$ | quadratique | est multiplié par 4 |
+| $O(2^n)$ | exponentielle | explose |
+
+On distingue la complexité **dans le pire des cas** et **dans le meilleur des cas**. La complexité **temporelle** compte les opérations, la complexité **spatiale** la mémoire utilisée.
+
+Quelques mots encore, que tu verras au second semestre : un algorithme **glouton** fait à chaque étape le meilleur choix immédiat ; la **dichotomie** coupe le problème en deux à chaque étape ; un **graphe** est un ensemble de **sommets** reliés par des **arêtes**.
+
+## Lire un énoncé
+Les énoncés de concours utilisent toujours les mêmes formules. Voici comment les traduire :
+
+| L'énoncé dit | Tu dois |
+|---|---|
+| « Écrire une fonction `f` prenant en argument une liste `L` » | écrire `def f(L):` |
+| « renvoyant… » | finir par un `return` |
+| « affichant… » | utiliser `print` |
+| « modifiant `L` en place » | changer les cases de `L`, sans `return` |
+| « sans utiliser `max` ni `sort` » | écrire toi-même la boucle |
+| « on supposera `L` non vide » | ne pas traiter le cas `[]` : l'énoncé te le promet |
+| « en déduire… » | réutiliser la fonction de la question d'avant |
+| « on pourra admettre la question précédente » | continuer même si tu ne l'as pas réussie |
+
+:::concours
+Respecte **exactement** le nom de la fonction, l'ordre et le nombre de ses paramètres. Ici comme au concours, c'est ce que le correcteur regarde d'abord.
+:::
+%% fiche
+| Mot | Sens |
+|---|---|
+| affecter | donner une valeur à une variable (`=`, ou `←` dans un énoncé) |
+| initialiser, incrémenter | donner la première valeur, ajouter 1 |
+| concaténer | mettre bout à bout avec `+` (chaînes, listes) |
+| modulo | reste de la division, `%` |
+| booléen | `True` ou `False` |
+| bloc, indentation | groupe d'instructions, décalé de 4 espaces après `:` |
+| itération | un tour de boucle |
+| itérable | qu'un `for` peut parcourir : liste, chaîne, tuple, dictionnaire, `range` |
+| accumulateur | variable construite tour après tour |
+| paramètre, argument | nom dans la définition, valeur donnée à l'appel |
+| renvoyer, afficher | `return`, `print` |
+| locale, globale | connue dans la fonction seulement, connue partout |
+| récursive | qui s'appelle elle-même |
+| indice | numéro de case, à partir de 0 |
+| mutable | modifiable : liste, dictionnaire (pas chaîne ni tuple) |
+| en place | on modifie l'objet lui-même |
+| alias | deux noms pour un même objet |
+| compréhension | `[x**2 for x in L if x > 0]` |
+| variant, invariant | prouve que ça s'arrête, prouve que c'est juste |
+| complexité | nombre d'opérations selon $n$, notée $O(\ldots)$ |
+%% exo: 1 | Les mots du code
+Voici un programme. Les questions portent sur ses différentes parties.
+```python
+def double(n):
+    return 2 * n
+
+a = 5
+b = double(a)
+print(b)
+```
+?? qcm
+Comment s'appelle `n` dans la première ligne ?
+- [ ] Un argument
+- [x] Un paramètre
+- [ ] Un indice
+- [ ] Un type
+-- explication
+Dans la **définition**, c'est un paramètre. L'argument, c'est la valeur donnée lors de l'appel : ici 5.
+?? qcm
+Que fait la ligne `a = 5` ?
+- [ ] Elle teste si `a` est égal à 5
+- [x] Elle affecte la valeur 5 à la variable `a`
+- [ ] Elle affiche 5
+-- explication
+`=` est l'affectation. Le test d'égalité s'écrit `==`.
+?? qcm
+La ligne `b = double(a)` contient…
+- [ ] la définition de la fonction
+- [x] un appel de la fonction
+- [ ] une boucle
+-- explication
+Une fonction s'appelle avec son nom suivi de parenthèses.
+?? court
+Quelle valeur affiche ce programme ?
+-- reponse
+10
+-- explication
+`double(5)` renvoie `2 * 5`, soit 10.
+%% exo: 1 | Le bon type
+Donne le nom Python du type de chaque valeur : `int`, `float`, `str`, `bool`, `list`, `tuple` ou `dict`.
+?? court
+`"12"`
+-- reponse
+str
+-- explication
+Les guillemets en font une chaîne de caractères, même si elle ne contient que des chiffres.
+?? court
+`12.0`
+-- reponse
+float
+-- explication
+Le point décimal suffit : c'est un flottant, même si la partie décimale est nulle.
+?? court
+`3 > 5`
+-- reponse
+bool
+-- explication
+Une comparaison vaut toujours `True` ou `False`.
+?? court
+`(3, 5)`
+-- reponse
+tuple
+-- explication
+Des parenthèses et une virgule : c'est un tuple, non modifiable. `[3, 5]` serait une liste.
+%% exo: 2 | Bout à bout
+?? sortie
+-- code
+a = "§m:ping|tic|bon§"
+b = "§n:pong|tac|jour§"
+print(a + b)
+print(len(a + b))
+-- explication
+`+` entre deux chaînes les concatène. `len` compte ensuite tous les caractères.
+?? sortie
+-- code
+print("3" + "4")
+print(3 + 4)
+print("3" * 4)
+-- explication
+Avec des chaînes, `+` met bout à bout et `*` répète. Avec des nombres, on calcule.
+?? qcm
+Quelle ligne provoque une erreur ?
+- [ ] `"a" * 3`
+- [x] `"a" + 3`
+- [ ] `"a" + "3"`
+- [ ] `[1] + [3]`
+-- explication
+On ne peut pas concaténer une chaîne et un entier. Il faut convertir : `"a" + str(3)`.
+%% exo: 2 | Renvoyer ou afficher
+?? sortie
+-- code
+def f(x):
+    print(x + 1)
+
+def g(x):
+    return x + 1
+
+a = g(4)
+b = f(10)
+print(a)
+print(b)
+-- explication
+L'appel `g(4)` n'affiche rien, il renvoie 5. L'appel `f(10)` affiche 11, mais ne renvoie rien : `b` vaut donc `None`.
+?? texte
+Un énoncé demande « une fonction qui renvoie le double d'un nombre ». Un élève écrit `print(2 * x)` dans sa fonction. Explique ce qui ne va pas.
+-- solution
+La fonction affiche le résultat au lieu de le renvoyer. Le programme ne peut donc pas s'en resservir : l'appel vaut `None`. Il fallait écrire `return 2 * x`.
+-- criteres
+- print affiche mais ne renvoie rien (ou l'appel vaut None)
+- il faut utiliser return
+%% exo: 2 | Compter les tours
+?? court
+Combien d'itérations fait `for x in [4, 8, 15, 16]:` ?
+-- reponse
+4
+quatre
+-- explication
+Un tour par élément de la liste. Peu importe la valeur des éléments.
+?? court
+Combien d'itérations fait `for c in "boucle":` ?
+-- reponse
+6
+six
+-- explication
+Une chaîne est itérable : on la parcourt caractère par caractère.
+?? qcm
+Dans le code suivant, comment appelle-t-on le rôle de `s` ?
+```python
+s = 0
+for x in L:
+    s = s + x
+```
+- [ ] La variable de boucle
+- [x] Un accumulateur
+- [ ] Un itérable
+- [ ] Un indice
+-- explication
+`s` accumule les valeurs. La variable de boucle est `x`, et l'itérable est `L`.
+%% exo: 3 | Associer le mot et l'idée
+?? court
+Quel mot désigne le fait de construire une liste avec `[x ** 2 for x in L]` ?
+-- reponse
+/(la |une )?(liste )?(en |par |de )?(la )?compr[ée]hension( de liste)?/
+compréhension
+-- explication
+On parle de liste en compréhension, ou par compréhension.
+?? court
+Quel mot décrit un objet qu'on peut modifier après sa création, comme une liste ?
+-- reponse
+/(un objet )?(mutable|modifiable)s?/
+mutable
+-- explication
+Une liste et un dictionnaire sont mutables. Une chaîne, un tuple et un nombre ne le sont pas.
+?? court
+Quel mot désigne le nombre d'opérations d'un algorithme selon la taille des données ?
+-- reponse
+/(la |sa )?complexit[ée]( temporelle)?/
+complexité
+-- explication
+On la note avec un grand O, par exemple $O(n)$.
+?? court
+Après `M = L` où `L` est une liste, modifier `M` modifie aussi `L`. Comment appelle-t-on `M` ?
+-- reponse
+/(un |une )?(alias|r[ée]f[ée]rence)/
+alias
+-- explication
+`M` et `L` sont deux noms pour le même objet en mémoire. Pour une vraie copie : `M = L[:]` ou `L.copy()`.
+%% exo: 3 | Traduire un énoncé
+?? code
+« Écrire une fonction `perimetre` prenant en argument la longueur `a` et la largeur `b` d'un rectangle, et renvoyant son périmètre. »
+
+Traduis cet énoncé en Python.
+-- depart
+
+-- solution
+def perimetre(a, b):
+    return 2 * (a + b)
+-- tests
+perimetre(3, 5) == 16
+perimetre(1, 1) == 4
+perimetre(2.5, 0.5) == 6.0
+-- indice
+« Prenant en argument » donne les noms entre parenthèses après `def`. « Renvoyant » donne le `return`.
+?? code
+« En déduire une fonction `cloture` prenant en argument `a`, `b` et le prix `p` d'un mètre de clôture, et renvoyant le coût total pour entourer le rectangle. »
+-- depart
+
+-- solution
+def cloture(a, b, p):
+    return perimetre(a, b) * p
+-- tests
+cloture(3, 5, 2) == 32
+cloture(1, 1, 10) == 40
+cloture(4, 6, 0) == 0
+-- indice
+« En déduire » veut dire : utilise `perimetre(a, b)`, sans refaire le calcul.
+-- explication
+« En déduire » est une invitation à appeler la fonction précédente. Le correcteur l'attend.
+%% exo: 4 | Quelle complexité ?
+Pour chaque situation, choisis la complexité qui correspond.
+?? qcm
+On lit toutes les pages d'un livre de $n$ pages pour trouver un mot.
+- [ ] $O(1)$
+- [ ] $O(\log n)$
+- [x] $O(n)$
+- [ ] $O(n^2)$
+-- explication
+Dans le pire des cas, on lit chaque page une fois.
+?? qcm
+On cherche un mot dans un dictionnaire papier en l'ouvrant au milieu, puis au milieu de la bonne moitié, et ainsi de suite.
+- [ ] $O(1)$
+- [x] $O(\log n)$
+- [ ] $O(n)$
+- [ ] $O(n^2)$
+-- explication
+On élimine la moitié des pages à chaque étape : c'est la dichotomie. Pour 1 000 pages, une dizaine d'étapes suffisent.
+?? qcm
+Dans une classe de $n$ élèves, chacun serre la main de tous les autres.
+- [ ] $O(\log n)$
+- [ ] $O(n)$
+- [x] $O(n^2)$
+- [ ] $O(2^n)$
+-- explication
+Il y a $\frac{n(n-1)}{2}$ poignées de main. On garde le terme dominant, sans les constantes : $n^2$.
+%% exo: 4 | Terminaison et correction
+?? texte
+Explique avec tes mots la différence entre la **terminaison** et la **correction** d'un algorithme.
+-- solution
+La terminaison garantit que l'algorithme s'arrête au bout d'un nombre fini d'étapes. La correction garantit qu'il donne le bon résultat quand il s'arrête. Un algorithme peut s'arrêter et donner un résultat faux.
+-- criteres
+- terminaison : l'algorithme s'arrête
+- correction : le résultat est le bon
+?? qcm
+Pour prouver qu'une boucle `while` s'arrête, on utilise…
+- [ ] un invariant
+- [x] un variant
+- [ ] un itérable
+- [ ] un alias
+-- explication
+Le variant est un entier positif qui diminue strictement à chaque tour : il ne peut pas diminuer indéfiniment. L'invariant, lui, sert à prouver la correction.
+%% exo: 5 | Le vrai du faux
+?? qcm
+Coche toutes les affirmations vraies.
+- [x] Une chaîne de caractères est itérable mais pas mutable.
+- [ ] `return` et `print` font la même chose dans une fonction.
+- [x] Une variable créée dans une fonction est locale par défaut.
+- [ ] Le premier élément d'une liste a l'indice 1.
+- [x] Un algorithme en $O(n^2)$ peut être plus rapide qu'un algorithme en $O(n)$ sur de petites données.
+-- explication
+La dernière est vraie : le grand O décrit la croissance quand $n$ devient grand. Pour un petit $n$, les constantes cachées peuvent tout changer.
+?? texte
+Que veut dire « la fonction modifie la liste en place » ? Pourquoi est-ce impossible avec une chaîne de caractères ?
+-- solution
+La fonction change directement les cases de la liste donnée, sans créer de nouvelle liste ; l'appelant voit donc la modification. Une chaîne n'est pas mutable : on ne peut pas changer ses caractères, il faut construire une nouvelle chaîne.
+-- criteres
+- la liste d'origine est modifiée, sans en créer une autre
+- une chaîne n'est pas mutable (non modifiable)
+%% ds: 15 | Interro de vocabulaire
+Une interro rapide pour vérifier que les mots sont en place.
+?? qcm points=2
+Que désigne le mot « itérable » ?
+- [ ] Une boucle qui ne s'arrête jamais
+- [x] Un objet dont une boucle `for` peut parcourir les éléments
+- [ ] Une fonction qui s'appelle elle-même
+- [ ] Un compteur
+?? court points=2
+Donne l'opérateur Python qui calcule le reste de la division euclidienne.
+-- reponse
+%
+modulo
+-- explication
+`17 % 5` vaut 2. Le quotient s'obtient avec `//`.
+?? sortie points=2
+-- code
+L = [10, 20, 30, 40]
+print(L[1])
+print(len(L))
+print(L[1:3])
+-- explication
+Les indices commencent à 0, et la borne de droite d'une tranche est exclue.
+?? texte points=3
+Explique la différence entre un paramètre et un argument, sur un exemple de ton choix.
+-- solution
+Dans `def f(x): return x + 1`, `x` est le paramètre : un nom dans la définition. Dans l'appel `f(4)`, 4 est l'argument : la valeur donnée au paramètre.
+-- criteres
+- paramètre : nom dans la définition de la fonction
+- argument : valeur donnée lors de l'appel
+- un exemple correct
+?? texte points=3
+Qu'est-ce que la concaténation ? Donne un exemple avec des chaînes et un exemple avec des listes.
+-- solution
+C'est la mise bout à bout de deux séquences, avec l'opérateur `+`. `"bon" + "jour"` vaut `"bonjour"`, et `[1, 2] + [3]` vaut `[1, 2, 3]`.
+-- criteres
+- définition : mettre bout à bout
+- un exemple correct avec des chaînes
+- un exemple correct avec des listes
+?? code points=4
+Écrire une fonction `salut` prenant en argument une chaîne `nom` et renvoyant la concaténation de `"Salut "` et de `nom`.
+-- depart
+
+-- solution
+def salut(nom):
+    return "Salut " + nom
+-- tests
+salut("Ada") == "Salut Ada"
+salut("") == "Salut "
+salut("Alan Turing") == "Salut Alan Turing"
+?? qcm points=2
+Un algorithme quadratique traite 1 000 données en 1 seconde. Combien de temps environ pour 10 000 données ?
+- [ ] 10 secondes
+- [x] 100 secondes
+- [ ] 1 000 secondes
+-- explication
+Les données sont multipliées par 10, donc le temps par $10^2 = 100$.

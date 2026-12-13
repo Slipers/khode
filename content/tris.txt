@@ -1,0 +1,757 @@
+%% module: tris
+titre: Tris
+court: Sélection, insertion, bulles, comptage, fusion, rapide
+objectif: Écrire chaque tri du programme, le dérouler à la main et comparer les coûts.
+avant: algolistes
+%% cours
+## Pourquoi trier ?
+Trier une liste, c'est ranger ses éléments dans l'ordre croissant. Une liste triée se prête à la dichotomie, aux recherches de médiane, de doublons, de plus proches voisins…
+
+Deux mots de vocabulaire :
+- un tri **en place** modifie la liste reçue et n'en crée pas d'autre ;
+- un tri **stable** conserve l'ordre de départ des éléments égaux.
+
+Python sait trier : `L.sort()` trie en place et renvoie `None`, `sorted(L)` renvoie une **nouvelle** liste triée. Aux concours, on te demande souvent d'écrire le tri toi-même.
+
+## Tri par sélection
+On cherche le plus petit élément et on l'échange avec le premier. Puis le plus petit des suivants, échangé avec le deuxième, etc.
+
+```python run
+def tri_selection(L):
+    n = len(L)
+    for i in range(n - 1):
+        im = i                        # indice du min de L[i:]
+        for j in range(i + 1, n):
+            if L[j] < L[im]:
+                im = j
+        L[i], L[im] = L[im], L[i]
+
+A = [5, 2, 8, 1]
+tri_selection(A)
+print(A)
+```
+
+**Invariant** : au début du tour `i`, les `i` premiers éléments sont les `i` plus petits, rangés. Il fait toujours $\frac{n(n-1)}{2}$ comparaisons : $O(n^2)$, même si la liste est déjà triée.
+
+## Tri par insertion
+C'est le tri d'une main de cartes : on prend les éléments un par un et on les **insère** à leur place parmi les précédents, déjà triés.
+
+```python run
+def tri_insertion(L):
+    for i in range(1, len(L)):
+        x = L[i]                      # la carte à insérer
+        j = i
+        while j > 0 and L[j - 1] > x:
+            L[j] = L[j - 1]           # on décale vers la droite
+            j = j - 1
+        L[j] = x
+
+A = [5, 2, 8, 1]
+tri_insertion(A)
+print(A)
+```
+
+| Cas | Situation | Comparaisons |
+|---|---|---|
+| meilleur | liste déjà triée | $n - 1$, donc $O(n)$ |
+| pire | liste triée à l'envers | $\frac{n(n-1)}{2}$, donc $O(n^2)$ |
+
+:::retenir
+Le tri par insertion est excellent sur une liste **presque triée**. Il est stable (grâce au `>` strict) et en place.
+:::
+
+?? qcm
+On trie `[3, 7, 1, 5]` par insertion. Quelle est la liste après le tour `i = 2` ?
+- [ ] `[1, 7, 3, 5]`
+- [x] `[1, 3, 7, 5]`
+- [ ] `[1, 3, 5, 7]`
+-- explication
+Au tour 2, on insère 1 parmi `[3, 7]`. Le dernier élément n'a pas encore été traité.
+??fin
+
+## Tri à bulles
+On parcourt la liste en échangeant les voisins mal rangés. À chaque passage, le plus grand « remonte » à la fin. On peut s'arrêter dès qu'un passage ne fait aucun échange.
+
+```python run
+def tri_bulles(L):
+    n = len(L)
+    echange = True
+    while echange:
+        echange = False
+        for j in range(n - 1):
+            if L[j] > L[j + 1]:
+                L[j], L[j + 1] = L[j + 1], L[j]
+                echange = True
+        n = n - 1                     # le dernier est à sa place
+
+A = [5, 2, 8, 1]
+tri_bulles(A)
+print(A)
+```
+
+## Tri par comptage
+Si les valeurs sont des entiers entre 0 et $K$, on **compte** chaque valeur, puis on réécrit la liste. Aucune comparaison : coût $O(n + K)$.
+
+```python run
+def tri_comptage(L, K):
+    nb = [0] * (K + 1)
+    for x in L:
+        nb[x] = nb[x] + 1
+    R = []
+    for v in range(K + 1):
+        for k in range(nb[v]):
+            R.append(v)
+    return R
+
+print(tri_comptage([3, 1, 3, 0, 2, 1], 3))
+```
+
+## Diviser pour régner : tri fusion
+On coupe la liste en deux, on trie chaque moitié (par le même algorithme : c'est **récursif**), puis on **fusionne** les deux listes triées.
+
+```python run
+def fusion(A, B):
+    R = []
+    i, j = 0, 0
+    while i < len(A) and j < len(B):
+        if A[i] <= B[j]:
+            R.append(A[i])
+            i = i + 1
+        else:
+            R.append(B[j])
+            j = j + 1
+    return R + A[i:] + B[j:]
+
+def tri_fusion(L):
+    if len(L) <= 1:
+        return L[:]
+    m = len(L) // 2
+    return fusion(tri_fusion(L[:m]), tri_fusion(L[m:]))
+
+print(tri_fusion([5, 2, 8, 1, 9, 3]))
+```
+
+La liste est coupée en deux environ $\log_2(n)$ fois, et chaque niveau coûte $n$ : au total $O(n \log n)$, dans tous les cas.
+
+## Tri rapide
+On choisit un **pivot**, on range d'un côté les éléments plus petits, de l'autre les plus grands, et on recommence sur chaque côté.
+
+```python run
+def tri_rapide(L):
+    if len(L) <= 1:
+        return L[:]
+    p = L[0]
+    petits = [x for x in L[1:] if x < p]
+    grands = [x for x in L[1:] if x >= p]
+    return tri_rapide(petits) + [p] + tri_rapide(grands)
+
+print(tri_rapide([5, 2, 8, 1, 9, 3]))
+```
+
+En moyenne $O(n \log n)$, mais $O(n^2)$ dans le pire des cas : avec le premier élément comme pivot, c'est la liste **déjà triée** !
+
+## Bilan
+| Tri | Meilleur | Pire | En place | Stable |
+|---|---|---|---|---|
+| sélection | $n^2$ | $n^2$ | oui | non |
+| insertion | $n$ | $n^2$ | oui | oui |
+| bulles | $n$ | $n^2$ | oui | oui |
+| comptage | $n + K$ | $n + K$ | non | |
+| fusion | $n \log n$ | $n \log n$ | non | oui |
+| rapide | $n \log n$ | $n^2$ | possible | non |
+%% fiche
+- Sélection : min de `L[i:]` échangé avec `L[i]`. Toujours $O(n^2)$.
+- Insertion : `while j > 0 and L[j-1] > x` : décaler, puis `L[j] = x`. $O(n)$ si presque trié, $O(n^2)$ au pire.
+- Bulles : échanger les voisins, s'arrêter si aucun échange.
+- Comptage : entiers entre 0 et $K$, $O(n + K)$, sans comparaison.
+- Fusion : couper en deux, trier, fusionner. Toujours $O(n \log n)$.
+- Rapide : pivot, petits, grands. $O(n \log n)$ en moyenne, $O(n^2)$ au pire.
+- `L.sort()` : en place, renvoie `None`. `sorted(L)` : nouvelle liste.
+%% exo: 1 | Reconnaître un tri
+?? qcm
+« Je cherche le plus petit élément restant et je le mets à la suite de ceux déjà rangés. » Quel tri est-ce ?
+- [x] sélection
+- [ ] insertion
+- [ ] fusion
+-- explication
+On **sélectionne** le minimum à chaque tour.
+?? qcm
+« Je prends l'élément suivant et je le glisse au bon endroit parmi les précédents. » Quel tri est-ce ?
+- [ ] sélection
+- [x] insertion
+- [ ] rapide
+-- explication
+C'est la main de cartes : on **insère**.
+?? qcm
+« Je choisis un élément, je mets les plus petits à gauche, les plus grands à droite, et je recommence. »
+- [ ] bulles
+- [ ] fusion
+- [x] rapide
+-- explication
+L'élément choisi s'appelle le pivot.
+?? sortie
+-- code
+L = [3, 1, 2]
+M = L.sort()
+print(M, L)
+-- explication
+`sort` trie en place et renvoie `None`.
+%% exo: 1 | Dérouler à la main
+On trie `[4, 1, 5, 2]`.
+?? court
+Par **sélection** : donne la liste après le premier échange.
+-- reponse
+[1, 4, 5, 2]
+-- explication
+Le minimum, 1, est échangé avec le premier élément, 4.
+?? court
+Par **sélection** : donne la liste après le deuxième échange.
+-- reponse
+[1, 2, 5, 4]
+-- explication
+Le minimum de `[4, 5, 2]` est 2, échangé avec 4.
+?? court
+Par **insertion** : donne la liste après avoir inséré 5 (tour `i = 2`).
+-- reponse
+[1, 4, 5, 2]
+-- explication
+Après l'insertion de 1 : `[1, 4, 5, 2]`. 5 est déjà à sa place.
+?? court
+Par **bulles** : donne la liste après un passage complet.
+-- reponse
+[1, 4, 2, 5]
+-- explication
+4 et 1 sont échangés, 4 et 5 sont bien rangés, 5 et 2 sont échangés.
+%% exo: 1 | Briques de base
+?? code
+Écris `echange(L, i, j)` qui échange en place les éléments d'indices `i` et `j`.
+-- depart
+def echange(L, i, j):
+
+-- solution
+def echange(L, i, j):
+    L[i], L[j] = L[j], L[i]
+-- tests
+> A = [1, 2, 3]
+> r = echange(A, 0, 2)
+A == [3, 2, 1]
+r == None
+?? code interdit=min,index
+Écris `indice_min(L, a)` qui renvoie l'indice du plus petit élément de `L[a:]`, sans créer de tranche.
+-- depart
+def indice_min(L, a):
+
+-- solution
+def indice_min(L, a):
+    im = a
+    for j in range(a + 1, len(L)):
+        if L[j] < L[im]:
+            im = j
+    return im
+-- tests
+indice_min([1, 9, 4, 7], 1) == 2
+indice_min([3, 2, 1], 0) == 2
+indice_min([5], 0) == 0
+?? code
+Écris `triee(L)` qui renvoie `True` si `L` est croissante (au sens large).
+-- depart
+def triee(L):
+
+-- solution
+def triee(L):
+    for i in range(len(L) - 1):
+        if L[i] > L[i + 1]:
+            return False
+    return True
+-- tests
+triee([1, 1, 4]) == True
+triee([1, 4, 3]) == False
+triee([]) == True
+%% exo: 2 | Tri par sélection
+?? code points=3 interdit=sort,sorted,min
+Écris `tri_selection(L)` qui trie `L` en place, sans rien renvoyer.
+-- depart
+def tri_selection(L):
+
+-- solution
+def tri_selection(L):
+    n = len(L)
+    for i in range(n - 1):
+        im = i
+        for j in range(i + 1, n):
+            if L[j] < L[im]:
+                im = j
+        L[i], L[im] = L[im], L[i]
+-- tests
+> A = [5, 2, 8, 1]
+> r = tri_selection(A)
+A == [1, 2, 5, 8]
+r == None
+> B = [3, 3, 1]
+> tri_selection(B)
+B == [1, 3, 3]
+> C = []
+> tri_selection(C)
+C == []
+-- indice
+Au tour `i` : cherche l'indice du minimum entre `i` et la fin, puis échange avec `L[i]`.
+?? court
+Combien de comparaisons entre éléments pour une liste de 6 éléments ?
+-- reponse
+15
+-- explication
+$5 + 4 + 3 + 2 + 1 = \frac{6 \times 5}{2} = 15$, quel que soit l'ordre de départ.
+?? texte
+Que changer pour trier dans l'ordre décroissant ?
+-- solution
+Chercher le maximum au lieu du minimum : remplacer `L[j] < L[im]` par `L[j] > L[im]`.
+-- criteres
+- inverser le sens de la comparaison
+%% exo: 2 | Tri par insertion | TP
+?? code points=3 interdit=sort,sorted
+Écris `tri_insertion(L)` qui trie `L` en place.
+-- depart
+def tri_insertion(L):
+
+-- solution
+def tri_insertion(L):
+    for i in range(1, len(L)):
+        x = L[i]
+        j = i
+        while j > 0 and L[j - 1] > x:
+            L[j] = L[j - 1]
+            j = j - 1
+        L[j] = x
+-- tests
+> A = [5, 2, 8, 1]
+> r = tri_insertion(A)
+A == [1, 2, 5, 8]
+r == None
+> B = [1, 2, 3]
+> tri_insertion(B)
+B == [1, 2, 3]
+> C = [3, 2, 1]
+> tri_insertion(C)
+C == [1, 2, 3]
+-- indice
+Sauvegarde `x = L[i]`, décale vers la droite tout ce qui est plus grand, puis pose `x` dans le trou.
+?? texte
+Pourquoi faut-il sauvegarder `L[i]` dans `x` avant de décaler ?
+-- solution
+Le premier décalage écrit dans la case `i` : la valeur à insérer serait perdue.
+-- criteres
+- la valeur serait écrasée par le décalage
+?? texte
+Pourquoi le test `j > 0` doit-il être en premier ?
+-- solution
+Quand `j` vaut 0, `L[j - 1]` vaut `L[-1]`, le dernier élément : le test n'aurait aucun sens. Avec `j > 0` en premier, l'évaluation paresseuse évite cette lecture.
+-- criteres
+- L[-1] désigne le dernier élément
+- évaluation paresseuse
+%% exo: 2 | Tri à bulles | TP
+Voici une version simple :
+```python
+def tri_bulle(A):
+    for i in range(len(A)):
+        for j in range(len(A) - 1):
+            if A[j] > A[j + 1]:
+                A[j], A[j + 1] = A[j + 1], A[j]
+```
+?? texte
+Cette version fait du travail inutile. Donne deux raisons.
+-- solution
+1. Après `i` passages, les `i` derniers éléments sont déjà à leur place : il est inutile de les comparer encore.
+2. Si un passage ne fait aucun échange, la liste est triée, mais la boucle continue.
+-- criteres
+- les derniers éléments sont déjà triés
+- on continue même quand la liste est triée
+?? code points=3 interdit=sort,sorted
+Écris `tri_bulles(L)` qui corrige ces deux défauts. La fonction trie en place et **renvoie le nombre de passages** effectués.
+-- depart
+def tri_bulles(L):
+
+-- solution
+def tri_bulles(L):
+    n = len(L)
+    passages = 0
+    echange = True
+    while echange:
+        echange = False
+        for j in range(n - 1):
+            if L[j] > L[j + 1]:
+                L[j], L[j + 1] = L[j + 1], L[j]
+                echange = True
+        n = n - 1
+        passages = passages + 1
+    return passages
+-- tests
+> A = [5, 2, 8, 1]
+> r = tri_bulles(A)
+A == [1, 2, 5, 8]
+> B = [1, 2, 3, 4]
+tri_bulles(B) == 1
+> C = [2, 1, 3, 4]
+tri_bulles(C) == 2
+C == [1, 2, 3, 4]
+-- indice
+Un booléen retient s'il y a eu un échange pendant le passage.
+%% exo: 3 | Tri par comptage | TP
+?? code
+Écris `comptage(L, N)` qui renvoie la liste `P` de longueur `N` où `P[k]` est le nombre de fois où `k` apparaît dans `L`. Les éléments de `L` sont des entiers de 0 à `N - 1`.
+-- depart
+def comptage(L, N):
+
+-- solution
+def comptage(L, N):
+    P = [0] * N
+    for x in L:
+        P[x] = P[x] + 1
+    return P
+-- tests
+comptage([3, 1, 3, 0], 4) == [1, 1, 0, 2]
+comptage([], 2) == [0, 0]
+?? code points=2 interdit=sort,sorted
+En déduire `tri(L, N)` qui renvoie la liste triée.
+-- depart
+def tri(L, N):
+
+-- solution
+def tri(L, N):
+    P = comptage(L, N)
+    R = []
+    for v in range(N):
+        for k in range(P[v]):
+            R.append(v)
+    return R
+-- tests
+tri([3, 1, 3, 0, 2, 1], 4) == [0, 1, 1, 2, 3, 3]
+tri([], 3) == []
+?? texte
+Pour quelles listes ce tri est-il un mauvais choix ?
+-- solution
+Quand les valeurs possibles sont très nombreuses par rapport au nombre d'éléments, par exemple 10 nombres entre 0 et un milliard : le tableau de comptage est énorme. Il ne marche pas non plus avec des flottants ou des chaînes.
+-- criteres
+- valeurs très grandes par rapport à n
+- ou valeurs non entières
+%% exo: 3 | Trier des couples
+Une liste contient des couples `(nom, note)`.
+?? code points=3 interdit=sort,sorted
+Écris `classement(L)` qui renvoie une **nouvelle** liste triée par note **décroissante**, en adaptant le tri par insertion. En cas d'égalité, l'ordre de départ est conservé.
+-- depart
+def classement(L):
+
+-- solution
+def classement(L):
+    R = L[:]
+    for i in range(1, len(R)):
+        x = R[i]
+        j = i
+        while j > 0 and R[j - 1][1] < x[1]:
+            R[j] = R[j - 1]
+            j = j - 1
+        R[j] = x
+    return R
+-- tests
+classement([("Ada", 14), ("Max", 18), ("Zoé", 14)]) == [("Max", 18), ("Ada", 14), ("Zoé", 14)]
+classement([]) == []
+> N = [("a", 1), ("b", 2)]
+> r = classement(N)
+N == [("a", 1), ("b", 2)]
+-- indice
+Compare les notes `R[j - 1][1]` et `x[1]`, avec une inégalité **stricte** pour rester stable.
+?? code
+En Python, `sorted(L, key=f)` trie selon la valeur de `f`. Écris `par_nom(L)` qui renvoie la liste triée par nom, avec `sorted`.
+-- depart
+def par_nom(L):
+
+-- solution
+def par_nom(L):
+    return sorted(L, key=lambda c: c[0])
+-- tests
+par_nom([("Max", 18), ("Ada", 14)]) == [("Ada", 14), ("Max", 18)]
+-- indice
+`lambda c: c[0]` est une petite fonction qui renvoie le premier élément du couple.
+?? qcm
+Pourquoi la stabilité est-elle utile ici ?
+- [ ] elle rend le tri plus rapide
+- [x] à note égale, l'ordre précédent (par exemple alphabétique) est conservé
+- [ ] elle évite de modifier la liste
+-- explication
+On peut trier par nom, puis par note : à égalité, les noms restent dans l'ordre.
+%% exo: 3 | Fusion de listes triées
+?? code points=3 interdit=sort,sorted
+Écris `fusion(A, B)` qui renvoie la liste triée des éléments de deux listes triées, en un seul parcours.
+-- depart
+def fusion(A, B):
+
+-- solution
+def fusion(A, B):
+    R = []
+    i, j = 0, 0
+    while i < len(A) and j < len(B):
+        if A[i] <= B[j]:
+            R.append(A[i])
+            i = i + 1
+        else:
+            R.append(B[j])
+            j = j + 1
+    while i < len(A):
+        R.append(A[i])
+        i = i + 1
+    while j < len(B):
+        R.append(B[j])
+        j = j + 1
+    return R
+-- tests
+fusion([1, 4, 9], [2, 3]) == [1, 2, 3, 4, 9]
+fusion([], [1]) == [1]
+fusion([1], []) == [1]
+fusion([2, 2], [2]) == [2, 2, 2]
+?? court
+Combien d'éléments sont ajoutés à `R` pour des listes de longueurs $n$ et $p$ ? Quel est donc le coût ?
+-- reponse
+n + p
+O(n + p)
+/n\s*\+\s*p/
+-- explication
+Chaque tour ajoute un élément : le coût est proportionnel à $n + p$.
+%% exo: 4 | Tri fusion
+La fonction `fusion(A, B)` est fournie.
+-- fourni
+def fusion(A, B):
+    R = []
+    i, j = 0, 0
+    while i < len(A) and j < len(B):
+        if A[i] <= B[j]:
+            R.append(A[i])
+            i = i + 1
+        else:
+            R.append(B[j])
+            j = j + 1
+    return R + A[i:] + B[j:]
+?? code points=3 exige=recursif interdit=sort,sorted
+Écris la fonction récursive `tri_fusion(L)` qui renvoie une nouvelle liste triée.
+-- depart
+def tri_fusion(L):
+
+-- solution
+def tri_fusion(L):
+    if len(L) <= 1:
+        return L[:]
+    m = len(L) // 2
+    return fusion(tri_fusion(L[:m]), tri_fusion(L[m:]))
+-- tests
+tri_fusion([5, 2, 8, 1, 9, 3]) == [1, 2, 3, 5, 8, 9]
+tri_fusion([]) == []
+tri_fusion([4]) == [4]
+tri_fusion([2, 1]) == [1, 2]
+tri_fusion([1, 1, 0, 1]) == [0, 1, 1, 1]
+-- indice
+Cas de base : une liste de 0 ou 1 élément est déjà triée.
+?? court
+Combien de fois coupe-t-on une liste de 1024 éléments avant d'arriver à des listes de longueur 1 ?
+-- reponse
+10
+-- explication
+$1024 = 2^{10}$.
+?? texte
+Justifie que le coût est en $O(n \log n)$.
+-- solution
+À chaque niveau de découpage, les fusions traitent en tout $n$ éléments, donc coûtent de l'ordre de $n$. Il y a environ $\log_2 n$ niveaux. Au total : $n \log_2 n$.
+-- criteres
+- chaque niveau coûte n
+- il y a log2(n) niveaux
+%% exo: 4 | Tri rapide
+?? code points=2
+Écris `partition(L)` qui prend le premier élément de `L` (non vide) comme pivot et renvoie le triplet (liste des éléments strictement plus petits, pivot, liste des autres), dans l'ordre de départ et en un seul parcours.
+-- depart
+def partition(L):
+
+-- solution
+def partition(L):
+    p = L[0]
+    petits, grands = [], []
+    for i in range(1, len(L)):
+        if L[i] < p:
+            petits.append(L[i])
+        else:
+            grands.append(L[i])
+    return petits, p, grands
+-- tests
+partition([5, 2, 8, 1, 5]) == ([2, 1], 5, [8, 5])
+partition([3]) == ([], 3, [])
+?? code points=2 exige=recursif interdit=sort,sorted
+Écris `tri_rapide(L)` qui renvoie une nouvelle liste triée en utilisant `partition`.
+-- depart
+def tri_rapide(L):
+
+-- solution
+def tri_rapide(L):
+    if len(L) <= 1:
+        return L[:]
+    petits, p, grands = partition(L)
+    return tri_rapide(petits) + [p] + tri_rapide(grands)
+-- tests
+tri_rapide([5, 2, 8, 1, 9, 3]) == [1, 2, 3, 5, 8, 9]
+tri_rapide([]) == []
+tri_rapide([2, 2, 1]) == [1, 2, 2]
+?? texte
+Que se passe-t-il si la liste est déjà triée ? Comment éviter ce problème ?
+-- solution
+Le pivot est le minimum : `petits` est vide et `grands` contient $n - 1$ éléments. On fait $n$ niveaux d'appels au lieu de $\log_2 n$, donc un coût en $O(n^2)$. On peut choisir le pivot au hasard ou au milieu de la liste.
+-- criteres
+- partition déséquilibrée, coût en n²
+- choisir un pivot au hasard (ou au milieu)
+%% exo: 5 | Le k-ième plus petit
+On veut l'élément d'indice `k` de la liste triée, **sans trier toute la liste**. On suppose $0 \leq k < n$.
+?? code points=2 interdit=sort,sorted,min
+Version 1 : écris `selection_k(L, k)` qui applique le tri par sélection sur une **copie**, mais s'arrête dès que l'élément d'indice `k` est placé.
+-- depart
+def selection_k(L, k):
+
+-- solution
+def selection_k(L, k):
+    T = L[:]
+    for i in range(k + 1):
+        im = i
+        for j in range(i + 1, len(T)):
+            if T[j] < T[im]:
+                im = j
+        T[i], T[im] = T[im], T[i]
+    return T[k]
+-- tests
+selection_k([7, 2, 9, 4], 0) == 2
+selection_k([7, 2, 9, 4], 2) == 7
+selection_k([7, 2, 9, 4], 3) == 9
+selection_k([5], 0) == 5
+?? code points=4 exige=recursif interdit=sort,sorted
+Version 2 : écris `quick_select(L, k)` récursive. Partage la liste avec un pivot, puis continue **d'un seul côté**.
+-- depart
+def quick_select(L, k):
+
+-- solution
+def quick_select(L, k):
+    p = L[0]
+    petits = [x for x in L[1:] if x < p]
+    grands = [x for x in L[1:] if x >= p]
+    if k < len(petits):
+        return quick_select(petits, k)
+    if k == len(petits):
+        return p
+    return quick_select(grands, k - len(petits) - 1)
+-- tests
+quick_select([7, 2, 9, 4], 0) == 2
+quick_select([7, 2, 9, 4], 2) == 7
+quick_select([7, 2, 9, 4], 3) == 9
+quick_select([3, 3, 3], 1) == 3
+quick_select([5], 0) == 5
+-- indice
+Si `petits` contient $q$ éléments, le pivot est à l'indice $q$ dans la liste triée.
+?? texte
+Quel élément statistique obtient-on avec $k = n // 2$ ?
+-- solution
+La médiane (exactement si $n$ est impair). On l'obtient ainsi sans trier toute la liste, avec un coût moyen linéaire.
+-- criteres
+- la médiane
+%% exo: 5 | Drapeau
+Une liste ne contient que des 0, des 1 et des 2. On veut la trier en place en **un seul parcours**, avec trois indices : avant `a`, que des 0 ; entre `a` et `i`, que des 1 ; après `c`, que des 2.
+?? code points=4 interdit=sort,sorted,count
+Écris `drapeau(L)`.
+-- depart
+def drapeau(L):
+    a, i, c = 0, 0, len(L) - 1
+
+-- solution
+def drapeau(L):
+    a, i, c = 0, 0, len(L) - 1
+    while i <= c:
+        if L[i] == 0:
+            L[a], L[i] = L[i], L[a]
+            a = a + 1
+            i = i + 1
+        elif L[i] == 1:
+            i = i + 1
+        else:
+            L[i], L[c] = L[c], L[i]
+            c = c - 1
+-- tests
+> A = [2, 0, 1, 2, 1, 0]
+> r = drapeau(A)
+A == [0, 0, 1, 1, 2, 2]
+r == None
+> B = [2, 2, 0]
+> drapeau(B)
+B == [0, 2, 2]
+> C = [1]
+> drapeau(C)
+C == [1]
+> D = []
+> drapeau(D)
+D == []
+-- indice
+Selon `L[i]` : échange avec `L[a]`, avance simplement, ou échange avec `L[c]`.
+?? texte points=2
+Quand on échange avec `L[c]`, pourquoi ne faut-il pas augmenter `i` ?
+-- solution
+L'élément qui arrive de la position `c` n'a pas encore été examiné : il peut valoir 0, 1 ou 2. Il faut donc le traiter au tour suivant.
+-- criteres
+- l'élément reçu n'a pas encore été examiné
+?? texte points=2
+Donne un variant de la boucle.
+-- solution
+`c - i + 1`, le nombre d'éléments restant à examiner : entier, positif dans la boucle, et il diminue de 1 à chaque tour (soit `i` augmente, soit `c` diminue).
+-- criteres
+- c - i (ou c - i + 1)
+- diminue strictement à chaque tour
+%% ds: 35 | Mini-DS : tris | tris, algolistes
+?? court points=2
+On trie `[6, 3, 9, 1]` par insertion. Donne la liste après le tour `i = 1`.
+-- reponse
+[3, 6, 9, 1]
+-- explication
+On insère 3 dans `[6]`.
+?? code points=5 interdit=sort,sorted
+Écris `insere(T, x)` qui renvoie une **nouvelle** liste triée, obtenue en insérant `x` dans la liste triée `T`.
+-- depart
+def insere(T, x):
+
+-- solution
+def insere(T, x):
+    i = 0
+    while i < len(T) and T[i] < x:
+        i = i + 1
+    return T[:i] + [x] + T[i:]
+-- tests
+insere([1, 4, 8], 5) == [1, 4, 5, 8]
+insere([], 3) == [3]
+insere([1, 2], 0) == [0, 1, 2]
+insere([1, 2], 9) == [1, 2, 9]
+?? code points=3 interdit=sort,sorted
+En déduire `tri(L)` qui renvoie une nouvelle liste triée.
+-- depart
+def tri(L):
+
+-- solution
+def tri(L):
+    R = []
+    for x in L:
+        R = insere(R, x)
+    return R
+-- tests
+tri([5, 2, 8, 1]) == [1, 2, 5, 8]
+tri([]) == []
+tri([3, 3]) == [3, 3]
+?? texte points=4
+Donne le nombre de comparaisons de ton tri dans le pire des cas, pour $n$ éléments. Quelle liste atteint ce pire cas ?
+-- solution
+Au tour $k$, `insere` fait au plus $k$ comparaisons, quand `x` est plus grand que tout le monde. Au total $0 + 1 + \dots + (n-1) = \frac{n(n-1)}{2}$, soit $O(n^2)$. Avec ce sens de parcours, le pire cas est une liste déjà triée (strictement croissante).
+-- criteres
+- n(n-1)/2, donc O(n²)
+- liste déjà triée pour ce sens de parcours (cohérent avec le code écrit)
+?? texte points=3
+On doit trier un million de copies par note entière de 0 à 20. Quel tri choisis-tu et pourquoi ?
+-- solution
+Le tri par comptage : 21 compteurs, un parcours pour compter, un parcours pour réécrire. Coût linéaire, contre $n \log n$ environ 20 fois plus grand pour un tri fusion.
+-- criteres
+- tri par comptage
+- peu de valeurs possibles, donc coût linéaire

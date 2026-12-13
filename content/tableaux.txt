@@ -1,0 +1,700 @@
+%% module: tableaux
+titre: Tableaux à deux dimensions
+court: Listes de listes, lignes, colonnes, matrices
+objectif: Représenter une grille ou une matrice par une liste de listes et la parcourir.
+avant: listes
+%% cours
+## Une liste de lignes
+Un tableau à deux dimensions se représente par une **liste de listes** : chaque élément est une **ligne**.
+
+$$T = \begin{pmatrix} 1 & -2 & 1 \\ 0 & 1 & 2 \end{pmatrix}$$
+
+```python run
+T = [[1, -2, 1],
+     [0, 1, 2]]
+print(T[1])               # la ligne d'indice 1
+print(T[1][2])            # ligne 1, colonne 2
+print(len(T), len(T[0]))  # nombre de lignes, de colonnes
+```
+
+Dans `T[i][j]`, `i` est l'indice de **ligne** et `j` l'indice de **colonne**. Les deux commencent à 0, alors que les maths comptent à partir de 1.
+
+?? sortie
+-- code
+T = [[1, 2, 3], [4, 5, 6]]
+print(T[0][2], T[1][0], len(T[0]))
+-- explication
+`T[0][2]` : ligne 0, colonne 2. `T[1][0]` : ligne 1, colonne 0. Il y a 3 colonnes.
+??fin
+
+## Parcourir toutes les cases
+Deux boucles imbriquées : une pour les lignes, une pour les colonnes.
+
+```python run
+T = [[1, -2, 1], [0, 1, 2]]
+s = 0
+for i in range(len(T)):
+    for j in range(len(T[0])):
+        s = s + T[i][j]
+print(s)
+```
+
+Si les positions ne servent pas : `for ligne in T:` puis `for x in ligne:`.
+
+## Extraire une ligne, une colonne
+Une ligne est déjà une liste : `T[i]`. Une colonne, non : il faut aller chercher un élément dans chaque ligne.
+
+```python run
+T = [[1, -2, 1], [0, 1, 2], [5, 6, 7]]
+print(T[1])                                  # ligne 1
+print([T[i][0] for i in range(len(T))])      # colonne 0
+```
+
+:::piege
+`T[:][0]` n'est **pas** la première colonne. `T[:]` est une copie de `T`, donc `T[:][0]` est la première ligne.
+:::
+
+## Créer un tableau
+Pour un tableau de `n` lignes et `p` colonnes rempli de zéros :
+
+```python run
+n, p = 2, 3
+T = [[0 for j in range(p)] for i in range(n)]
+T[0][0] = 5
+print(T)
+```
+
+:::piege Les lignes jumelles
+`[[0] * p] * n` crée `n` fois **la même** ligne. Modifier une case la modifie dans toutes les lignes.
+
+```python run
+T = [[0] * 3] * 2
+T[0][0] = 5
+print(T)
+```
+
+En revanche `[[0] * p for i in range(n)]` est correct : une nouvelle ligne est créée à chaque tour.
+:::
+
+Même problème avec la copie : `T[:]` copie la liste des lignes, mais pas les lignes elles-mêmes. Copie correcte : `[ligne[:] for ligne in T]` ou `deepcopy(T)` du module `copy`.
+
+## Matrices carrées
+Pour une matrice carrée de taille $n$ :
+
+| Cases | Condition |
+|---|---|
+| diagonale | $i = j$ |
+| antidiagonale | $i + j = n - 1$ |
+| au-dessus de la diagonale | $j > i$ |
+
+La **transposée** échange lignes et colonnes : $(M^T)_{i,j} = M_{j,i}$. Le **produit** de $A$ ($n \times p$) par $B$ ($p \times q$) est la matrice $n \times q$ :
+
+$$C_{i,j} = \sum_{k=0}^{p-1} A_{i,k}\,B_{k,j}$$
+
+Trois indices, donc **trois boucles** : le coût est proportionnel à $n \times p \times q$.
+
+:::plus Les voisins d'une case
+Pour regarder autour d'une case $(i, j)$, vérifie toujours que le voisin existe : `0 <= a < n and 0 <= b < p`. Attention, `T[-1][j]` ne plante pas : il désigne la dernière ligne, et donne un résultat faux sans prévenir.
+:::
+%% fiche
+- `T[i][j]` : ligne `i`, colonne `j`. `len(T)` lignes, `len(T[0])` colonnes.
+- Parcours : `for i in range(len(T))` puis `for j in range(len(T[0]))`.
+- Ligne : `T[i]`. Colonne : `[T[i][j] for i in range(len(T))]`.
+- Zéros : `[[0] * p for i in range(n)]`. Jamais `[[0] * p] * n`.
+- Copie : `[ligne[:] for ligne in T]`.
+- Diagonale : `T[i][i]`. Antidiagonale : `T[i][n - 1 - i]`.
+- Produit de matrices : trois boucles.
+%% exo: 1 | Se repérer | TP
+?? sortie
+-- code
+T = [[1, -2, 1, 7], [0, 1, 2, 4], [2, 3, 2, -4]]
+print(T[2][§j:1|3|0§], len(T), len(T[0]))
+-- explication
+Ligne 2 (la troisième). Le tableau a 3 lignes et 4 colonnes.
+?? sortie
+-- code
+T = [[1, 2], [3, 4]]
+for ligne in T:
+    print(ligne[-1])
+-- explication
+Le dernier élément de chaque ligne : c'est la dernière colonne.
+?? court
+Pour `T = [[1, 2], [3, 4], [5, 6]]`, quelle expression donne la valeur 5 ?
+-- reponse
+T[2][0]
+T[-1][0]
+T[2][-2]
+T[-1][-2]
+-- explication
+5 est sur la ligne d'indice 2, colonne d'indice 0.
+%% exo: 1 | Lignes et colonnes | TP
+?? code
+Écris `ligne(T, i)` qui renvoie une **copie** de la ligne `i`.
+-- depart
+def ligne(T, i):
+
+-- solution
+def ligne(T, i):
+    return T[i][:]
+-- tests
+ligne([[1, 2], [3, 4]], 1) == [3, 4]
+> A = [[1, 2], [3, 4]]
+> L = ligne(A, 0)
+> L[0] = 99
+A == [[1, 2], [3, 4]]
+?? code
+Écris `colonne(T, j)` qui renvoie la liste des éléments de la colonne `j`.
+-- depart
+def colonne(T, j):
+
+-- solution
+def colonne(T, j):
+    return [T[i][j] for i in range(len(T))]
+-- tests
+colonne([[1, 2, 3], [4, 5, 6]], 2) == [3, 6]
+colonne([[1], [2], [3]], 0) == [1, 2, 3]
+?? code interdit=sum
+Écris `somme_ligne(T, i)` qui renvoie la somme des éléments de la ligne `i`.
+-- depart
+def somme_ligne(T, i):
+
+-- solution
+def somme_ligne(T, i):
+    s = 0
+    for x in T[i]:
+        s = s + x
+    return s
+-- tests
+somme_ligne([[1, 2, 3], [4, 5, 6]], 1) == 15
+somme_ligne([[0]], 0) == 0
+%% exo: 1 | Créer un tableau
+?? code
+Écris `zeros(n, p)` qui renvoie un tableau de `n` lignes et `p` colonnes rempli de 0.
+-- depart
+def zeros(n, p):
+
+-- solution
+def zeros(n, p):
+    return [[0] * p for i in range(n)]
+-- tests
+zeros(2, 3) == [[0, 0, 0], [0, 0, 0]]
+zeros(1, 1) == [[0]]
+> Z = zeros(2, 2)
+> Z[0][0] = 5
+Z == [[5, 0], [0, 0]]
+-- indice
+Si le dernier test échoue, tes lignes sont des alias : `[[0] * p] * n` répète la même ligne.
+?? code
+Écris `identite(n)` qui renvoie la matrice identité de taille $n$.
+-- depart
+def identite(n):
+
+-- solution
+def identite(n):
+    M = [[0] * n for i in range(n)]
+    for i in range(n):
+        M[i][i] = 1
+    return M
+-- tests
+identite(2) == [[1, 0], [0, 1]]
+identite(3) == [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+identite(1) == [[1]]
+%% exo: 2 | Compter et chercher
+?? code
+Écris `compte(T, x)` qui renvoie le nombre de cases qui valent `x`.
+-- depart
+def compte(T, x):
+
+-- solution
+def compte(T, x):
+    nb = 0
+    for ligne in T:
+        for e in ligne:
+            if e == x:
+                nb = nb + 1
+    return nb
+-- tests
+compte([[1, 0, 1], [0, 1, 1]], 1) == 4
+compte([[2]], 5) == 0
+?? code interdit=max
+Écris `maximum(T)` qui renvoie le couple `(i, j)` de la position du plus grand élément (la première rencontrée en lisant ligne par ligne).
+-- depart
+def maximum(T):
+
+-- solution
+def maximum(T):
+    im, jm = 0, 0
+    for i in range(len(T)):
+        for j in range(len(T[0])):
+            if T[i][j] > T[im][jm]:
+                im, jm = i, j
+    return im, jm
+-- tests
+maximum([[1, 5], [8, 3]]) == (1, 0)
+maximum([[-4, -2], [-9, -2]]) == (0, 1)
+maximum([[7]]) == (0, 0)
+-- indice
+Garde la **position** du meilleur : sa valeur se retrouve avec `T[im][jm]`.
+%% exo: 2 | Que des 1 et des −1 | TP
+Trois élèves veulent vérifier qu'une matrice ne contient que des 1 et des −1. Dans leur double boucle, ils écrivent :
+
+- **Code A** : si la case ne convient pas, `return False`, sinon `return True`.
+- **Code B** : si la case ne convient pas, `test = False`, sinon `test = True`. À la fin, `return test`.
+- **Code C** : si la case ne convient pas, `return False`. Après les boucles, `return True`.
+?? qcm
+Quel code est correct ?
+- [ ] A
+- [ ] B
+- [x] C
+-- explication
+A répond dès la première case. B ne retient que la dernière case. C ne conclut « vrai » qu'après avoir tout vérifié.
+?? texte
+Donne une matrice pour laquelle le code B se trompe.
+-- solution
+Toute matrice avec une mauvaise case qui n'est pas la dernière, par exemple `[[5, 1], [1, 1]]` : `test` repasse à `True` sur les cases suivantes.
+-- criteres
+- une mauvaise valeur ailleurs que dans la dernière case
+?? code
+Écris la fonction correcte `que_des_uns(M)`.
+-- depart
+def que_des_uns(M):
+
+-- solution
+def que_des_uns(M):
+    for ligne in M:
+        for x in ligne:
+            if x != 1 and x != -1:
+                return False
+    return True
+-- tests
+que_des_uns([[1, -1], [-1, 1]]) == True
+que_des_uns([[5, 1], [1, 1]]) == False
+que_des_uns([[1, 1], [1, 0]]) == False
+%% exo: 2 | Transposer | TP
+?? code points=2
+`P` est une liste de points `[[x0, y0], [x1, y1], …]`. Écris `separe(P)` qui renvoie `[[x0, x1, …], [y0, y1, …]]`.
+-- depart
+def separe(P):
+
+-- solution
+def separe(P):
+    X = []
+    Y = []
+    for p in P:
+        X.append(p[0])
+        Y.append(p[1])
+    return [X, Y]
+-- tests
+separe([[1, 2], [3, 4], [5, 6]]) == [[1, 3, 5], [2, 4, 6]]
+separe([[0, 9]]) == [[0], [9]]
+?? code points=2
+Généralise : écris `transpose(M)` qui renvoie la transposée d'une matrice quelconque.
+-- depart
+def transpose(M):
+
+-- solution
+def transpose(M):
+    n, p = len(M), len(M[0])
+    R = [[0] * n for j in range(p)]
+    for i in range(n):
+        for j in range(p):
+            R[j][i] = M[i][j]
+    return R
+-- tests
+transpose([[1, 2, 3], [4, 5, 6]]) == [[1, 4], [2, 5], [3, 6]]
+transpose([[7]]) == [[7]]
+transpose([[1, 2]]) == [[1], [2]]
+-- indice
+Si `M` a $n$ lignes et $p$ colonnes, le résultat a $p$ lignes et $n$ colonnes.
+%% exo: 3 | Produit des sommes de carrés | TP
+On veut, pour un tableau `T`, le produit sur toutes les lignes de la somme des carrés des éléments de la ligne. On décompose en trois fonctions.
+?? code
+Écris `carres(T)` qui renvoie un nouveau tableau contenant les carrés des éléments de `T`, sans modifier `T`.
+-- depart
+def carres(T):
+
+-- solution
+def carres(T):
+    return [[x ** 2 for x in ligne] for ligne in T]
+-- tests
+carres([[1, -2], [0, 3]]) == [[1, 4], [0, 9]]
+> A = [[2, 2]]
+> r = carres(A)
+A == [[2, 2]]
+?? code
+Écris `sommes(T)` qui renvoie la liste des sommes de chaque ligne.
+-- depart
+def sommes(T):
+
+-- solution
+def sommes(T):
+    R = []
+    for ligne in T:
+        s = 0
+        for x in ligne:
+            s = s + x
+        R.append(s)
+    return R
+-- tests
+sommes([[1, 4], [0, 9]]) == [5, 9]
+sommes([[1], [2], [3]]) == [1, 2, 3]
+?? code
+Conclus avec `calcul(T)`, en réutilisant les deux fonctions.
+-- depart
+def calcul(T):
+
+-- solution
+def calcul(T):
+    p = 1
+    for s in sommes(carres(T)):
+        p = p * s
+    return p
+-- tests
+calcul([[1, -2, 1], [0, 1, 2], [2, 3, 2], [1, 1, -1]]) == 1530
+calcul([[1, 1], [0, 3]]) == 18
+%% exo: 3 | Échanges et combinaisons | TP
+Ces opérations servent au pivot de Gauss. Elles modifient la matrice **en place** et ne renvoient rien.
+?? code
+Écris `echange_lignes(M, i, j)`.
+-- depart
+def echange_lignes(M, i, j):
+
+-- solution
+def echange_lignes(M, i, j):
+    M[i], M[j] = M[j], M[i]
+-- tests
+> A = [[1, 2], [3, 4], [5, 6]]
+> r = echange_lignes(A, 0, 2)
+A == [[5, 6], [3, 4], [1, 2]]
+r == None
+?? code
+Écris `echange_colonnes(M, i, j)`.
+-- depart
+def echange_colonnes(M, i, j):
+
+-- solution
+def echange_colonnes(M, i, j):
+    for ligne in M:
+        ligne[i], ligne[j] = ligne[j], ligne[i]
+-- tests
+> A = [[1, 2, 3], [4, 5, 6]]
+> echange_colonnes(A, 0, 2)
+A == [[3, 2, 1], [6, 5, 4]]
+-- indice
+Il n'existe pas de raccourci pour une colonne : fais l'échange dans chaque ligne.
+?? code points=2
+Écris `transvection(M, i, j, a)` qui effectue $L_i \leftarrow L_i + a\,L_j$.
+-- depart
+def transvection(M, i, j, a):
+
+-- solution
+def transvection(M, i, j, a):
+    for k in range(len(M[0])):
+        M[i][k] = M[i][k] + a * M[j][k]
+-- tests
+> A = [[1, 2], [3, 4]]
+> transvection(A, 1, 0, -3)
+A == [[1, 2], [0, -2]]
+%% exo: 3 | Sommes et produits de matrices | TP
+?? code
+Écris `somme(A, B)` qui renvoie la somme de deux matrices de mêmes dimensions.
+-- depart
+def somme(A, B):
+
+-- solution
+def somme(A, B):
+    n, p = len(A), len(A[0])
+    return [[A[i][j] + B[i][j] for j in range(p)] for i in range(n)]
+-- tests
+somme([[1, 2], [3, 4]], [[10, 20], [30, 40]]) == [[11, 22], [33, 44]]
+somme([[1, 2, 3]], [[0, 0, 1]]) == [[1, 2, 4]]
+?? code points=3
+Écris `produit(A, B)` qui renvoie le produit matriciel, en supposant les dimensions compatibles.
+-- depart
+def produit(A, B):
+
+-- solution
+def produit(A, B):
+    n, p, q = len(A), len(B), len(B[0])
+    C = [[0] * q for i in range(n)]
+    for i in range(n):
+        for j in range(q):
+            for k in range(p):
+                C[i][j] = C[i][j] + A[i][k] * B[k][j]
+    return C
+-- tests
+produit([[1, 2], [3, 4]], [[0, 1], [1, 0]]) == [[2, 1], [4, 3]]
+produit([[1, 2, 3]], [[1], [2], [3]]) == [[14]]
+produit([[1], [2]], [[3, 4]]) == [[3, 4], [6, 8]]
+-- indice
+Le résultat a autant de lignes que `A` et autant de colonnes que `B`.
+?? court
+Combien de multiplications pour le produit de deux matrices $10 \times 10$ ?
+-- reponse
+1000
+-- explication
+Trois boucles de 10 tours : $10^3 = 1000$.
+%% exo: 4 | Carré magique | TP
+Une matrice carrée est **magique** si toutes ses lignes, toutes ses colonnes et ses deux diagonales ont la même somme.
+?? code
+Écris `total_colonne(M, k)` qui renvoie la somme de la colonne `k`.
+-- depart
+def total_colonne(M, k):
+
+-- solution
+def total_colonne(M, k):
+    s = 0
+    for i in range(len(M)):
+        s = s + M[i][k]
+    return s
+-- tests
+total_colonne([[8, 1, 6], [3, 5, 7], [4, 9, 2]], 0) == 15
+total_colonne([[1, 2], [3, 4]], 1) == 6
+?? code
+Écris `diagonales(M)` qui renvoie le couple (somme de la diagonale, somme de l'antidiagonale).
+-- depart
+def diagonales(M):
+
+-- solution
+def diagonales(M):
+    n = len(M)
+    d, a = 0, 0
+    for i in range(n):
+        d = d + M[i][i]
+        a = a + M[i][n - 1 - i]
+    return d, a
+-- tests
+diagonales([[8, 1, 6], [3, 5, 7], [4, 9, 2]]) == (15, 15)
+diagonales([[1, 2], [3, 4]]) == (5, 5)
+diagonales([[1, 2], [3, 9]]) == (10, 5)
+-- indice
+Une seule boucle suffit : sur la ligne `i`, les deux cases sont en colonnes `i` et `n - 1 - i`.
+?? code points=3
+Écris `magique(M)` qui renvoie `True` si `M` est magique.
+-- depart
+def magique(M):
+
+-- solution
+def magique(M):
+    d, a = diagonales(M)
+    if d != a:
+        return False
+    for k in range(len(M)):
+        s = 0
+        for x in M[k]:
+            s = s + x
+        if s != d or total_colonne(M, k) != d:
+            return False
+    return True
+-- tests
+magique([[8, 1, 6], [3, 5, 7], [4, 9, 2]]) == True
+magique([[8, 1, 6], [3, 5, 7], [4, 2, 9]]) == False
+magique([[1, 2], [3, 4]]) == False
+magique([[5]]) == True
+magique([[1, 2, 3], [3, 1, 2], [2, 3, 1]]) == False
+%% exo: 4 | Rotations
+Les questions renvoient une **nouvelle** matrice.
+?? code
+Écris `miroir(M)` qui renvoie la symétrique de `M` par rapport à l'axe vertical : chaque ligne est retournée.
+-- depart
+def miroir(M):
+
+-- solution
+def miroir(M):
+    return [ligne[::-1] for ligne in M]
+-- tests
+miroir([[1, 2, 3], [4, 5, 6]]) == [[3, 2, 1], [6, 5, 4]]
+miroir([[1], [2]]) == [[1], [2]]
+?? code points=3
+Écris `quart_droite(M)` qui fait tourner une matrice (pas forcément carrée) d'un quart de tour vers la droite.
+-- depart
+def quart_droite(M):
+
+-- solution
+def quart_droite(M):
+    n, p = len(M), len(M[0])
+    R = [[0] * n for j in range(p)]
+    for i in range(n):
+        for j in range(p):
+            R[j][n - 1 - i] = M[i][j]
+    return R
+-- tests
+quart_droite([[1, 2], [3, 4]]) == [[3, 1], [4, 2]]
+quart_droite([[1, 2, 3], [4, 5, 6]]) == [[4, 1], [5, 2], [6, 3]]
+quart_droite([[7]]) == [[7]]
+-- indice
+La première ligne devient la dernière colonne. La case $(i, j)$ va en $(j, n-1-i)$.
+?? code
+En réutilisant ta fonction, écris `demi_tour(M)`.
+-- depart
+def demi_tour(M):
+
+-- solution
+def demi_tour(M):
+    return quart_droite(quart_droite(M))
+-- tests
+demi_tour([[1, 2, 3], [4, 5, 6]]) == [[6, 5, 4], [3, 2, 1]]
+demi_tour([[1, 2], [3, 4]]) == [[4, 3], [2, 1]]
+%% exo: 5 | Construire un carré magique | TP
+Pour une taille $n$ **impaire**, on place 1, 2, …, $n^2$ ainsi :
+
+- 1 va au milieu de la première ligne ;
+- ensuite on va à la ligne précédente et à la colonne suivante (modulo $n$) ;
+- si cette case est déjà remplie, on prend plutôt la case juste **en dessous** de la dernière remplie.
+?? court
+Pour $n = 3$, dans quelle case `(ligne, colonne)` place-t-on le 2 ?
+-- reponse
+(2, 2)
+/^\(?\s*2\s*[,;]\s*2\s*\)?$/
+-- explication
+1 est en $(0, 1)$. La ligne précédente est $-1 \bmod 3 = 2$, la colonne suivante est 2.
+?? code points=4
+Écris `carre_magique(n)` pour `n` impair.
+-- depart
+def carre_magique(n):
+
+-- solution
+def carre_magique(n):
+    M = [[0] * n for i in range(n)]
+    i, j = 0, n // 2
+    for k in range(1, n * n + 1):
+        M[i][j] = k
+        a, b = (i - 1) % n, (j + 1) % n
+        if M[a][b] != 0:
+            a, b = (i + 1) % n, j
+        i, j = a, b
+    return M
+-- tests
+carre_magique(3) == [[8, 1, 6], [3, 5, 7], [4, 9, 2]]
+carre_magique(1) == [[1]]
+carre_magique(5)[0] == [17, 24, 1, 8, 15]
+[sum(l) for l in carre_magique(7)] == [175] * 7
+-- indice
+Une case vide vaut 0. En Python, `(i - 1) % n` donne bien `n - 1` quand `i` vaut 0.
+%% exo: 5 | Le jeu de la vie
+Dans une grille de 0 (morte) et de 1 (vivante), chaque cellule a jusqu'à 8 voisines. Une cellule morte naît si elle a exactement 3 voisines vivantes. Une cellule vivante survit si elle en a 2 ou 3, sinon elle meurt.
+?? code points=3
+Écris `voisines(G, i, j)` qui renvoie le nombre de voisines vivantes de la case $(i, j)$. Hors de la grille, tout est mort.
+-- depart
+def voisines(G, i, j):
+
+-- solution
+def voisines(G, i, j):
+    n, p = len(G), len(G[0])
+    nb = 0
+    for a in range(i - 1, i + 2):
+        for b in range(j - 1, j + 2):
+            if (a, b) != (i, j) and 0 <= a < n and 0 <= b < p:
+                nb = nb + G[a][b]
+    return nb
+-- tests
+voisines([[0, 1, 0], [0, 1, 0], [0, 1, 0]], 1, 1) == 2
+voisines([[0, 1, 0], [0, 1, 0], [0, 1, 0]], 1, 0) == 3
+voisines([[1, 1], [1, 1]], 0, 0) == 3
+voisines([[1]], 0, 0) == 0
+-- indice
+Fais varier les lignes de $i - 1$ à $i + 1$ et les colonnes de $j - 1$ à $j + 1$, puis exclus la case elle-même et les cases hors grille.
+?? code points=3
+Écris `etape(G)` qui renvoie la grille à l'étape suivante, sans modifier `G`.
+-- depart
+def etape(G):
+
+-- solution
+def etape(G):
+    n, p = len(G), len(G[0])
+    R = [[0] * p for i in range(n)]
+    for i in range(n):
+        for j in range(p):
+            v = voisines(G, i, j)
+            if v == 3 or (v == 2 and G[i][j] == 1):
+                R[i][j] = 1
+    return R
+-- tests
+etape([[0, 1, 0], [0, 1, 0], [0, 1, 0]]) == [[0, 0, 0], [1, 1, 1], [0, 0, 0]]
+etape([[1, 1], [1, 1]]) == [[1, 1], [1, 1]]
+etape([[1, 0], [0, 0]]) == [[0, 0], [0, 0]]
+?? texte
+Pourquoi ne peut-on pas modifier `G` directement ?
+-- solution
+Toutes les cellules évoluent **en même temps**, à partir de l'ancienne grille. Si on modifiait `G` au fur et à mesure, les voisines suivantes seraient comptées avec un mélange d'anciennes et de nouvelles valeurs.
+-- criteres
+- les calculs suivants utiliseraient des cases déjà modifiées
+%% ds: 35 | Mini-DS : tableaux | tableaux, listes
+?? sortie points=2
+-- code
+T = [[0] * 2] * 2
+T[1][0] = 7
+print(T)
+-- explication
+Les deux lignes sont la même liste : la modification apparaît dans les deux.
+?? code points=3
+Écris `trace(M)` qui renvoie la trace d'une matrice carrée (somme de la diagonale).
+-- depart
+def trace(M):
+
+-- solution
+def trace(M):
+    s = 0
+    for i in range(len(M)):
+        s = s + M[i][i]
+    return s
+-- tests
+trace([[1, 2], [3, 4]]) == 5
+trace([[7]]) == 7
+trace([[1, 0, 0], [0, 2, 0], [5, 5, 3]]) == 6
+?? code points=4
+Écris `symetrique(M)` qui renvoie `True` si la matrice carrée `M` vérifie $M_{i,j} = M_{j,i}$, sans comparer deux fois la même paire.
+-- depart
+def symetrique(M):
+
+-- solution
+def symetrique(M):
+    for i in range(len(M)):
+        for j in range(i):
+            if M[i][j] != M[j][i]:
+                return False
+    return True
+-- tests
+symetrique([[1, 2], [2, 5]]) == True
+symetrique([[1, 2], [3, 5]]) == False
+symetrique([[4]]) == True
+symetrique([[1, 2, 3], [2, 1, 4], [3, 5, 1]]) == False
+-- indice
+Il suffit de regarder les cases sous la diagonale : `j < i`.
+?? code points=5
+Écris `mineure(M, a, b)` qui renvoie la matrice `M` privée de la ligne `a` et de la colonne `b`.
+-- depart
+def mineure(M, a, b):
+
+-- solution
+def mineure(M, a, b):
+    R = []
+    for i in range(len(M)):
+        if i != a:
+            L = []
+            for j in range(len(M[0])):
+                if j != b:
+                    L.append(M[i][j])
+            R.append(L)
+    return R
+-- tests
+mineure([[1, 2, 3], [4, 5, 6], [7, 8, 9]], 0, 0) == [[5, 6], [8, 9]]
+mineure([[1, 2, 3], [4, 5, 6], [7, 8, 9]], 1, 2) == [[1, 2], [7, 8]]
+mineure([[1, 2], [3, 4]], 0, 1) == [[3]]
+?? code points=4
+En déduire `det3(M)` qui renvoie le déterminant d'une matrice $3 \times 3$ en développant selon la première ligne : $\sum_j (-1)^j M_{0,j} \det(\text{mineure}(M, 0, j))$.
+-- depart
+def det3(M):
+
+-- solution
+def det3(M):
+    d = 0
+    for j in range(3):
+        N = mineure(M, 0, j)
+        d2 = N[0][0] * N[1][1] - N[0][1] * N[1][0]
+        d = d + (-1) ** j * M[0][j] * d2
+    return d
+-- tests
+det3([[1, 2, 3], [0, 1, 2], [-1, -4, -1]]) == 6
+det3([[1, 0, 0], [0, 1, 0], [0, 0, 1]]) == 1
+det3([[1, 2, 3], [4, 5, 6], [7, 8, 9]]) == 0

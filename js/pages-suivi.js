@@ -1,0 +1,130 @@
+/* Pages : brouillon, progression, réglages. Et le volet « Demander à l'IA ». */
+(function () {
+  const { ico, esc, $, $$, elt } = UI;
+  const P = window.Pages;
+
+  /* ==================== Brouillon ==================== */
+  P.brouillon = function (app) {
+    Python.demarre();
+    const cle = 'khode:brouillon:' + Donnees.qui();
+    const lu = (() => { try { return JSON.parse(localStorage.getItem(cle)) || {}; } catch (e) { return {}; } })();
+    app.innerHTML = '<div class="page large"><header class="page-t"><h1>Brouillon</h1><p>Un Python libre pour essayer des choses. Rien n\'est noté.</p></header><div class="brouillon"><div class="b-g"><div class="rangee"><button class="b plein" data-go>' + ico('lance') + 'Exécuter</button><button class="b" data-stop>' + ico('stop') + 'Arrêter</button><button class="b leger" data-vide>Effacer</button></div><details class="entrees"' + (lu.e ? ' open' : '') + '><summary>Entrées pour input()</summary><textarea class="saisie mono" rows="3" spellcheck="false" autocomplete="off" aria-label="Entrées, une par ligne" placeholder="Une réponse par ligne"></textarea></details></div><div class="b-d" aria-live="polite"><p class="petit">Le résultat s\'affiche ici. Maj + Entrée pour exécuter.</p></div></div></div>';
+    const ent = $('.entrees textarea', app), s = $('.b-d', app);
+    ent.value = lu.e || '';
+    const garde = () => localStorage.setItem(cle, JSON.stringify({ c: ed.valeur(), e: ent.value }));
+    const ed = Editeur.cree({ valeur: lu.c === undefined ? 'L = [3, 1, 4, 1, 5]\n\nfor x in L:\n    print(x, "au carré fait", x ** 2)\n' : lu.c, min: 14, label: 'Brouillon de code', change: garde, lance: () => go(), valide: () => go() });
+    $('.b-g', app).prepend(ed.el);
+    ent.oninput = garde;
+    async function go() {
+      garde();
+      s.innerHTML = '<p class="petit">' + UI.attend(Python.etat() === 'pret' ? 'Exécution…' : 'Python se prépare…') + '</p>';
+      const t = performance.now(), r = await Python.executer(ed.valeur(), { entrees: ent.value ? ent.value.split('\n') : [] });
+      ed.erreur(r.erreur && r.erreur.ligne);
+      s.innerHTML = (r.sortie ? '<pre class="sortie">' + esc(r.sortie) + '</pre>' : '') + (r.erreur ? Question.rendErreur(r.erreur) : '') + (!r.sortie && !r.erreur && !r.images.length ? '<p class="petit">Terminé, rien à afficher.</p>' : '');
+      Question.dessine(s, r.images);
+      s.append(elt('<p class="petit">' + Math.round(performance.now() - t) + ' ms</p>'));
+    }
+    $('[data-go]', app).onclick = go;
+    $('[data-stop]', app).onclick = () => Python.arreter();
+    $('[data-vide]', app).onclick = () => { ed.pose(''); garde(); s.innerHTML = ''; ed.focus(); };
+    P.aide(() => 'L\'élève écrit librement dans son brouillon :\n' + ed.valeur());
+  };
+
+  /* ==================== Progression ==================== */
+  P.progres = function (app) {
+    const j = Moteur.joueur(), t = Donnees.total(), serie = Donnees.serie(), rate = Moteur.ratees();
+    const jours = [];
+    const d = new Date();
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * 11);
+    for (let i = 0; i < 84; i++) { const k = Donnees.jour(d); jours.push([k, Donnees.somme(k)[1], d > new Date(), d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })]); d.setDate(d.getDate() + 1); }
+    const notes = Donnees.d.ds.slice(-12);
+    app.innerHTML = '<div class="page"><header class="page-t"><h1>Ta progression</h1></header>' +
+      '<div class="rang"><div><p class="surtitre">Niveau ' + j.niv + '</p><p class="rang-n">' + esc(j.rang) + '</p><div class="jauge"><i style="width:' + (100 * (j.xp - j.bas) / (j.haut - j.bas)) + '%"></i></div><p class="petit">' + j.xp + ' XP, encore ' + (j.haut - j.xp) + ' pour le niveau ' + (j.niv + 1) + '</p></div><dl><div><dt>Série</dt><dd>' + serie + ' jour' + UI.s(serie) + '</dd></div><div><dt>Exercices</dt><dd>' + t[1] + '</dd></div><div><dt>Questions</dt><dd>' + t[2] + '</dd></div></dl></div>' +
+      '<section><h2>Les 12 dernières semaines</h2><div class="semaines" role="img" aria-label="Exercices par jour sur 12 semaines">' + jours.map(([k, n, fut, nom]) => '<i class="' + (fut ? 'fut' : n === 0 ? '' : n < 3 ? 'a' : n < 6 ? 'b' : 'c') + '" title="' + esc(nom) + ' : ' + n + ' exercice' + UI.s(n) + '"></i>').join('') + '</div></section>' +
+      '<section><h2>Modules</h2><ul class="liste">' + Contenu.ORDRE.filter((m) => Contenu.mods[m]).map((m) => { const e = Moteur.exosDe(m), ok = e.filter((x) => (Donnees.d.exos[x.id] || {}).mieux >= 0.8).length; return '<li><a href="#/module/' + m + '"><span class="l-t">' + esc(Contenu.mods[m].titre) + '</span><span class="l-q">' + ok + ' sur ' + e.length + ' exercices</span>' + P.pastilles(m) + '</a></li>'; }).join('') + '</ul></section>' +
+      (rate.length ? '<section><h2>À refaire</h2><p>Tes derniers exercices ratés. Les réussir les enlève de la liste.</p><ul class="liste">' + rate.slice(0, 15).map((e) => '<li><a href="#/exo/' + encodeURIComponent(e.id) + '"><span class="l-niv">' + e.niveau + '</span><span class="l-t">' + esc(e.titre) + '<small>' + esc(Contenu.mods[e.mod].titre) + '</small></span></a></li>').join('') + '</ul></section>' : '') +
+      (notes.length ? '<section><h2>Notes</h2><div class="notes">' + notes.map((n) => '<div title="' + esc(n.titre) + '"><b>' + UI.nombre(n.note) + '</b><span><i style="height:' + Math.max(3, n.note * 5) + '%"></i></span><small>' + new Date(n.t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' }) + '</small></div>').join('') + '</div></section>' : '') +
+      '<section><h2>Badges</h2><ul class="badges">' + Moteur.BADGES.map((b) => '<li class="' + (Donnees.d.badges[b.id] ? 'eu' : '') + '"><b>' + esc(b.nom) + '</b><span>' + esc(b.texte) + '</span></li>').join('') + '</ul></section></div>';
+  };
+
+  /* ==================== Réglages ==================== */
+  P.reglages = function (app) {
+    const r = Donnees.reglages(), E = Compte.E;
+    const inter = (k, t, d) => '<label class="inter"><input type="checkbox" data-k="' + k + '"' + (r[k] ? ' checked' : '') + '><span class="bouton-i" aria-hidden="true"></span><span><b>' + t + '</b>' + (d ? '<small>' + d + '</small>' : '') + '</span></label>';
+    const seg = (k, v, l) => '<span class="segment" role="radiogroup">' + l.map(([x, n]) => '<button role="radio" aria-checked="' + (x === v) + '" data-seg="' + k + '" data-v="' + x + '">' + n + '</button>').join('') + '</span>';
+    const etat = { ok: 'Ta progression est sauvegardée en ligne.', envoi: 'Synchronisation…', horsligne: 'Hors ligne : tout est gardé sur cet appareil et sera envoyé plus tard.', serveur: E.erreur, erreur: E.erreur, arret: E.essai ? 'Mode essai local.' : '' }[E.statut];
+    app.innerHTML = '<div class="page reglages"><header class="page-t"><h1>Réglages</h1></header>' +
+      '<section id="ia"><h2>Correcteur IA</h2><p>L\'IA explique tes erreurs, corrige les réponses rédigées, donne des indices et invente des exercices. Chacun utilise sa propre clé gratuite. La clé reste dans ce navigateur : elle n\'est ni sauvegardée en ligne, ni partagée.</p><div class="cles"></div>' +
+      '<form class="ajout"><label class="champ"><span>Colle ta clé ici</span><input type="password" autocomplete="off" spellcheck="false" data-cle placeholder="AIza… , gsk_… , sk-or-…"></label><label class="champ"><span>Fournisseur</span><select data-f><option value="">Reconnu tout seul</option>' + Object.entries(IA.FOURNISSEURS).map(([k, f]) => '<option value="' + k + '">' + f.nom + '</option>').join('') + '</select></label><button class="b plein">Connecter</button><p class="champ-err" role="alert"></p></form>' +
+      '<h3>Où trouver une clé gratuite</h3><ul class="fourn">' + Object.values(IA.FOURNISSEURS).map((f) => '<li><a href="' + f.lien + '" target="_blank" rel="noopener noreferrer">' + f.nom + '</a>' + (f.conseil ? ' <span class="etq">Conseillé</span>' : '') + '<p>' + f.note + '</p></li>').join('') + '</ul><p class="petit">Les offres gratuites peuvent réutiliser ce que tu envoies pour améliorer leurs modèles : n\'écris rien de personnel dans tes réponses. Avec deux clés, Khôde passe à la seconde quand la première est à sa limite.</p>' +
+      '<div class="ligne-r"><b>Quand l\'IA commente ton code</b>' + seg('iaAuto', r.iaAuto, [['toujours', 'Toujours'], ['erreur', 'Si c\'est faux'], ['demande', 'À la demande']]) + '</div></section>' +
+      '<section><h2>Éditeur</h2><p>Aucune autocomplétion, jamais : c\'est toi qui écris.</p>' + inter('coloration', 'Colorer le code', 'Décoche pour écrire comme sur papier.') + inter('indentation', 'Décaler tout seul après « : »', 'Sans ça, tu fais toi-même tes espaces.') + '</section>' +
+      '<section><h2>Affichage et rythme</h2><div class="ligne-r"><b>Thème</b>' + seg('theme', localStorage.getItem('khode:theme') || 'auto', [['auto', 'Automatique'], ['clair', 'Clair'], ['sombre', 'Sombre']]) + '</div><div class="ligne-r"><b>Objectif par jour</b>' + seg('objectif', r.objectif, [[1, '1'], [3, '3'], [5, '5'], [10, '10']]) + '</div></section>' +
+      '<section><h2>Compte</h2><p><strong>' + esc(Compte.pseudo()) + '</strong>, ' + esc(Compte.email()) + '</p><p class="petit" data-sync>' + esc(etat || '') + '</p><div class="rangee"><button class="b" data-s>Synchroniser</button><a class="b" href="' + Compte.LHE + '" target="_blank" rel="noopener">Gérer le compte</a><button class="b" data-out>Se déconnecter</button><button class="b leger rouge" data-raz>Effacer ma progression</button></div></section></div>';
+
+    const cles = $('.cles', app);
+    function rendCles() {
+      const l = IA.lire();
+      cles.innerHTML = l.map((k, i) => '<div class="cle"><div><b>' + esc(IA.FOURNISSEURS[k.f].nom) + '</b><small>clé …' + esc(k.cle.slice(-4)) + (l.length > 1 ? i === 0 ? ', utilisée en premier' : ', en secours' : '') + '</small></div><label class="sr" for="m-' + k.f + '">Modèle</label><select id="m-' + k.f + '" data-m="' + k.f + '"><option value="">Automatique (' + esc(k.ids[0]) + ')</option>' + k.ids.map((m) => '<option' + (m === k.choix ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '</select>' + (i ? '<button class="b petit-b" data-p="' + k.f + '">En premier</button>' : '') + '<button class="b-ico" data-x="' + k.f + '" aria-label="Retirer cette clé">' + ico('croix') + '</button></div>').join('');
+      $$('[data-m]', cles).forEach((s) => { s.onchange = () => IA.choisit(s.dataset.m, s.value); });
+      $$('[data-x]', cles).forEach((b) => { b.onclick = () => { IA.retire(b.dataset.x); rendCles(); }; });
+      $$('[data-p]', cles).forEach((b) => { b.onclick = () => { IA.premier(b.dataset.p); rendCles(); }; });
+    }
+    rendCles();
+    const f = $('.ajout', app), ch = $('[data-cle]', f), sel = $('[data-f]', f), err = $('.champ-err', f);
+    ch.oninput = () => { const x = IA.devine(ch.value); if (x) sel.value = x; };
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      err.textContent = '';
+      if (!ch.value.trim()) { err.textContent = 'Colle d\'abord une clé.'; return; }
+      const b = $('button', f);
+      b.disabled = true; b.innerHTML = UI.attend('Vérification');
+      try { const x = await IA.ajoute(ch.value, sel.value); ch.value = ''; sel.value = ''; rendCles(); UI.toast(IA.FOURNISSEURS[x.f].nom + ' est connecté', 'juste'); } catch (x) { err.textContent = x.message; }
+      b.disabled = false; b.textContent = 'Connecter';
+    };
+    $$('[data-k]', app).forEach((i) => { i.onchange = () => Donnees.regle(i.dataset.k, i.checked); });
+    $$('[data-seg]', app).forEach((b) => { b.onclick = () => {
+      const k = b.dataset.seg, v = k === 'objectif' ? +b.dataset.v : b.dataset.v;
+      if (k === 'theme') poseTheme(v); else Donnees.regle(k, v);
+      $$('[data-seg="' + k + '"]', app).forEach((x) => x.setAttribute('aria-checked', x === b));
+    }; });
+    $('[data-s]', app).onclick = async () => { await Compte.synchro(); Route.rafraichit(); };
+    $('[data-out]', app).onclick = () => Compte.sortir();
+    $('[data-raz]', app).onclick = async () => { if (await UI.confirme('Effacer toute ta progression ?', '<p>Niveaux, XP, badges, copies et réponses seront supprimés, ici et en ligne. C\'est définitif.</p>', 'Tout effacer')) { await Compte.razEnLigne(); UI.toast('Progression effacée'); Route.va('#/'); } };
+  };
+
+  /* ==================== Demander à l'IA ==================== */
+  let contexte = null, fil = [], volet = null;
+  P.aide = function (ctx) {
+    contexte = ctx;
+    fil = [];
+    if (volet) { volet.remove(); volet = null; }
+    let b = $('#demander');
+    if (!ctx) { if (b) b.remove(); return; }
+    if (!b) { b = elt('<button id="demander" class="b">' + ico('bulle') + '<span>Demander à l\'IA</span></button>'); document.body.append(b); b.onclick = ouvre; }
+  };
+  function ouvre() {
+    if (!IA.active()) { P.proposeIA(); return; }
+    if (volet) { volet.remove(); volet = null; return; }
+    volet = elt('<aside class="volet" aria-label="Demander à l\'IA"><header><h2>Demander à l\'IA</h2><button class="b-ico" aria-label="Fermer">' + ico('croix') + '</button></header><div class="fil-ia" aria-live="polite"><p class="petit">Pose ta question sur ce que tu as sous les yeux. Elle t\'aide sans te donner la réponse.</p></div><form><textarea class="saisie" rows="2" aria-label="Ta question" placeholder="Pourquoi range(5) s\'arrête à 4 ?"></textarea><button class="b plein">Envoyer</button></form></aside>');
+    document.body.append(volet);
+    const z = $('.fil-ia', volet), t = $('textarea', volet), f = $('form', volet);
+    $('.b-ico', volet).onclick = ouvre;
+    const bulle = (r, h) => { const e = elt('<div class="bulle ' + r + '">' + h + '</div>'); z.append(e); z.scrollTop = z.scrollHeight; return e; };
+    fil.forEach((m) => bulle(m.role, MD.rendre(m.texte)));
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const q = t.value.trim();
+      if (!q || f.dataset.o) return;
+      f.dataset.o = '1'; t.value = '';
+      fil.push({ role: 'moi', texte: q });
+      bulle('moi', MD.rendre(q));
+      const r = bulle('ia', UI.attend(''));
+      try { const x = await IA.discute(contexte ? contexte() : '', fil.slice(-10)); fil.push({ role: 'ia', texte: x }); r.innerHTML = MD.rendre(x); $$('.essai', r).forEach((k) => k.replaceWith(elt('<pre class="code"><code>' + MD.colore(k.dataset.code) + '</code></pre>'))); } catch (x) { fil.pop(); r.innerHTML = '<p class="petit">' + esc(x.message) + '</p>'; }
+      z.scrollTop = z.scrollHeight;
+      delete f.dataset.o;
+    };
+    t.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };
+    t.focus();
+  }
+})();

@@ -1,0 +1,624 @@
+%% module: binaire
+titre: Représentation des nombres
+court: Binaire, complément à deux, flottants
+objectif: Passer d'une base à l'autre et comprendre pourquoi 0.1 + 0.2 n'est pas 0.3.
+avant: while, fonctions
+%% cours
+## Les bits
+Un ordinateur ne manipule que deux symboles, 0 et 1 : les **bits**. Un **octet** est un paquet de 8 bits. Tout (nombres, textes, images) est codé ainsi.
+
+Avec $p$ bits, on peut écrire $2^p$ codes différents.
+
+## Écrire un entier en base 2
+En base 10, $1204 = 1 \times 10^3 + 2 \times 10^2 + 0 \times 10^1 + 4 \times 10^0$. En base 2, on fait pareil avec les puissances de 2 :
+
+$$13 = 1 \times 2^3 + 1 \times 2^2 + 0 \times 2^1 + 1 \times 2^0 = (1101)_2$$
+
+**De la base 2 vers la base 10** : on additionne les puissances de 2 correspondant aux 1.
+
+**De la base 10 vers la base 2** : on divise par 2 jusqu'à obtenir 0, puis on lit les restes **de bas en haut**.
+
+| Division | Quotient | Reste |
+|---|---|---|
+| 13 ÷ 2 | 6 | 1 |
+| 6 ÷ 2 | 3 | 0 |
+| 3 ÷ 2 | 1 | 1 |
+| 1 ÷ 2 | 0 | 1 |
+
+```python run
+def binaire(n):
+    b = ""
+    while n > 0:
+        b = str(n % 2) + b        # chaque reste se place devant
+        n = n // 2
+    return b
+
+print(binaire(13), binaire(142))
+print(bin(13), int("1101", 2))    # fonctions de Python
+```
+
+Le bit le plus à gauche est le bit de **poids fort**, celui de droite le bit de **poids faible**. Un nombre est pair si son dernier bit est 0.
+
+?? court
+Écris 21 en base 2.
+-- reponse
+10101
+/^\s*0*10101\s*$/
+-- explication
+21 = 16 + 4 + 1.
+??fin
+
+## Additionner en binaire
+Comme en base 10, avec des retenues : $1 + 1 = 10$ (on pose 0, on retient 1) et $1 + 1 + 1 = 11$.
+
+```text
+   1011      (11)
+ + 0110      (6)
+ ------
+  10001      (17)
+```
+
+## Les entiers naturels sur p bits
+Sur $p$ bits, on représente les entiers de 0 à $2^p - 1$. Sur 8 bits : de 0 à 255.
+
+Si un calcul dépasse la capacité, on perd la retenue de gauche : c'est un **dépassement**. En Python, les entiers n'ont pas de limite de taille : il n'y a jamais de dépassement. Mais dans les tableaux `numpy` (types `uint8`, `int64`…), si.
+
+## Les entiers négatifs : le complément à deux
+Sur $p$ bits, un entier négatif $x$ est codé par l'écriture binaire de $2^p + x$.
+
+**Méthode pratique** : écrire $|x|$ sur $p$ bits, **inverser** tous les bits, puis **ajouter 1**.
+
+:::exemple −5 sur 8 bits
+$5 = 00000101$ → inversion : $11111010$ → plus 1 : $11111011$. Vérification : $256 - 5 = 251 = (11111011)_2$.
+:::
+
+- Le premier bit est le **bit de signe** : 1 pour un négatif.
+- On représente les entiers de $-2^{p-1}$ à $2^{p-1} - 1$. Sur 8 bits : de −128 à 127.
+- L'intérêt : l'addition marche sans distinguer les signes.
+
+## Les flottants
+Un réel est stocké sous une forme **normalisée**, comme l'écriture scientifique, mais en base 2 :
+
+$$x = \pm\, m \times 2^e \qquad \text{avec } 1 \leq m < 2$$
+
+En double précision (64 bits), celle de Python : 1 bit de **signe**, 11 bits d'**exposant** (stocké avec un décalage de 1023), 52 bits de **mantisse** (le 1 avant la virgule n'est pas stocké).
+
+Deux conséquences :
+
+**1. La plupart des décimaux ne sont pas exacts.** En base 2, 0,1 a une écriture **infinie** : $0{,}000110011001100\dots$ Elle est tronquée.
+
+```python run
+print(0.1 + 0.2)
+print(0.1 + 0.2 == 0.3)
+print(abs(0.1 + 0.2 - 0.3) < 1e-9)     # la bonne façon de comparer
+```
+
+**2. La précision est d'environ 16 chiffres.** Ajouter un nombre très petit à un grand peut ne rien changer : c'est l'**absorption**.
+
+```python run
+print(1e16 + 1 == 1e16)
+print(1 + 2**-54 - 1, 1 - 1 + 2**-54)  # l'ordre des calculs compte
+```
+
+:::retenir
+Ne jamais comparer deux flottants avec `==`. On écrit `abs(a - b) < epsilon`.
+:::
+
+:::plus
+Les nombres qui tombent juste sont les **dyadiques** : $\frac{x}{2^i}$. Ainsi 0,5, 0,25 ou 6,25 sont exacts. Pour écrire une partie décimale en base 2, on la multiplie par 2 et on note la partie entière, plusieurs fois de suite.
+:::
+%% fiche
+- $p$ bits : $2^p$ codes. Entiers naturels de 0 à $2^p - 1$.
+- Base 10 → 2 : divisions par 2, restes lus de bas en haut.
+- `bin(13)` donne `'0b1101'`, `int("1101", 2)` donne 13.
+- Complément à deux : code de $2^p + x$. Pratique : $|x|$, inverser les bits, ajouter 1.
+- Intervalle signé : de $-2^{p-1}$ à $2^{p-1} - 1$ (8 bits : −128 à 127).
+- Flottant 64 bits : 1 signe, 11 exposant, 52 mantisse. Environ 16 chiffres significatifs.
+- 0,1 n'est pas exact. Comparer avec `abs(a - b) < eps`.
+%% exo: 1 | Conversions à la main | TP
+?? court
+Que vaut $(101101)_2$ en base 10 ?
+-- reponse
+45
+-- explication
+32 + 8 + 4 + 1 = 45.
+?? court
+Écris 142 en base 2.
+-- reponse
+10001110
+/^\s*0*1000\s?1110\s*$/
+-- explication
+142 = 128 + 8 + 4 + 2.
+?? court
+Quel est le plus grand entier naturel codable sur 4 bits ?
+-- reponse
+15
+-- explication
+$2^4 - 1 = 15$, codé 1111.
+?? qcm
+Le nombre $(1101011100)_2$ est :
+- [x] pair
+- [ ] impair
+-- explication
+Son dernier bit est 0 : il n'y a pas de terme $2^0$.
+%% exo: 1 | Opérations en base 2
+?? court
+Calcule $(1011)_2 + (11)_2$ en base 2.
+-- reponse
+1110
+/^\s*0*1110\s*$/
+-- explication
+11 + 3 = 14.
+?? court
+Calcule $(101)_2 \times (10)_2$ en base 2.
+-- reponse
+1010
+/^\s*0*1010\s*$/
+-- explication
+Multiplier par 2 ajoute un 0 à droite : 5 × 2 = 10.
+?? qcm
+Que fait la division entière par 2 sur l'écriture binaire ?
+- [ ] elle ajoute un 0 à droite
+- [x] elle supprime le dernier bit
+- [ ] elle inverse tous les bits
+-- explication
+Comme `n // 10` supprime le dernier chiffre en base 10.
+%% exo: 1 | Flottants
+?? sortie
+-- code
+print(0.5 + 0.25 == 0.75, 0.1 + 0.2 == 0.3)
+-- explication
+0,5, 0,25 et 0,75 sont des sommes de puissances de 2 : ils sont exacts. 0,1 ne l'est pas.
+?? qcm
+Comment tester si deux flottants `a` et `b` sont égaux ?
+- [ ] `a == b`
+- [x] `abs(a - b) < 1e-9`
+- [ ] `a - b < 1e-9`
+-- explication
+Sans la valeur absolue, le troisième test serait vrai dès que `a` est plus petit que `b`.
+?? qcm
+Lesquels de ces nombres ont une écriture exacte en base 2 ?
+- [x] 0,5
+- [ ] 0,1
+- [x] 6,25
+- [ ] 1/3
+-- explication
+Il faut pouvoir écrire le nombre sous la forme $x / 2^i$ : $6{,}25 = 25/4$.
+%% exo: 2 | Programmer les conversions | TP
+?? code interdit=bin
+Écris `vers_binaire(n)` qui renvoie la **liste** des bits de l'entier $n \geq 1$, poids fort en premier.
+-- depart
+def vers_binaire(n):
+
+-- solution
+def vers_binaire(n):
+    L = []
+    while n > 0:
+        L.append(n % 2)
+        n = n // 2
+    L.reverse()
+    return L
+-- tests
+vers_binaire(6) == [1, 1, 0]
+vers_binaire(1) == [1]
+vers_binaire(142) == [1, 0, 0, 0, 1, 1, 1, 0]
+-- indice
+Les restes arrivent du poids faible au poids fort : il faut retourner la liste à la fin.
+?? code interdit=int
+Écris `vers_decimal(L)` qui renvoie l'entier dont `L` est la liste des bits.
+-- depart
+def vers_decimal(L):
+
+-- solution
+def vers_decimal(L):
+    n = 0
+    for b in L:
+        n = 2 * n + b
+    return n
+-- tests
+vers_decimal([1, 1, 0]) == 6
+vers_decimal([0]) == 0
+vers_decimal([1, 0, 0, 0, 1, 1, 1, 0]) == 142
+vers_decimal([]) == 0
+-- indice
+Méthode de Horner : lire un bit de plus, c'est doubler le nombre puis ajouter le bit.
+?? texte
+Donne le nombre de tours de boucle de `vers_binaire` en fonction de $n$.
+-- solution
+À chaque tour, $n$ est divisé par 2 : le nombre de tours est le nombre de bits de $n$, soit $\lfloor \log_2 n \rfloor + 1$. Coût en $O(\log n)$.
+-- criteres
+- de l'ordre de log2(n)
+%% exo: 2 | Une base quelconque
+?? code
+Écris `chiffres(n, b)` qui renvoie la liste des chiffres de $n \geq 1$ en base `b` ($2 \leq b \leq 10$), poids fort en premier.
+-- depart
+def chiffres(n, b):
+
+-- solution
+def chiffres(n, b):
+    L = []
+    while n > 0:
+        L = [n % b] + L
+        n = n // b
+    return L
+-- tests
+chiffres(45, 2) == [1, 0, 1, 1, 0, 1]
+chiffres(45, 10) == [4, 5]
+chiffres(45, 8) == [5, 5]
+?? code points=2
+En base 16 (hexadécimal), les chiffres sont `0123456789ABCDEF`. Écris `hexa(n)` qui renvoie la chaîne correspondante pour $n \geq 0$.
+-- depart
+def hexa(n):
+
+-- solution
+def hexa(n):
+    symboles = "0123456789ABCDEF"
+    if n == 0:
+        return "0"
+    r = ""
+    while n > 0:
+        r = symboles[n % 16] + r
+        n = n // 16
+    return r
+-- tests
+hexa(142) == "8E"
+hexa(255) == "FF"
+hexa(0) == "0"
+hexa(16) == "10"
+-- indice
+`symboles[r]` donne directement le caractère du chiffre `r`.
+%% exo: 2 | Entiers relatifs | TP
+On code sur 8 bits en complément à deux.
+?? court
+Quel est le code de −91 ?
+-- reponse
+10100101
+/^\s*1010\s?0101\s*$/
+-- explication
+256 − 91 = 165 = 128 + 32 + 4 + 1.
+?? court
+Quel entier relatif est codé par `11111111` ?
+-- reponse
+-1
+−1
+-- explication
+255 − 256 = −1.
+?? court
+Quel est le plus petit entier relatif représentable ?
+-- reponse
+-128
+−128
+-- explication
+$-2^7 = -128$, codé 10000000.
+?? texte
+On additionne 72 et 59 sur 8 bits signés. Quel résultat obtient-on, et pourquoi ?
+-- solution
+72 + 59 = 131, qui dépasse 127. Le code obtenu est 10000011 : son bit de signe est 1, et il représente 131 − 256 = −125. C'est un dépassement de capacité.
+-- criteres
+- on obtient −125
+- dépassement de capacité (131 > 127)
+%% exo: 3 | Complément à deux | TP
+?? code points=2
+Écris `code(x, p)` qui renvoie la chaîne de `p` bits codant l'entier relatif `x`, en utilisant le fait qu'un négatif est codé par $2^p + x$. On suppose $-2^{p-1} \leq x < 2^{p-1}$.
+-- depart
+def code(x, p):
+
+-- solution
+def code(x, p):
+    if x < 0:
+        x = 2 ** p + x
+    b = ""
+    for i in range(p):
+        b = str(x % 2) + b
+        x = x // 2
+    return b
+-- tests
+code(5, 8) == "00000101"
+code(-5, 8) == "11111011"
+code(-91, 8) == "10100101"
+code(-8, 4) == "1000"
+code(0, 4) == "0000"
+-- indice
+Une boucle `for` de `p` tours ajoute automatiquement les zéros de gauche.
+?? code points=2
+Écris `decode(b)` qui renvoie l'entier relatif codé par la chaîne `b`.
+-- depart
+def decode(b):
+
+-- solution
+def decode(b):
+    n = 0
+    for c in b:
+        n = 2 * n + int(c)
+    if b[0] == "1":
+        n = n - 2 ** len(b)
+    return n
+-- tests
+decode("11111011") == -5
+decode("00000101") == 5
+decode("1000") == -8
+decode("0111") == 7
+decode("10000011") == -125
+-- indice
+Calcule d'abord la valeur comme un entier positif. Si le bit de signe vaut 1, enlève $2^p$.
+%% exo: 3 | Additionner des bits
+`A` et `B` sont des listes de bits de même longueur, poids fort en premier.
+?? code points=3
+Écris `addition(A, B)` qui renvoie la liste des bits de la somme, de même longueur (la dernière retenue est perdue). Interdiction de convertir en base 10.
+-- depart
+def addition(A, B):
+
+-- solution
+def addition(A, B):
+    n = len(A)
+    R = [0] * n
+    retenue = 0
+    for i in range(n - 1, -1, -1):
+        s = A[i] + B[i] + retenue
+        R[i] = s % 2
+        retenue = s // 2
+    return R
+-- tests
+addition([1, 0, 1, 1], [0, 0, 1, 0]) == [1, 1, 0, 1]
+addition([1, 1, 1, 1], [0, 0, 0, 1]) == [0, 0, 0, 0]
+addition([0, 1, 1], [0, 1, 1]) == [1, 1, 0]
+-- indice
+De droite à gauche : la somme de trois bits vaut entre 0 et 3. Son reste modulo 2 est le bit, son quotient la retenue.
+?? texte
+Pourquoi cette même fonction additionne-t-elle correctement des entiers **négatifs** codés en complément à deux ?
+-- solution
+Le code de $x$ est $x$ modulo $2^p$. En perdant la dernière retenue, la fonction calcule la somme modulo $2^p$, qui est justement le code de $x + y$ (tant qu'il n'y a pas de dépassement).
+-- criteres
+- les codes sont des valeurs modulo 2^p
+- perdre la retenue revient à calculer modulo 2^p
+%% exo: 4 | Partie décimale
+Pour écrire $0 \leq x < 1$ en base 2, on le multiplie par 2 : la partie entière est le premier bit, et on recommence avec la partie décimale.
+?? court
+Écris 0,625 en base 2, sous la forme `0.…`.
+-- reponse
+0.101
+0,101
+-- explication
+0,625 × 2 = 1,25 → 1 ; 0,25 × 2 = 0,5 → 0 ; 0,5 × 2 = 1 → 1.
+?? code points=2
+Écris `decimales(x, k)` qui renvoie la liste des `k` premiers bits après la virgule.
+-- depart
+def decimales(x, k):
+
+-- solution
+def decimales(x, k):
+    L = []
+    for i in range(k):
+        x = 2 * x
+        if x >= 1:
+            L.append(1)
+            x = x - 1
+        else:
+            L.append(0)
+    return L
+-- tests
+decimales(0.625, 5) == [1, 0, 1, 0, 0]
+decimales(0.1, 12) == [0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1]
+decimales(0, 3) == [0, 0, 0]
+?? texte
+Que remarques-tu pour 0,1 ? Quelle est la conséquence ?
+-- solution
+Le motif 0011 se répète à l'infini. L'écriture est donc tronquée en mémoire : 0,1 est stocké avec une petite erreur, qui apparaît dans `0.1 + 0.2`.
+-- criteres
+- écriture périodique infinie
+- valeur stockée approchée
+%% exo: 4 | Lire un flottant | TP
+On étudie un format simplifié sur 8 bits : 1 bit de signe $s$, 3 bits d'exposant $E$ (décalage de 3), 4 bits de mantisse. La valeur est $(-1)^s \times (1{,}m_1m_2m_3m_4)_2 \times 2^{E - 3}$.
+?? court
+Quelle est la valeur de `0 100 1000` ?
+-- reponse
+3
+3.0
+3,0
+-- explication
+$E = 4$ donc $2^1$. Mantisse $(1{,}1)_2 = 1{,}5$. Résultat : $1{,}5 \times 2 = 3$.
+?? code points=3
+Écris `valeur(b)` qui renvoie le nombre représenté par une chaîne de 8 bits sans espace.
+-- depart
+def valeur(b):
+
+-- solution
+def valeur(b):
+    E = 0
+    for c in b[1:4]:
+        E = 2 * E + int(c)
+    m = 1.0
+    for k in range(4):
+        if b[4 + k] == "1":
+            m = m + 1 / 2 ** (k + 1)
+    v = m * 2 ** (E - 3)
+    if b[0] == "1":
+        v = -v
+    return v
+-- tests
+valeur("01001000") == 3.0
+valeur("10110000") == -1.0
+valeur("00111000") == 1.5
+valeur("01111111") == 31.0
+valeur("00000000") == 0.125
+-- indice
+Trois parties : `b[0]`, `b[1:4]`, `b[4:]`. Le bit `k` de la mantisse vaut $2^{-(k+1)}$.
+?? court
+Quel est le plus petit nombre strictement supérieur à 1 représentable dans ce format ?
+-- reponse
+1.0625
+1,0625
+17/16
+-- explication
+On change le dernier bit de la mantisse : $1 + 2^{-4}$.
+%% exo: 5 | Coder un flottant
+Même format simplifié sur 8 bits (1 signe, 3 exposant décalé de 3, 4 mantisse). On tronque la mantisse.
+?? code points=2
+Écris `normalise(x)` qui renvoie le couple `(m, e)` avec $x = m \times 2^e$ et $1 \leq m < 2$, pour $x > 0$, sans logarithme.
+-- depart
+def normalise(x):
+
+-- solution
+def normalise(x):
+    e = 0
+    while x >= 2:
+        x = x / 2
+        e = e + 1
+    while x < 1:
+        x = x * 2
+        e = e - 1
+    return x, e
+-- tests
+normalise(6.0) == (1.5, 2)
+normalise(0.375) == (1.5, -2)
+normalise(1.0) == (1.0, 0)
+normalise(10.375) == (1.296875, 3)
+-- indice
+Tant que `x` est trop grand, divise par 2 et augmente `e`. Et réciproquement.
+?? code points=4
+Écris `code(x)` qui renvoie la chaîne de 8 bits représentant `x` (non nul, dans l'intervalle représentable).
+-- depart
+def code(x):
+
+-- solution
+def code(x):
+    if x < 0:
+        r = "1"
+        x = -x
+    else:
+        r = "0"
+    m, e = normalise(x)
+    E = e + 3
+    b = ""
+    for i in range(3):
+        b = str(E % 2) + b
+        E = E // 2
+    r = r + b
+    m = m - 1
+    for i in range(4):
+        m = 2 * m
+        if m >= 1:
+            r = r + "1"
+            m = m - 1
+        else:
+            r = r + "0"
+    return r
+-- tests
+code(3.0) == "01001000"
+code(-1.0) == "10110000"
+code(1.5) == "00111000"
+code(0.1 + 0.2) == "00010011"
+code(10.375) == "01100100"
+?? texte points=2
+Décode le dernier code, `01100100`. Que constates-tu ?
+-- solution
+$E = 6$, donc $2^3$ ; mantisse $(1{,}0100)_2 = 1{,}25$. Valeur : 10, au lieu de 10,375. La mantisse n'a que 4 bits : on a perdu de la précision.
+-- criteres
+- on obtient 10
+- perte de précision due à la mantisse trop courte
+%% exo: 5 | L'ordre des additions
+?? code
+Écris `somme_croissante(n)` et `somme_decroissante(n)` qui calculent $\sum_{k=1}^{n} \frac{1}{k^2}$ avec `k` de 1 à `n`, puis avec `k` de `n` à 1.
+-- depart
+def somme_croissante(n):
+
+
+def somme_decroissante(n):
+
+-- solution
+def somme_croissante(n):
+    s = 0
+    for k in range(1, n + 1):
+        s = s + 1 / k ** 2
+    return s
+
+
+def somme_decroissante(n):
+    s = 0
+    for k in range(n, 0, -1):
+        s = s + 1 / k ** 2
+    return s
+-- tests
+proche(somme_croissante(1000), 1.6439345666815615, 1e-12)
+proche(somme_decroissante(1000), 1.6439345666815615, 1e-12)
+somme_croissante(1) == 1.0
+somme_decroissante(2) == 1.25
+?? texte points=2
+Pour $n$ très grand, les deux résultats diffèrent légèrement. Lequel est le plus précis, et pourquoi ?
+-- solution
+Le second, qui additionne d'abord les plus petits termes. Dans l'autre ordre, on ajoute de tout petits termes à une somme déjà grande : leurs chiffres de poids faible sont perdus (absorption). En commençant par les petits, la somme reste d'abord du même ordre de grandeur qu'eux.
+-- criteres
+- la somme en commençant par les petits termes
+- phénomène d'absorption
+%% ds: 30 | Mini-DS : représentation des nombres | binaire
+?? court points=2
+Écris 100 en base 2.
+-- reponse
+1100100
+/^\s*0*110\s?0100\s*$/
+-- explication
+64 + 32 + 4.
+?? court points=2
+Donne le code de −20 sur 8 bits en complément à deux.
+-- reponse
+11101100
+/^\s*1110\s?1100\s*$/
+-- explication
+256 − 20 = 236 = 128 + 64 + 32 + 8 + 4.
+?? code points=4 interdit=bin
+Écris `nb_uns(n)` qui renvoie le nombre de 1 dans l'écriture binaire de $n \geq 0$.
+-- depart
+def nb_uns(n):
+
+-- solution
+def nb_uns(n):
+    nb = 0
+    while n > 0:
+        nb = nb + n % 2
+        n = n // 2
+    return nb
+-- tests
+nb_uns(13) == 3
+nb_uns(0) == 0
+nb_uns(255) == 8
+nb_uns(1024) == 1
+?? code points=5
+Pour détecter les erreurs de transmission, on ajoute un **bit de parité** à la fin d'une liste de bits, de sorte que le nombre total de 1 soit pair. Écris `ajoute_parite(L)` (nouvelle liste) et `correct(L)` qui renvoie `True` si une liste reçue a un nombre pair de 1.
+-- depart
+def ajoute_parite(L):
+
+
+def correct(L):
+
+-- solution
+def ajoute_parite(L):
+    s = 0
+    for b in L:
+        s = s + b
+    return L + [s % 2]
+
+
+def correct(L):
+    s = 0
+    for b in L:
+        s = s + b
+    return s % 2 == 0
+-- tests
+ajoute_parite([1, 0, 1]) == [1, 0, 1, 0]
+ajoute_parite([1, 0, 0]) == [1, 0, 0, 1]
+correct([1, 0, 0, 1]) == True
+correct([1, 0, 0, 0]) == False
+?? texte points=3
+Que se passe-t-il si **deux** bits sont modifiés pendant la transmission ?
+-- solution
+Le nombre de 1 reste pair (chaque inversion change la parité, et deux changements se compensent) : l'erreur n'est pas détectée.
+-- criteres
+- la parité est inchangée
+- l'erreur n'est pas détectée
+?? texte points=4
+Explique pourquoi `0.1 + 0.2 == 0.3` vaut `False`, et donne le test à écrire.
+-- solution
+0,1, 0,2 et 0,3 ont une écriture infinie en base 2 : ils sont arrondis sur 52 bits de mantisse. Les erreurs d'arrondi font que la somme stockée diffère légèrement de la valeur stockée pour 0,3. On écrit `abs(0.1 + 0.2 - 0.3) < 1e-9`.
+-- criteres
+- écriture infinie en base 2, donc arrondi
+- test avec une tolérance et une valeur absolue

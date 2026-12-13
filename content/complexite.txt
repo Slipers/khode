@@ -1,0 +1,655 @@
+%% module: complexite
+titre: Complexité et preuves
+court: Grand O, variant, invariant, tests
+objectif: Évaluer le coût d'un algorithme et prouver qu'il s'arrête et qu'il est juste.
+avant: tris, recursivite
+%% cours
+## Mesurer sans chronomètre
+Le temps d'exécution dépend de l'ordinateur. On préfère compter les **opérations élémentaires** (comparaisons, additions, accès à une case…) en fonction de la **taille** $n$ des données. C'est la **complexité temporelle**.
+
+On ne garde que l'**ordre de grandeur** : $3n^2 + 5n + 2$ est en $O(n^2)$. Pour $n$ grand, le terme $n^2$ domine et les constantes ne changent pas l'allure.
+
+| Notation | Nom | Exemple | Pour $n = 10^6$ |
+|---|---|---|---|
+| $O(1)$ | constant | `L[i]`, `append`, clé d'un `dict` | immédiat |
+| $O(\log n)$ | logarithmique | dichotomie | 20 étapes |
+| $O(n)$ | linéaire | parcours, maximum | $10^6$ |
+| $O(n \log n)$ | quasi-linéaire | tri fusion | $2 \times 10^7$ |
+| $O(n^2)$ | quadratique | tri par insertion, toutes les paires | $10^{12}$ : des heures |
+| $O(2^n)$ | exponentiel | `fibo` naïf, toutes les parties | impossible |
+
+En gros, Python fait $10^7$ opérations simples par seconde.
+
+## Compter les tours de boucle
+**Boucles qui se suivent** : on **additionne**. $O(n) + O(n) = O(n)$.
+
+**Boucles imbriquées** : on **multiplie**.
+
+```python
+for i in range(n):
+    for j in range(n):        # n * n tours : O(n²)
+        traite(i, j)
+```
+
+Quand la borne intérieure dépend de `i`, on calcule une somme :
+
+```python
+for i in range(n):
+    for j in range(i):        # 0 + 1 + ... + (n-1) = n(n-1)/2 : O(n²)
+        traite(i, j)
+```
+
+**La taille est divisée par 2** à chaque tour : environ $\log_2 n$ tours.
+
+```python
+while n > 1:
+    n = n // 2                # O(log n)
+```
+
+?? court
+Quel est l'ordre de grandeur du coût de : une boucle de `n` tours contenant une recherche `x in L`, où `L` est une liste de longueur `n` ?
+-- reponse
+n²
+n^2
+O(n²)
+O(n^2)
+n**2
+O(n**2)
+-- explication
+`x in L` parcourt la liste : $O(n)$ caché dans chaque tour. Au total $n \times n$.
+??fin
+
+:::piege Les coûts cachés
+Ces écritures ont l'air d'une seule opération mais coûtent $O(n)$ : `x in L`, `L[a:b]`, `L1 + L2`, `sum(L)`, `max(L)`, `L.pop(0)`, `L.insert(0, x)`, `L[:]`.
+:::
+
+## Meilleur cas, pire cas
+Le coût dépend souvent des données. On donne le **pire des cas**, sauf indication contraire.
+
+Recherche séquentielle : 1 comparaison si l'élément est en tête (meilleur cas), $n$ s'il est absent (pire cas).
+
+## Complexité spatiale
+C'est la **mémoire** supplémentaire utilisée. Un tri en place utilise $O(1)$ ; le tri fusion crée des listes et utilise $O(n)$ ; une fonction récursive utilise au moins autant de mémoire que d'appels empilés.
+
+On peut souvent **échanger du temps contre de la mémoire** : la mémoïsation en est l'exemple type.
+
+## Prouver la terminaison : le variant
+Un **variant** est une quantité :
+1. **entière**,
+2. **positive** tant que la boucle tourne,
+3. qui **diminue strictement** à chaque tour.
+
+Une telle suite est finie, donc la boucle s'arrête. Une boucle `for` sur un `range` termine toujours.
+
+## Prouver la correction : l'invariant
+Un **invariant** est une propriété qui reste vraie à chaque tour. On le prouve en trois étapes, comme une récurrence :
+
+1. **Initialisation** : il est vrai avant la boucle.
+2. **Conservation** : s'il est vrai au début d'un tour, il l'est encore à la fin.
+3. **Conclusion** : à la sortie, l'invariant **et** la négation de la condition donnent le résultat voulu.
+
+:::exemple Le produit par additions
+```python run
+def produit(a, b):
+    p = 0
+    i = 0
+    while i < a:
+        p = p + b
+        i = i + 1
+    return p
+
+print(produit(6, 7))
+```
+- **Variant** : $a - i$, entier, positif, diminue de 1.
+- **Invariant** : $p = i \times b$. Au départ $0 = 0 \times b$. Si $p = ib$, alors après le tour $p' = ib + b = (i+1)b = i'b$.
+- **Conclusion** : à la sortie $i = a$, donc $p = a \times b$.
+:::
+
+:::retenir
+Correction **partielle** (invariant : si ça s'arrête, c'est juste) + **terminaison** (variant) = correction **totale**.
+:::
+
+## Tester
+Une preuve porte sur l'algorithme, un test sur le code. Un bon jeu de tests couvre un cas normal, les cas **limites** et **chaque branche**. Attention : des tests réussis ne prouvent pas que le programme est juste, mais un test raté prouve qu'il est faux.
+%% fiche
+- On compte les opérations en fonction de $n$, dans le pire cas, et on garde l'ordre de grandeur.
+- $O(1) < O(\log n) < O(n) < O(n \log n) < O(n^2) < O(2^n)$.
+- Boucles à la suite : on additionne. Imbriquées : on multiplie. Moitié à chaque tour : $\log n$.
+- $1 + 2 + \dots + n = \frac{n(n+1)}{2}$, donc $O(n^2)$.
+- Coûts cachés en $O(n)$ : `in` sur une liste, tranche, `+` de listes, `sum`, `max`, `pop(0)`.
+- **Variant** : entier, positif, strictement décroissant. Prouve la terminaison.
+- **Invariant** : initialisation, conservation, conclusion à la sortie. Prouve la correction.
+%% exo: 1 | Compter les tours | TP
+On note $n$ la valeur de la variable `n`.
+?? court
+Combien de tours en tout pour `for i in range(n)` contenant `for j in range(n)`, avec $n = 20$ ?
+-- reponse
+400
+-- explication
+$20 \times 20 = 400$.
+?? court
+Et pour `for i in range(1, n + 1)` contenant `for j in range(1, i + 1)`, avec $n = 20$ ?
+-- reponse
+210
+-- explication
+$1 + 2 + \dots + 20 = \frac{20 \times 21}{2} = 210$.
+?? qcm
+Deux boucles de $n$ tours **l'une après l'autre** coûtent :
+- [x] $O(n)$
+- [ ] $O(n^2)$
+- [ ] $O(\log n)$
+-- explication
+$n + n = 2n$, donc $O(n)$. On ne multiplie que si elles sont imbriquées.
+%% exo: 1 | Associer un coût
+?? qcm
+Recherche dichotomique dans une liste triée :
+- [ ] $O(1)$
+- [x] $O(\log n)$
+- [ ] $O(n)$
+-- explication
+La zone de recherche est divisée par deux à chaque tour.
+?? qcm
+Calcul du maximum d'une liste :
+- [ ] $O(\log n)$
+- [x] $O(n)$
+- [ ] $O(n \log n)$
+-- explication
+Il faut regarder chaque élément une fois.
+?? qcm
+Lesquelles de ces opérations sont en temps **constant** ?
+- [x] `L[i]`
+- [ ] `x in L` pour une liste
+- [x] `x in d` pour un dictionnaire
+- [x] `L.append(x)`
+- [ ] `L[1:]`
+-- explication
+`x in L` et la tranche parcourent la liste. Pour un dictionnaire, c'est constant en moyenne.
+%% exo: 1 | Simplifier
+?? qcm
+$5n^2 + 100n + 3$ est en :
+- [ ] $O(n)$
+- [x] $O(n^2)$
+- [ ] $O(n^3)$, et c'est la meilleure réponse
+-- explication
+On garde le terme dominant, sans la constante.
+?? qcm
+Lequel est le plus rapide pour $n$ très grand ?
+- [ ] $n^2$ opérations
+- [x] $1000\, n$ opérations
+- [ ] $2^n$ opérations
+-- explication
+Dès que $n > 1000$, $1000n < n^2$. Les constantes finissent par ne plus compter.
+?? court
+Un algorithme en $O(n^2)$ prend 1 s pour $n = 1000$. Combien de secondes environ pour $n = 10\,000$ ?
+-- reponse
+100
+100 s
+/^\s*100\s*(s|secondes?)?\s*$/
+-- explication
+$n$ est multiplié par 10, donc $n^2$ par 100.
+%% exo: 2 | Quel ordre de grandeur ? | TP
+?? court
+Donne le coût, en fonction de $n$ :
+```python
+for i in range(n):
+    for j in range(i):
+        for k in range(j):
+            traite()
+```
+-- reponse
+n³
+n^3
+O(n³)
+O(n^3)
+n**3
+-- explication
+Trois boucles imbriquées : environ $n^3/6$ tours. La constante ne compte pas.
+?? court
+Donne le coût :
+```python
+i = 1
+while i < n:
+    i = i * 2
+```
+-- reponse
+log n
+log(n)
+O(log n)
+O(log(n))
+log2(n)
+/^\s*O?\(?\s*(log|ln)\s*_?2?\s*\(?\s*n\s*\)?\s*\)?\s*$/
+-- explication
+`i` double à chaque tour : il faut environ $\log_2 n$ tours pour atteindre $n$.
+?? court
+Donne le coût :
+```python
+for i in range(n):
+    j = n
+    while j > 0:
+        j = j // 2
+```
+-- reponse
+n log n
+n log(n)
+O(n log n)
+O(n log(n))
+n*log(n)
+/^\s*O?\(?\s*n\s*[\*×]?\s*(log|ln)\s*_?2?\s*\(?\s*n\s*\)?\s*\)?\s*$/
+-- explication
+$n$ tours, et dans chacun $\log_2 n$ divisions.
+%% exo: 2 | Coûts cachés
+?? texte
+Quel est le coût de ce code, pour une liste de longueur $n$ ? Pourquoi ?
+```python
+def f(L):
+    R = []
+    for x in L:
+        if x not in R:
+            R.append(x)
+    return R
+```
+-- solution
+$O(n^2)$ dans le pire des cas : `x not in R` parcourt `R`, qui peut contenir jusqu'à $n - 1$ éléments si tous sont différents. Total : $0 + 1 + \dots + (n-1)$.
+-- criteres
+- O(n²)
+- le test « not in » parcourt la liste R
+?? code points=2
+Écris `distincts(L)` qui renvoie la même liste en $O(n)$, à l'aide d'un dictionnaire.
+-- depart
+def distincts(L):
+
+-- solution
+def distincts(L):
+    vus = {}
+    R = []
+    for x in L:
+        if x not in vus:
+            vus[x] = True
+            R.append(x)
+    return R
+-- tests
+distincts([3, 1, 3, 2, 1]) == [3, 1, 2]
+distincts([]) == []
+distincts(list(range(20000)) * 2) == list(range(20000))
+-- indice
+Garde la liste `R` pour l'ordre, et un dictionnaire pour le test d'appartenance.
+%% exo: 2 | Écrire un variant
+?? texte
+Donne un variant et conclus :
+```python
+def chiffres(n):        # n entier positif
+    k = 0
+    while n > 0:
+        n = n // 10
+        k = k + 1
+    return k
+```
+-- solution
+`n` est un variant : c'est un entier, positif dans la boucle, et `n // 10 < n` dès que `n > 0`. La boucle termine.
+-- criteres
+- la variable n
+- n // 10 < n quand n > 0
+?? texte
+Même question :
+```python
+def f(a, b):            # a et b entiers positifs
+    while a != b:
+        if a > b:
+            a = a - b
+        else:
+            b = b - a
+    return a
+```
+On suppose $a \geq 1$ et $b \geq 1$.
+-- solution
+`a + b` convient. `a` et `b` restent des entiers au moins égaux à 1 : on soustrait toujours le plus petit du plus grand, et ils sont différents. À chaque tour on retire au moins 1 à la somme, donc `a + b` diminue strictement en restant positif.
+-- criteres
+- a + b (ou max(a, b) avec justification)
+- a et b restent strictement positifs
+?? court
+Que calcule cette deuxième fonction ? Teste avec `a = 12` et `b = 8`.
+-- reponse
+le pgcd
+pgcd
+/pgcd/
+/diviseur commun/
+-- explication
+C'est l'algorithme d'Euclide par soustractions : 12, 8 → 4, 8 → 4, 4. Le PGCD vaut 4.
+%% exo: 3 | Quatre factorielles | TP
+Quatre codes calculent $n!$ dans `F`.
+```text
+A : i = 0 ; F = 1 ; tant que i <= n : i = i + 1 puis F = F * i
+B : i = 0 ; F = 1 ; tant que i <  n : i = i + 1 puis F = F * i
+C : i = 1 ; F = 1 ; tant que i <= n : F = F * i puis i = i + 1
+D : i = 0 ; F = 1 ; tant que i <  n : F = F * i puis i = i + 1
+```
+?? qcm
+Lesquels sont corrects ?
+- [ ] A
+- [x] B
+- [x] C
+- [ ] D
+-- explication
+A fait un tour de trop et calcule $(n+1)!$. D multiplie par `i = 0` au premier tour et donne 0.
+?? qcm
+Quel est l'invariant du code **B**, au début de chaque tour ?
+- [x] $F = i!$
+- [ ] $F = (i-1)!$
+- [ ] $F = n!$
+-- explication
+Au départ $0! = 1$. Puis `i` augmente et $F$ est multiplié par le nouveau `i`.
+?? qcm
+Et celui du code **C** ?
+- [ ] $F = i!$
+- [x] $F = (i-1)!$
+- [ ] $F = (i+1)!$
+-- explication
+Au départ $i = 1$ et $F = 0! = 1$. Après un tour, $F = (i-1)! \times i = i!$ et `i` devient $i + 1$.
+?? texte points=2
+Rédige la preuve complète du code B (terminaison et correction).
+-- solution
+**Terminaison** : $n - i$ est un entier, positif dans la boucle car $i < n$, et il diminue de 1 à chaque tour.
+
+**Correction** : l'invariant est $F = i!$. Au départ, $F = 1 = 0!$. Si $F = i!$ au début d'un tour, alors $i' = i + 1$ et $F' = i! \times (i+1) = i'!$. À la sortie, $i = n$, donc $F = n!$.
+-- criteres
+- variant n - i
+- initialisation de l'invariant
+- conservation
+- conclusion avec i = n
+%% exo: 3 | Le maximum, prouvé | TP
+```python
+def maxi(t):                     # t liste non vide
+    m = t[0]
+    for i in range(1, len(t)):
+        if t[i] > m:
+            m = t[i]
+    return m
+```
+?? texte points=2
+Démontre que « au début du tour `i`, `m` est le maximum de $t_0, \dots, t_{i-1}$ » est un invariant.
+-- solution
+**Initialisation** : au début du tour $i = 1$, $m = t_0$, le maximum de $t_0$ seul.
+**Conservation** : si $m = \max(t_0, \dots, t_{i-1})$, alors après le tour, $m$ vaut $t_i$ si $t_i > m$, et reste $m$ sinon : dans les deux cas $m = \max(t_0, \dots, t_i)$. C'est la propriété au début du tour $i + 1$.
+-- criteres
+- initialisation avec t[0]
+- conservation avec les deux cas
+?? texte
+Conclus, et explique pourquoi on n'a pas besoin de variant.
+-- solution
+Après le dernier tour, $i = n - 1$ : $m = \max(t_0, \dots, t_{n-1})$, le maximum de toute la liste. C'est une boucle `for` sur un `range` : elle fait un nombre fixé de tours et termine toujours.
+-- criteres
+- m est le maximum de toute la liste à la fin
+- une boucle for termine toujours
+?? court
+Combien de comparaisons pour une liste de longueur $n$ ?
+-- reponse
+n - 1
+n-1
+-- explication
+Une par tour, de $i = 1$ à $n - 1$. On ne peut pas faire mieux.
+%% exo: 3 | Crible d'Ératosthène | TP
+Pour trouver les nombres premiers jusqu'à $N$, on part d'une liste de booléens `P` où `P[k]` vaut `True`, puis on barre les multiples de chaque nombre premier.
+?? code points=3
+Écris `crible(N)` qui renvoie la liste des nombres premiers inférieurs ou égaux à $N$ ($N \geq 2$).
+-- depart
+def crible(N):
+
+-- solution
+def crible(N):
+    P = [True] * (N + 1)
+    P[0] = False
+    P[1] = False
+    k = 2
+    while k * k <= N:
+        if P[k]:
+            for m in range(k * k, N + 1, k):
+                P[m] = False
+        k = k + 1
+    return [k for k in range(N + 1) if P[k]]
+-- tests
+crible(20) == [2, 3, 5, 7, 11, 13, 17, 19]
+crible(2) == [2]
+crible(9) == [2, 3, 5, 7]
+len(crible(10000)) == 1229
+-- indice
+Pour chaque `k` encore premier, mets `False` à ses multiples : `range(2 * k, N + 1, k)`.
+?? texte
+Pourquoi peut-on s'arrêter dès que $k^2 > N$ ?
+-- solution
+Un nombre composé $m \leq N$ s'écrit $a \times b$ avec $a \leq b$, donc $a^2 \leq m \leq N$ : il a un diviseur premier inférieur ou égal à $\sqrt{N}$ et a déjà été barré.
+-- criteres
+- un nombre composé a un diviseur inférieur ou égal à sa racine carrée
+?? texte
+Un élève utilise `tab.remove(m)` sur une liste d'entiers au lieu de booléens. Pourquoi est-ce beaucoup plus lent ?
+-- solution
+`remove` parcourt la liste pour trouver l'élément puis décale tous les suivants : $O(N)$ à chaque suppression. Avec les booléens, barrer un nombre est en temps constant.
+-- criteres
+- remove coûte O(N)
+%% exo: 4 | Chronométrer
+Le module `time` donne l'heure en secondes avec `time()`.
+?? code points=2
+Écris `chrono(f, x)` qui renvoie la durée d'exécution de `f(x)`.
+-- depart
+from time import time
+
+def chrono(f, x):
+
+-- solution
+from time import time
+
+def chrono(f, x):
+    debut = time()
+    f(x)
+    return time() - debut
+-- tests
+> import time as _t
+0.04 <= chrono(_t.sleep, 0.05) <= 1
+chrono(abs, 3) >= 0
+?? texte
+On mesure 0,02 s pour $n = 1000$, 0,08 s pour $n = 2000$ et 0,32 s pour $n = 4000$. Quelle est la complexité probable ?
+-- solution
+Quand $n$ double, le temps est multiplié par 4 = $2^2$ : la complexité est probablement en $O(n^2)$.
+-- criteres
+- le temps est multiplié par 4 quand n double
+- quadratique
+?? texte
+Pourquoi une seule mesure ne suffit-elle pas pour comparer deux algorithmes ?
+-- solution
+La durée dépend de la machine, des autres programmes en cours et des données choisies. Surtout, pour un petit $n$, un algorithme en $O(n^2)$ peut être plus rapide qu'un autre en $O(n \log n)$ : c'est l'évolution avec $n$ qui compte.
+-- criteres
+- la mesure varie selon la machine ou les données
+- il faut regarder l'évolution quand n augmente
+%% exo: 4 | Du cubique au linéaire
+On veut le nombre de couples d'indices $(i, j)$, $i < j$, tels que $L_i + L_{i+1} + \dots + L_j = 0$.
+?? court
+Avec trois boucles (choix de `i`, choix de `j`, calcul de la somme), quel est le coût ?
+-- reponse
+n³
+n^3
+O(n³)
+O(n^3)
+n**3
+-- explication
+La somme se calcule en $O(n)$ pour chacun des $O(n^2)$ couples.
+?? code points=3
+Écris `nuls(L)` en $O(n^2)$, en mettant la somme à jour au lieu de la recalculer.
+-- depart
+def nuls(L):
+
+-- solution
+def nuls(L):
+    nb = 0
+    for i in range(len(L)):
+        s = L[i]
+        for j in range(i + 1, len(L)):
+            s = s + L[j]
+            if s == 0:
+                nb = nb + 1
+    return nb
+-- tests
+nuls([1, -1, 1, -1]) == 4
+nuls([1, 2]) == 0
+nuls([]) == 0
+nuls([2, -1, -1, 3]) == 1
+?? code points=4
+Version en $O(n)$ : avec $S_k = L_0 + \dots + L_{k-1}$, la somme de $i$ à $j$ est nulle quand $S_{j+1} = S_i$. Écris `nuls2(L)`, en supposant qu'aucun élément de `L` n'est nul.
+-- depart
+def nuls2(L):
+
+-- solution
+def nuls2(L):
+    vus = {0: 1}
+    s = 0
+    nb = 0
+    for x in L:
+        s = s + x
+        if s in vus:
+            nb = nb + vus[s]
+            vus[s] = vus[s] + 1
+        else:
+            vus[s] = 1
+    return nb
+-- tests
+nuls2([1, -1, 1, -1]) == 4
+nuls2([1, 2]) == 0
+nuls2([]) == 0
+nuls2([2, -1, -1, 3]) == 1
+nuls2([1, -1] * 5000) == 25000000
+-- indice
+Compte dans un dictionnaire combien de fois chaque somme partielle a déjà été vue. Au départ, la somme 0 a été vue une fois.
+%% exo: 5 | Prouver la dichotomie
+```python
+def dicho(L, x):                 # L triée
+    g, d = 0, len(L) - 1
+    while g <= d:
+        m = (g + d) // 2
+        if L[m] == x:
+            return m
+        elif L[m] < x:
+            g = m + 1
+        else:
+            d = m - 1
+    return -1
+```
+?? texte points=2
+Montre que la boucle termine.
+-- solution
+$d - g$ est entier et positif dans la boucle. Comme $g \leq m \leq d$ : si $g$ devient $m + 1$, il augmente d'au moins 1 ; si $d$ devient $m - 1$, il diminue d'au moins 1. Donc $d - g$ diminue strictement. (Et si `L[m] == x`, la fonction s'arrête.)
+-- criteres
+- variant d - g
+- encadrement de m entre g et d
+?? texte points=2
+Montre que « si $x$ est dans $L$, alors il se trouve entre les indices $g$ et $d$ » est un invariant.
+-- solution
+**Initialisation** : $g = 0$ et $d = n - 1$, c'est toute la liste.
+**Conservation** : si $L_m < x$, comme $L$ est triée, tous les éléments d'indice $\leq m$ sont $< x$ : $x$ ne peut être que dans $[m+1, d]$. Symétrique si $L_m > x$.
+**Conclusion** : à la sortie $g > d$, l'intervalle est vide, donc $x$ n'est pas dans $L$ et `-1` est correct.
+-- criteres
+- initialisation
+- utilisation du fait que la liste est triée
+- conclusion quand l'intervalle est vide
+?? texte
+Montre que le nombre de tours est en $O(\log n)$.
+-- solution
+La taille $t = d - g + 1$ de l'intervalle est au moins divisée par 2 à chaque tour. Après $k$ tours, $t \leq n / 2^k$. La boucle s'arrête quand $t < 1$, donc dès que $2^k > n$ : au plus $\log_2(n) + 1$ tours.
+-- criteres
+- taille divisée par 2 à chaque tour
+- k de l'ordre de log2(n)
+%% exo: 5 | Analyser du récursif
+On note $C(n)$ le nombre d'opérations.
+?? qcm
+`f` fait un appel sur $n - 1$ et un travail constant : $C(n) = C(n-1) + 1$. Donc $C(n)$ est en :
+- [ ] $O(\log n)$
+- [x] $O(n)$
+- [ ] $O(n^2)$
+-- explication
+$C(n) = C(0) + n$.
+?? qcm
+Un appel sur $n - 1$ et une copie de la liste : $C(n) = C(n-1) + n$. Donc :
+- [ ] $O(n)$
+- [ ] $O(n \log n)$
+- [x] $O(n^2)$
+-- explication
+$C(n) = n + (n-1) + \dots + 1$.
+?? qcm
+Un appel sur $n/2$ et un travail constant : $C(n) = C(n/2) + 1$. Donc :
+- [x] $O(\log n)$
+- [ ] $O(n)$
+- [ ] $O(2^n)$
+-- explication
+C'est la dichotomie ou l'exponentiation rapide.
+?? qcm
+Deux appels sur $n/2$ et un travail linéaire : $C(n) = 2C(n/2) + n$. Donc :
+- [ ] $O(n)$
+- [x] $O(n \log n)$
+- [ ] $O(n^2)$
+-- explication
+C'est le tri fusion : $\log_2 n$ niveaux qui coûtent chacun $n$.
+?? texte points=2
+Démontre le résultat du premier cas où $n = 2^k$ pour le tri fusion, en posant $u_k = C(2^k) / 2^k$.
+-- solution
+$C(2^k) = 2C(2^{k-1}) + 2^k$. En divisant par $2^k$ : $u_k = u_{k-1} + 1$, donc $u_k = u_0 + k$. Ainsi $C(2^k) = 2^k(k + C(1))$, c'est-à-dire $C(n) = n\log_2 n + C(1)\,n$, en $O(n \log n)$.
+-- criteres
+- u_k = u_{k-1} + 1
+- retour à C(n) = n log2(n) + ...
+%% ds: 35 | Mini-DS : complexité | complexite
+On étudie deux fonctions qui renvoient le plus petit entier **absent** d'une liste d'entiers positifs.
+```python
+def absent1(L):
+    k = 0
+    while k in L:
+        k = k + 1
+    return k
+```
+?? court points=2
+Que renvoie `absent1([3, 0, 1, 5])` ?
+-- reponse
+2
+-- explication
+0 et 1 sont présents, 2 est absent.
+?? texte points=4
+Montre que `absent1` termine, puis donne son coût dans le pire des cas en fonction de $n$, la longueur de `L`.
+-- solution
+`L` contient $n$ éléments, donc au plus $n$ entiers différents : parmi $0, 1, \dots, n$, au moins un est absent. La boucle fait donc au plus $n$ tours complets ($n - k$ est un variant). Chaque test `k in L` coûte $O(n)$ : total $O(n^2)$.
+-- criteres
+- au plus n tours
+- chaque test « in » coûte O(n)
+- total O(n²)
+?? code points=6
+Écris `absent2(L)` en $O(n)$.
+-- depart
+def absent2(L):
+
+-- solution
+def absent2(L):
+    n = len(L)
+    present = [False] * (n + 1)
+    for x in L:
+        if x <= n:
+            present[x] = True
+    k = 0
+    while present[k]:
+        k = k + 1
+    return k
+-- tests
+absent2([3, 0, 1, 5]) == 2
+absent2([]) == 0
+absent2([0, 1, 2]) == 3
+absent2([7, 9]) == 0
+absent2(list(range(50000))) == 50000
+-- indice
+La réponse est toujours comprise entre 0 et $n$. Un tableau de $n + 1$ booléens suffit.
+?? texte points=3
+Justifie la complexité de ta fonction, et donne sa complexité spatiale.
+-- solution
+Création du tableau : $O(n)$. Premier parcours : $n$ tours en temps constant. Seconde boucle : au plus $n + 1$ tours. Total : $O(n)$. En mémoire, on utilise un tableau de $n + 1$ cases : $O(n)$ (contre $O(1)$ pour `absent1`).
+-- criteres
+- O(n) en temps
+- O(n) en mémoire
+?? texte points=4
+Pour la boucle `while present[k]`, donne un invariant et conclus.
+-- solution
+Invariant : « tous les entiers strictement inférieurs à $k$ sont dans `L` ». Vrai pour $k = 0$. Si `present[k]` est vrai, $k$ est dans `L`, donc la propriété reste vraie pour $k + 1$. À la sortie, `present[k]` est faux : $k$ est absent et tous les plus petits sont présents, donc $k$ est bien le plus petit absent.
+-- criteres
+- invariant sur les entiers plus petits que k
+- conclusion à la sortie

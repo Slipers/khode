@@ -1,0 +1,698 @@
+%% module: for
+titre: Boucle for
+court: range, accumulateurs, boucles imbriquées
+objectif: Répéter un bloc un nombre connu de fois et calculer des sommes, des produits et des suites.
+avant: variables, conditions
+%% cours
+## Répéter avec range
+`for` répète un bloc en donnant à une variable les valeurs successives d'une séquence. La plus courante est `range` :
+
+| Écriture | Valeurs prises |
+|---|---|
+| `range(n)` | $0, 1, \dots, n-1$ |
+| `range(a, b)` | $a, a+1, \dots, b-1$ |
+| `range(a, b, p)` | $a, a+p, a+2p, \dots$ sans atteindre $b$ |
+
+```python run
+for i in range(5):
+    print(i, end=" ")
+print()
+for i in range(10, 0, -3):
+    print(i, end=" ")
+```
+
+La borne de droite est **toujours exclue**. `range(a, b)` fait donc `b - a` tours. Pour aller de 1 à $n$ compris : `range(1, n + 1)`.
+
+:::piege
+`range` n'accepte que des **entiers**. `range(0, 3.14)` provoque une erreur. Si les bornes sont dans le mauvais sens, `range(5, 2)` ne plante pas : la boucle fait simplement zéro tour.
+:::
+
+?? sortie
+-- code
+for k in range(2, 11, 4):
+    print(k)
+-- explication
+On part de 2, on avance de 4 : 2, 6, 10. Le suivant, 14, dépasse la borne 11.
+??fin
+
+## Parcourir une séquence
+`for` marche avec tout ce qui se parcourt : liste, chaîne, tuple, dictionnaire.
+
+```python run
+for lettre in "ITC":
+    print(lettre)
+for x in [4, 8, 15]:
+    print(x, x ** 2)
+```
+
+Tu as donc deux façons de parcourir une liste :
+- par **valeur** : `for x in L`, quand seule la valeur t'intéresse ;
+- par **indice** : `for i in range(len(L))`, quand tu as besoin de la position, ou pour modifier `L[i]`.
+
+:::piege Modifier x ne modifie pas L
+Dans `for x in L: x = 4 * x`, la variable `x` reçoit une copie de la référence. La liste `L` reste intacte. Pour la modifier : `L[i] = 4 * L[i]`.
+:::
+
+## L'accumulateur
+Pour calculer une somme ou un produit, on part d'une valeur neutre **avant** la boucle et on la met à jour **dans** la boucle.
+
+$$S = \sum_{k=1}^{n} \frac{1}{k^2}$$
+
+```python run
+n = 100
+S = 0                     # élément neutre de la somme
+for k in range(1, n + 1):
+    S = S + 1 / k ** 2
+print(S)
+```
+
+Pour un produit, l'élément neutre est 1 (avec 0, le résultat resterait nul).
+
+```python run
+F = 1
+for k in range(1, 6):
+    F = F * k             # s'écrit aussi F *= k
+print("5! =", F)
+```
+
+:::retenir
+Trois questions à te poser pour chaque boucle :
+1. Que vaut l'accumulateur **avant** le premier tour ?
+2. Que se passe-t-il à **chaque** tour ?
+3. Quelle est la **dernière** valeur de la variable de boucle ?
+:::
+
+## Les suites récurrentes
+Pour $u_0 = 2$ et $u_{n+1} = f(u_n)$, une seule variable `u` suffit. Après $n$ tours, elle contient $u_n$.
+
+```python run
+u = 2
+for i in range(5):
+    u = 3 * u + 1
+print(u)                  # u_5
+```
+
+Si la formule utilise $n$, comme $u_{n+1} = u_n + 2(n+1)$, la variable de boucle `i` joue le rôle de $n$ : au tour `i`, on passe de $u_i$ à $u_{i+1}$.
+
+Pour une récurrence à **deux termes**, comme Fibonacci, on garde deux variables et on les décale ensemble :
+
+```python run
+a, b = 0, 1               # F0, F1
+for i in range(10):
+    a, b = b, a + b
+print(a)                  # F10
+```
+
+## Les boucles imbriquées
+Une boucle dans une boucle : pour **chaque** valeur de `i`, `j` prend **toutes** ses valeurs.
+
+```python run
+for i in range(3):
+    for j in range(2):
+        print(i, j)
+```
+
+Il y a $3 \times 2 = 6$ affichages. C'est la traduction directe d'une double somme $\sum_i \sum_j$. La borne de la boucle intérieure peut dépendre de `i`, comme dans $\sum_{i=1}^{n} \sum_{j=1}^{i}$.
+
+:::piege L'indentation change tout
+Une ligne alignée avec le `for` est exécutée **une fois**, après la boucle. La même ligne décalée de 4 espaces est exécutée à **chaque tour**. C'est la première chose à vérifier quand un résultat est faux.
+:::
+
+## break
+`break` sort immédiatement de la boucle qui le contient. Dans une fonction, `return` fait encore mieux : il sort de la boucle **et** de la fonction.
+
+:::plus
+La variable de boucle garde sa dernière valeur après la boucle. Et modifier `i` dans le corps d'un `for` ne change rien au tour suivant : `for` lui redonne la valeur prévue.
+:::
+%% fiche
+- `range(a, b, p)` : de $a$ inclus à $b$ **exclu**, par pas de $p$. Entiers seulement.
+- `range(1, n + 1)` pour aller de 1 à $n$.
+- Parcours par valeur : `for x in L`. Par indice : `for i in range(len(L))`.
+- Somme : partir de 0. Produit : partir de 1. Initialiser **avant** la boucle.
+- Suite : `u = u0`, puis $n$ tours de `u = f(u)`.
+- Deux termes : `a, b = b, a + b`.
+- Boucles imbriquées : le nombre de tours se multiplie.
+- `break` sort de la boucle où il se trouve.
+%% exo: 1 | Les valeurs de range | TP
+?? sortie
+-- code
+for i in range(1, 11, §p:2|3|4§):
+    print(i, end=" ")
+-- explication
+On part de 1, on avance du pas indiqué, et on s'arrête avant 11.
+?? sortie
+-- code
+for i in range(10, §b:0|-1§, -2):
+    print(i, end=" ")
+-- explication
+Avec un pas négatif, on descend. La borne reste exclue.
+?? court
+Combien de tours fait `for i in range(3, 20)` ?
+-- reponse
+17
+-- explication
+`range(a, b)` fait `b - a` tours : 20 − 3 = 17.
+?? qcm
+Que donne `range(0, 3.14)` ?
+- [ ] 0, 1, 2
+- [ ] 0, 1, 2, 3
+- [x] une erreur
+-- explication
+Les paramètres de `range` sont forcément des entiers.
+%% exo: 1 | Prévoir une boucle | TP
+?? sortie
+-- code
+s = 3
+for i in range(§n:4|5|10§):
+    s = s + 2
+print(s)
+-- explication
+On ajoute 2 à chaque tour à partir de 3.
+?? sortie
+-- code
+s = 0
+for i in range(4):
+    s = s + i
+    print(s)
+-- explication
+Le `print` est dans la boucle : on affiche toutes les sommes partielles 0, 1, 3, 6.
+?? sortie
+-- code
+L = [1, 2, 3]
+for x in L:
+    x = x * 4
+print(L)
+-- explication
+Modifier `x` ne modifie pas la liste.
+%% exo: 1 | Premières sommes
+?? code
+Calcule dans `S` la somme des entiers de 1 à `n` compris, avec une boucle.
+-- depart
+n = 99
+
+-- solution
+n = 99
+S = 0
+for k in range(1, n + 1):
+    S = S + k
+-- tests
+avec(n=99).S == 4950
+avec(n=1).S == 1
+avec(n=10).S == 55
+-- indice
+Pars de `S = 0`, puis ajoute `k` à chaque tour.
+-- indice
+Pour que `k` aille jusqu'à `n`, il faut `range(1, n + 1)`.
+?? code
+Calcule dans `P` la somme des nombres **pairs** de 2 à 100.
+-- solution
+P = 0
+for k in range(2, 101, 2):
+    P = P + k
+-- tests
+P == 2550
+-- indice
+Un pas de 2 évite le test de parité.
+?? code
+Calcule dans `C` la somme des carrés des entiers de 1 à `n` compris.
+-- depart
+n = 5
+
+-- solution
+n = 5
+C = 0
+for k in range(1, n + 1):
+    C = C + k ** 2
+-- tests
+avec(n=5).C == 55
+avec(n=1).C == 1
+avec(n=20).C == 2870
+%% exo: 2 | La factorielle et ses bornes | TP
+Quatre élèves veulent calculer $n!$ et partent tous de `f = 1`.
+?? qcm
+Lesquels de ces en-têtes, suivis de `f = f * i`, sont corrects ?
+- [ ] `for i in range(n):`
+- [x] `for i in range(1, n + 1):`
+- [x] `for i in range(2, n + 1):`
+- [ ] `for i in range(1, n):`
+-- explication
+`range(n)` commence à 0, donc le produit est nul. `range(1, n)` s'arrête à $n-1$ et donne $(n-1)!$. Commencer à 2 est correct : multiplier par 1 ne change rien.
+?? code
+Le code suivant devrait calculer 10!, mais il contient deux erreurs. Corrige-le, le résultat doit être dans `f`.
+-- depart
+f = 0
+for i in range(1, 10):
+    f = f * i
+-- solution
+f = 1
+for i in range(1, 11):
+    f = f * i
+-- tests
+f == 3628800
+-- indice
+Que vaut un produit dont le premier facteur est 0 ?
+-- indice
+Quelle est la dernière valeur prise par `i` ?
+?? code
+Calcule dans `D` le produit $\displaystyle\prod_{k=1}^{n}\left(1 + \frac{1}{k}\right)$.
+-- depart
+n = 10
+
+-- solution
+n = 10
+D = 1
+for k in range(1, n + 1):
+    D = D * (1 + 1 / k)
+-- tests
+avec(n=10).D == 11.0
+avec(n=1).D == 2.0
+avec(n=50).D == 51.0
+%% exo: 2 | Suites récurrentes | TP
+?? code
+$u_0 = 1$ et $u_{n+1} = 3u_n + 1$. Range $u_{100}$ dans `u`.
+-- solution
+u = 1
+for i in range(100):
+    u = 3 * u + 1
+-- tests
+u == (3 ** 101 - 1) // 2
+-- indice
+De $u_0$ à $u_{100}$, il y a 100 étapes.
+?? code
+$u_0 = 2$ et $u_{n+1} = \ln(u_n) + 2$. Range $u_n$ dans `u`.
+-- depart
+from math import log
+n = 25
+
+-- solution
+from math import log
+n = 25
+u = 2
+for i in range(n):
+    u = log(u) + 2
+-- tests
+avec(n=25).u == 3.146193220620554
+avec(n=1).u == 2.6931471805599454
+avec(n=0).u == 2
+?? code
+$u_0 = 0$ et $u_{n+1} = u_n + 2(n+1)$. Range $u_n$ dans `u`.
+-- depart
+n = 6
+
+-- solution
+n = 6
+u = 0
+for i in range(n):
+    u = u + 2 * (i + 1)
+-- tests
+avec(n=6).u == 42
+avec(n=0).u == 0
+avec(n=1).u == 2
+avec(n=10).u == 110
+-- indice
+Au tour `i`, on calcule $u_{i+1}$ à partir de $u_i$ : remplace $n$ par `i`.
+?? texte
+Conjecture une formule simple pour $u_n$ à partir des premières valeurs : 0, 2, 6, 12, 20, 30, 42.
+-- solution
+$u_n = n(n+1)$ : ce sont les produits de deux entiers consécutifs, appelés nombres proniques.
+-- criteres
+- la formule n(n+1), ou n² + n
+%% exo: 2 | Suite géométrique | TP
+On considère la suite géométrique de premier terme $u_0 = -2$ et de raison $\frac{1}{2}$.
+?? code
+Range $u_{10}$ dans `u`, sans utiliser `**`.
+-- solution
+u = -2
+for i in range(10):
+    u = u * 0.5
+-- tests
+u == -0.001953125
+?? code
+Range dans `S` la somme des 26 premiers termes, $u_0 + \dots + u_{25}$.
+-- solution
+u = -2
+S = 0
+for i in range(26):
+    S = S + u
+    u = u * 0.5
+-- tests
+S == -3.999999940395355
+-- indice
+Deux variables évoluent en même temps : le terme `u` et la somme `S`. Ajoute `u` à `S` **avant** de passer au terme suivant.
+?? texte
+Que se passe-t-il si on échange les deux lignes du corps de la boucle ?
+-- solution
+On additionne $u_1$ à $u_{26}$ au lieu de $u_0$ à $u_{25}$ : le premier terme est oublié et un terme de trop est ajouté à la fin.
+-- criteres
+- le premier terme u0 n'est plus compté
+- la somme est décalée d'un rang
+%% exo: 3 | Fibonacci | TP
+$F_0 = 0$, $F_1 = 1$ et $F_{n+2} = F_{n+1} + F_n$.
+?? code
+Range $F_n$ dans `a`, en n'utilisant que deux variables `a` et `b` en plus de `n`.
+-- depart
+n = 10
+
+-- solution
+n = 10
+a, b = 0, 1
+for i in range(n):
+    a, b = b, a + b
+-- tests
+avec(n=10).a == 55
+avec(n=0).a == 0
+avec(n=1).a == 1
+avec(n=2).a == 1
+avec(n=30).a == 832040
+-- indice
+Après `i` tours, `a` doit valoir $F_i$ et `b` doit valoir $F_{i+1}$.
+?? code
+Range dans `S` la somme $F_0 + F_1 + \dots + F_n$.
+-- depart
+n = 10
+
+-- solution
+n = 10
+a, b = 0, 1
+S = 0
+for i in range(n + 1):
+    S = S + a
+    a, b = b, a + b
+-- tests
+avec(n=10).S == 143
+avec(n=0).S == 0
+avec(n=3).S == 4
+?? texte
+Pourquoi `a = b` puis `b = a + b`, sur deux lignes, donne-t-il un résultat faux ?
+-- solution
+Après `a = b`, l'ancienne valeur de `a` est perdue. La ligne suivante calcule donc `b + b` au lieu de `a + b`. L'affectation double évalue tout le membre de droite avant de modifier les variables.
+-- criteres
+- l'ancienne valeur de a est écrasée avant d'être utilisée
+%% exo: 3 | Sommes doubles | TP
+?? code
+Range dans `S` la somme $\displaystyle\sum_{i=1}^{n}\sum_{j=1}^{n} (i + 2j)$.
+-- depart
+n = 10
+
+-- solution
+n = 10
+S = 0
+for i in range(1, n + 1):
+    for j in range(1, n + 1):
+        S = S + i + 2 * j
+-- tests
+avec(n=10).S == 1650
+avec(n=1).S == 3
+avec(n=3).S == 54
+?? code
+Range dans `T` la somme $\displaystyle\sum_{i=1}^{n}\sum_{j=1}^{i} i \cdot j$. Attention à la borne de $j$.
+-- depart
+n = 4
+
+-- solution
+n = 4
+T = 0
+for i in range(1, n + 1):
+    for j in range(1, i + 1):
+        T = T + i * j
+-- tests
+avec(n=4).T == 65
+avec(n=1).T == 1
+avec(n=2).T == 7
+?? court
+Dans la question précédente, combien de multiplications `i * j` sont effectuées pour $n = 10$ ?
+-- reponse
+55
+-- explication
+La boucle intérieure fait `i` tours : $1 + 2 + \dots + 10 = 55$.
+%% exo: 3 | Trouver l'erreur | TP
+Chaque code devrait ranger dans `s` la somme des carrés de 1 à 5, soit 55. Corrige-le.
+?? code
+Ici, seul le dernier carré est compté.
+-- depart
+for k in range(1, 6):
+    s = 0
+    s = s + k ** 2
+-- solution
+s = 0
+for k in range(1, 6):
+    s = s + k ** 2
+-- tests
+s == 55
+-- indice
+Combien de fois la ligne `s = 0` est-elle exécutée ?
+?? code
+Celui-ci renvoie 16.
+-- depart
+s = 0
+for k in range(5):
+    s = k ** 2
+-- solution
+s = 0
+for k in range(1, 6):
+    s = s + k ** 2
+-- tests
+s == 55
+-- indice
+Deux erreurs : l'une sur les bornes, l'autre sur la mise à jour.
+?? code
+Celui-ci renvoie 25.
+-- depart
+s = 0
+for k in range(1, 6):
+    p = k ** 2
+s = s + p
+-- solution
+s = 0
+for k in range(1, 6):
+    p = k ** 2
+    s = s + p
+-- tests
+s == 55
+-- indice
+Que vaut `p` quand on arrive à la dernière ligne ?
+%% exo: 4 | Calculer sans refaire | TP
+On veut calculer $\displaystyle E_n = \frac{1}{2n}\sum_{p=1}^{n} p\,(p+1)!$ avec une seule boucle et sans recalculer la factorielle à chaque tour.
+?? texte
+Que faut-il multiplier à $(p+1)!$ pour obtenir $(p+2)!$ ?
+-- solution
+Il faut multiplier par $p + 2$. On peut donc garder la factorielle dans une variable et la mettre à jour à chaque tour.
+-- criteres
+- par p + 2
+?? code points=3
+Range $E_n$ dans `E`. N'utilise qu'**une seule** boucle `for`.
+-- depart
+n = 4
+
+-- solution
+n = 4
+S = 0
+f = 1
+for p in range(1, n + 1):
+    f = f * (p + 1)
+    S = S + p * f
+E = S / (2 * n)
+-- tests
+avec(n=4).E == 70.75
+avec(n=1).E == 1.0
+avec(n=2).E == 3.5
+avec(n=3).E == 14.333333333333334
+-- indice
+Garde une variable `f` qui vaut $(p+1)!$ au tour `p`. Avant la boucle, elle vaut $1! = 1$.
+?? texte
+Avec une fonction factorielle appelée à chaque tour, combien de multiplications faudrait-il en gros ? Et avec ta version ?
+-- solution
+En recalculant $(p+1)!$ à chaque tour, on fait environ $1 + 2 + \dots + n$ multiplications, soit de l'ordre de $n^2/2$. En gardant la factorielle dans une variable, on en fait 2 par tour, donc de l'ordre de $2n$.
+-- criteres
+- ordre de n² en recalculant
+- ordre de n en une seule boucle
+%% exo: 4 | Figures en caractères
+?? code points=2
+Affiche un triangle de `n` lignes : une étoile sur la première ligne, deux sur la deuxième, etc.
+-- depart
+n = 4
+
+-- solution
+n = 4
+for i in range(1, n + 1):
+    print("*" * i)
+-- tests
+avec(n=4).sortie == "*\n**\n***\n****"
+avec(n=1).sortie == "*"
+-- indice
+`"*" * i` répète le caractère `i` fois.
+?? code points=2
+Affiche un damier de `n` lignes et `n` colonnes, avec `#` si $i + j$ est pair et `.` sinon (indices à partir de 0).
+-- depart
+n = 3
+
+-- solution
+n = 3
+for i in range(n):
+    ligne = ""
+    for j in range(n):
+        if (i + j) % 2 == 0:
+            ligne = ligne + "#"
+        else:
+            ligne = ligne + "."
+    print(ligne)
+-- tests
+avec(n=3).sortie == "#.#\n.#.\n#.#"
+avec(n=2).sortie == "#.\n.#"
+avec(n=1).sortie == "#"
+-- indice
+Construis chaque ligne dans une chaîne, puis affiche-la à la fin de la boucle intérieure.
+%% exo: 5 | Triplets pythagoriciens
+Un triplet $(a, b, c)$ d'entiers avec $1 \leq a < b < c$ est pythagoricien si $a^2 + b^2 = c^2$.
+?? code points=2
+Range dans `nb` le nombre de triplets pythagoriciens avec $c \leq N$, avec trois boucles.
+-- depart
+N = 20
+
+-- solution
+N = 20
+nb = 0
+for c in range(1, N + 1):
+    for b in range(1, c):
+        for a in range(1, b):
+            if a ** 2 + b ** 2 == c ** 2:
+                nb = nb + 1
+-- tests
+avec(N=20).nb == 6
+avec(N=5).nb == 1
+avec(N=4).nb == 0
+avec(N=50).nb == 20
+-- indice
+Fais varier `c` de 1 à `N`, puis `b` jusqu'à `c - 1`, puis `a` jusqu'à `b - 1`.
+?? code points=3
+Même question avec **deux** boucles seulement : pour $a$ et $b$ fixés, vérifie que $a^2+b^2$ est un carré parfait.
+-- depart
+from math import isqrt    # isqrt(n) : partie entière de la racine de n
+N = 20
+
+-- solution
+from math import isqrt
+N = 20
+nb = 0
+for b in range(1, N + 1):
+    for a in range(1, b):
+        s = a ** 2 + b ** 2
+        c = isqrt(s)
+        if c * c == s and c <= N:
+            nb = nb + 1
+-- tests
+avec(N=20).nb == 6
+avec(N=5).nb == 1
+avec(N=50).nb == 20
+avec(N=300).nb == 209
+-- indice
+`s` est un carré parfait si `isqrt(s) ** 2 == s`. N'oublie pas la condition $c \leq N$.
+%% exo: 5 | Une suite chaotique | TP
+$u_0 = 0{,}4$ et $u_{n+1} = 3\,u_n(1 - u_n)$.
+?? code
+Range dans `u` la valeur de $u_n$ et dans `m` le plus grand des termes $u_0, \dots, u_n$, sans stocker les termes dans une liste.
+-- depart
+n = 50
+
+-- solution
+n = 50
+u = 0.4
+m = u
+for i in range(n):
+    u = 3 * u * (1 - u)
+    if u > m:
+        m = u
+-- tests
+avec(n=0).u == 0.4
+avec(n=0).m == 0.4
+avec(n=1).u == 0.72
+avec(n=2).u == 0.6048
+avec(n=2).m == 0.72
+avec(n=50).m == 0.72
+-- indice
+`m` joue le rôle du « meilleur vu jusqu'ici » : il part de $u_0$ et n'est mis à jour que si on trouve mieux.
+?? code points=2
+Range dans `nb` le nombre d'indices $k$ entre 1 et $n$ tels que $u_k > u_{k-1}$.
+-- depart
+n = 50
+
+-- solution
+n = 50
+u = 0.4
+nb = 0
+for i in range(n):
+    v = 3 * u * (1 - u)
+    if v > u:
+        nb = nb + 1
+    u = v
+-- tests
+avec(n=0).nb == 0
+avec(n=1).nb == 1
+avec(n=2).nb == 1
+avec(n=50).nb == 25
+-- indice
+Calcule le terme suivant dans une autre variable, compare, puis décale.
+%% ds: 25 | Mini-DS : boucle for | for
+?? sortie points=2
+-- code
+s = 1
+for i in range(1, 4):
+    for j in range(i):
+        s = s + 1
+print(s)
+-- explication
+La boucle intérieure fait 1, puis 2, puis 3 tours : 6 additions à partir de 1.
+?? code points=4
+Range dans `H` la somme $\displaystyle\sum_{k=1}^{n}\frac{(-1)^{k+1}}{k}$.
+-- depart
+n = 10
+
+-- solution
+n = 10
+H = 0
+for k in range(1, n + 1):
+    H = H + (-1) ** (k + 1) / k
+-- tests
+avec(n=10).H == 0.6456349206349207
+avec(n=1).H == 1.0
+avec(n=2).H == 0.5
+?? code points=5
+$u_0 = 1$, $u_1 = 3$ et $u_{n+2} = 2u_{n+1} - u_n + 1$. Range $u_n$ dans `a`.
+-- depart
+n = 5
+
+-- solution
+n = 5
+a, b = 1, 3
+for i in range(n):
+    a, b = b, 2 * b - a + 1
+-- tests
+avec(n=0).a == 1
+avec(n=1).a == 3
+avec(n=2).a == 6
+avec(n=5).a == 21
+?? code points=5
+Un nombre est **parfait** s'il est égal à la somme de ses diviseurs stricts (6 = 1 + 2 + 3). Range dans `parfait` le booléen qui dit si `n` est parfait.
+-- depart
+n = 28
+
+-- solution
+n = 28
+s = 0
+for d in range(1, n):
+    if n % d == 0:
+        s = s + d
+parfait = s == n
+-- tests
+avec(n=28).parfait == True
+avec(n=6).parfait == True
+avec(n=12).parfait == False
+avec(n=496).parfait == True
+avec(n=1).parfait == False
+?? texte points=4
+Un élève écrit `for i in range(10): i = i + 1` en pensant faire 5 tours. Combien de tours sont faits, et pourquoi ?
+-- solution
+10 tours. `for` redonne à `i`, au début de chaque tour, la valeur suivante de `range(10)`. Modifier `i` dans le corps n'a aucun effet sur le tour suivant. Pour sauter des valeurs, on utilise le pas (`range(0, 10, 2)`) ou une boucle `while`.
+-- criteres
+- il y a 10 tours
+- la valeur de i est réaffectée par la boucle à chaque tour

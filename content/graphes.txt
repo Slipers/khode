@@ -1,0 +1,729 @@
+%% module: graphes
+titre: Représenter un graphe
+court: Vocabulaire, matrice et listes d'adjacence
+objectif: Décrire un réseau par un graphe et passer d'une représentation à l'autre.
+avant: dictionnaires, tableaux
+%% cours
+## Des sommets et des liens
+Un **graphe** modélise des objets reliés entre eux : villes et routes, personnes et amitiés, pages web et liens, états d'un jeu et coups possibles.
+
+```graphe
+A @ 0 1
+B @ 1.2 0
+C @ 1.2 2
+D @ 2.6 1
+E @ 4 1
+A - B
+A - C
+B - C
+B - D
+C - D
+D - E
+```
+
+| Mot | Sens |
+|---|---|
+| **sommet** (ou nœud) | un objet |
+| **arête** | un lien dans les deux sens (graphe **non orienté**) |
+| **arc** | un lien dans un seul sens (graphe **orienté**) |
+| **voisins** (ou adjacents) | deux sommets reliés |
+| **degré** | nombre de voisins d'un sommet |
+| **ordre** du graphe | nombre de sommets |
+| **pondéré** | chaque lien porte un nombre (distance, durée…) |
+
+Sur le dessin, D a pour voisins B, C et E : son degré est 3.
+
+Dans un graphe orienté, on distingue le degré **sortant** (arcs qui partent) et le degré **entrant** (arcs qui arrivent).
+
+:::retenir
+Dans un graphe non orienté, la somme de tous les degrés vaut **deux fois** le nombre d'arêtes : chaque arête est comptée à ses deux extrémités.
+:::
+
+## Chemins et connexité
+- Un **chemin** est une suite de sommets reliés de proche en proche. Sa longueur est son nombre d'arêtes.
+- Un **cycle** est un chemin qui revient à son point de départ sans reprendre deux fois la même arête.
+- Un graphe non orienté est **connexe** si on peut aller de n'importe quel sommet à n'importe quel autre.
+- Un **arbre** est un graphe connexe sans cycle. Avec $n$ sommets, il a $n - 1$ arêtes.
+
+?? court
+Un graphe non orienté a 5 sommets de degrés 3, 3, 2, 2 et 2. Combien a-t-il d'arêtes ?
+-- reponse
+6
+-- explication
+La somme des degrés vaut 12, donc il y a 12 / 2 = 6 arêtes.
+??fin
+
+## Les listes d'adjacence
+On associe à chaque sommet la liste de ses voisins, dans un dictionnaire.
+
+```python run
+G = {"A": ["B", "C"],
+     "B": ["A", "C", "D"],
+     "C": ["A", "B", "D"],
+     "D": ["B", "C", "E"],
+     "E": ["D"]}
+print(G["D"])                 # voisins de D
+print(len(G["D"]))            # degré de D
+print("E" in G["A"])          # A et E sont-ils reliés ?
+for s in G:                   # parcourt tous les sommets
+    print(s, "->", G[s])
+```
+
+Si les sommets sont numérotés de 0 à $n-1$, une liste de listes suffit : `G[i]` est la liste des voisins de `i`.
+
+## La matrice d'adjacence
+On numérote les sommets de 0 à $n - 1$. `M[i][j]` vaut 1 s'il y a un lien de `i` vers `j`, 0 sinon.
+
+```python run
+#     A  B  C  D  E
+M = [[0, 1, 1, 0, 0],     # A
+     [1, 0, 1, 1, 0],     # B
+     [1, 1, 0, 1, 0],     # C
+     [0, 1, 1, 0, 1],     # D
+     [0, 0, 0, 1, 0]]     # E
+print(M[3][4])            # D et E sont reliés
+print(sum(M[3]))          # degré de D
+```
+
+Pour un graphe **non orienté**, la matrice est **symétrique**. La diagonale est nulle s'il n'y a pas de boucle.
+
+## Que choisir ?
+On note $n$ le nombre de sommets et $m$ le nombre d'arêtes.
+
+| | Matrice | Listes d'adjacence |
+|---|---|---|
+| mémoire | $n^2$ | $n + 2m$ |
+| « i et j sont-ils reliés ? » | $O(1)$ | $O(\text{degré})$ |
+| parcourir les voisins de i | $O(n)$ | $O(\text{degré})$ |
+| adapté à | graphe dense | graphe **creux** (peu d'arêtes) |
+
+Un réseau routier ou social est creux : on préfère les listes d'adjacence.
+
+## Les graphes pondérés
+Avec des dictionnaires, on associe à chaque voisin le **poids** du lien :
+
+```python run
+G = {"A": {"B": 3, "C": 7},
+     "B": {"A": 3, "C": 2},
+     "C": {"A": 7, "B": 2}}
+print(G["A"]["C"])                # poids de l'arête A - C
+for v, p in G["A"].items():
+    print("A -", v, ":", p)
+```
+
+Dans une matrice, on met le poids à la place du 1, et $+\infty$ (`float("inf")`) ou une valeur convenue quand il n'y a pas de lien.
+
+:::piege
+Mettre 0 pour « pas de lien » dans une matrice de distances est dangereux : un calcul de minimum prendrait 0 pour une distance très courte. Lis bien la convention de l'énoncé.
+:::
+%% fiche
+- **Arête** : deux sens. **Arc** : un seul sens. **Degré** : nombre de voisins.
+- Somme des degrés = 2 × nombre d'arêtes.
+- **Connexe** : un chemin entre toute paire de sommets. **Arbre** : connexe sans cycle, $n - 1$ arêtes.
+- Listes d'adjacence : `G = {"A": ["B", "C"], …}`. Mémoire $n + 2m$.
+- Matrice : `M[i][j] = 1` si lien. Mémoire $n^2$. Symétrique si non orienté.
+- Pondéré : `G["A"]["B"]` donne le poids.
+- Ajouter une arête non orientée = ajouter les **deux** sens.
+%% exo: 1 | Lire un graphe
+```graphe
+a @ 0 0
+b @ 1.4 0
+c @ 0 1.5
+d @ 1.4 1.5
+e @ 2.8 0.75
+a - b
+a - c
+b - d
+c - d
+b - e
+d - e
+```
+?? court
+Quel est le degré du sommet `b` ?
+-- reponse
+3
+-- explication
+Ses voisins sont a, d et e.
+?? court
+Combien y a-t-il d'arêtes ?
+-- reponse
+6
+-- explication
+Somme des degrés : 2 + 3 + 2 + 3 + 2 = 12, donc 6 arêtes.
+?? qcm
+Ce graphe est :
+- [x] connexe
+- [ ] un arbre
+- [ ] orienté
+-- explication
+On peut aller partout, mais il contient des cycles, par exemple a – b – d – c – a.
+?? court
+Quelle est la longueur du plus court chemin de `a` à `e` (en nombre d'arêtes) ?
+-- reponse
+2
+-- explication
+a – b – e.
+%% exo: 1 | Écrire les représentations
+```graphe
+0 @ 0 0
+1 @ 1.5 0
+2 @ 1.5 1.4
+3 @ 0 1.4
+0 - 1
+1 - 2
+2 - 3
+1 - 3
+```
+?? code
+Range dans `G` les listes d'adjacence de ce graphe : une liste de listes, où `G[i]` contient les voisins de `i` dans l'ordre croissant.
+-- solution
+G = [[1], [0, 2, 3], [1, 3], [1, 2]]
+-- tests
+G == [[1], [0, 2, 3], [1, 3], [1, 2]]
+-- indice
+Le sommet 0 n'a qu'un voisin.
+?? code
+Range dans `M` sa matrice d'adjacence.
+-- solution
+M = [[0, 1, 0, 0],
+     [1, 0, 1, 1],
+     [0, 1, 0, 1],
+     [0, 1, 1, 0]]
+-- tests
+M == [[0, 1, 0, 0], [1, 0, 1, 1], [0, 1, 0, 1], [0, 1, 1, 0]]
+?? qcm
+Comment reconnaître sur la matrice que le graphe est non orienté ?
+- [ ] la diagonale est nulle
+- [x] la matrice est symétrique
+- [ ] il y a autant de 0 que de 1
+-- explication
+Si `i` est relié à `j`, alors `j` est relié à `i` : $M_{i,j} = M_{j,i}$.
+%% exo: 1 | Premières fonctions
+`G` est un dictionnaire de listes d'adjacence.
+?? code
+Écris `degre(G, s)` qui renvoie le degré du sommet `s`.
+-- depart
+def degre(G, s):
+
+-- solution
+def degre(G, s):
+    return len(G[s])
+-- tests
+degre({"A": ["B", "C"], "B": ["A"], "C": ["A"]}, "A") == 2
+degre({"A": []}, "A") == 0
+?? code
+Écris `relies(G, a, b)` qui renvoie `True` s'il y a un lien de `a` vers `b`.
+-- depart
+def relies(G, a, b):
+
+-- solution
+def relies(G, a, b):
+    return b in G[a]
+-- tests
+relies({"A": ["B"], "B": ["A"], "C": []}, "A", "B") == True
+relies({"A": ["B"], "B": ["A"], "C": []}, "A", "C") == False
+?? code
+Écris `nb_aretes(G)` pour un graphe **non orienté**.
+-- depart
+def nb_aretes(G):
+
+-- solution
+def nb_aretes(G):
+    s = 0
+    for x in G:
+        s = s + len(G[x])
+    return s // 2
+-- tests
+nb_aretes({"A": ["B", "C"], "B": ["A", "C"], "C": ["A", "B"]}) == 3
+nb_aretes({"A": []}) == 0
+nb_aretes({"A": ["B"], "B": ["A"]}) == 1
+-- indice
+Chaque arête est comptée deux fois dans la somme des degrés.
+%% exo: 2 | Construire un graphe
+?? code
+Écris `depuis_aretes(n, A)` : les sommets sont numérotés de 0 à `n - 1` et `A` est une liste de couples `(i, j)`. La fonction renvoie la liste des listes d'adjacence du graphe **non orienté**, dans l'ordre où les arêtes apparaissent.
+-- depart
+def depuis_aretes(n, A):
+
+-- solution
+def depuis_aretes(n, A):
+    G = [[] for i in range(n)]
+    for i, j in A:
+        G[i].append(j)
+        G[j].append(i)
+    return G
+-- tests
+depuis_aretes(3, [(0, 1), (1, 2)]) == [[1], [0, 2], [1]]
+depuis_aretes(2, []) == [[], []]
+depuis_aretes(4, [(3, 0)]) == [[3], [], [], [0]]
+-- indice
+Attention à `[[]] * n`, qui crée des alias.
+?? code
+Écris `ajoute_sommet(G, s, voisins)` qui ajoute en place au dictionnaire `G` un sommet `s` relié aux sommets de la liste `voisins` (déjà présents), dans un graphe non orienté.
+-- depart
+def ajoute_sommet(G, s, voisins):
+
+-- solution
+def ajoute_sommet(G, s, voisins):
+    G[s] = voisins[:]
+    for v in voisins:
+        G[v].append(s)
+-- tests
+> H = {"A": ["B"], "B": ["A"]}
+> ajoute_sommet(H, "C", ["A"])
+H == {"A": ["B", "C"], "B": ["A"], "C": ["A"]}
+> ajoute_sommet(H, "D", [])
+H["D"] == []
+%% exo: 2 | D'une représentation à l'autre
+?? code points=2
+Écris `vers_listes(M)` qui transforme une matrice d'adjacence en liste de listes de voisins.
+-- depart
+def vers_listes(M):
+
+-- solution
+def vers_listes(M):
+    n = len(M)
+    return [[j for j in range(n) if M[i][j] == 1] for i in range(n)]
+-- tests
+vers_listes([[0, 1, 1], [1, 0, 0], [1, 0, 0]]) == [[1, 2], [0], [0]]
+vers_listes([[0]]) == [[]]
+?? code points=2
+Écris `vers_matrice(G)`, l'opération inverse (`G` est une liste de listes).
+-- depart
+def vers_matrice(G):
+
+-- solution
+def vers_matrice(G):
+    n = len(G)
+    M = [[0] * n for i in range(n)]
+    for i in range(n):
+        for j in G[i]:
+            M[i][j] = 1
+    return M
+-- tests
+vers_matrice([[1, 2], [0], [0]]) == [[0, 1, 1], [1, 0, 0], [1, 0, 0]]
+vers_matrice([[], []]) == [[0, 0], [0, 0]]
+?? texte
+Un réseau social a un million de membres ayant chacun 200 amis en moyenne. Quelle représentation choisir ? Compare la mémoire nécessaire.
+-- solution
+Listes d'adjacence : environ $10^6 \times 200 = 2 \times 10^8$ valeurs. La matrice en demanderait $10^{12}$, presque toutes nulles. Le graphe est très creux.
+-- criteres
+- listes d'adjacence
+- 2×10⁸ contre 10¹²
+%% exo: 2 | Graphe orienté
+Sur un réseau, `G[a]` est la liste des comptes que `a` **suit**.
+-- fourni
+G = {"Ada": ["Max", "Zoé"], "Max": ["Zoé"], "Zoé": ["Ada"], "Léo": ["Zoé"]}
+?? code
+Écris `abonnes(G, s)` qui renvoie la liste des comptes qui suivent `s` (dans l'ordre des clés).
+-- depart
+def abonnes(G, s):
+
+-- solution
+def abonnes(G, s):
+    return [x for x in G if s in G[x]]
+-- tests
+abonnes(G, "Zoé") == ["Ada", "Max", "Léo"]
+abonnes(G, "Léo") == []
+?? code
+Écris `inverse(G)` qui renvoie le graphe où tous les arcs sont retournés.
+-- depart
+def inverse(G):
+
+-- solution
+def inverse(G):
+    R = {s: [] for s in G}
+    for s in G:
+        for v in G[s]:
+            R[v].append(s)
+    return R
+-- tests
+inverse(G) == {"Ada": ["Zoé"], "Max": ["Ada"], "Zoé": ["Ada", "Max", "Léo"], "Léo": []}
+inverse({}) == {}
+-- indice
+Prépare d'abord une liste vide pour chaque sommet.
+?? code
+Écris `celebre(G)` qui renvoie le compte qui a le plus d'abonnés (le premier en cas d'égalité).
+-- depart
+def celebre(G):
+
+-- solution
+def celebre(G):
+    R = inverse(G)
+    m = None
+    for s in R:
+        if m is None or len(R[s]) > len(R[m]):
+            m = s
+    return m
+-- tests
+celebre(G) == "Zoé"
+celebre({"A": ["B"], "B": ["A"]}) == "A"
+%% exo: 3 | Vérifier des propriétés | TP
+?? code points=2
+Ce code doit vérifier qu'une matrice est symétrique, mais il contient des erreurs. Corrige-le.
+-- depart
+def symetrique(mat):
+    n = len(mat)
+    sym = True
+    for i in range(n):
+        for j in range(n):
+            if mat[j][i] != mat[i][j]:
+                sym == False
+    return sym
+-- solution
+def symetrique(mat):
+    n = len(mat)
+    for i in range(n):
+        for j in range(i):
+            if mat[j][i] != mat[i][j]:
+                return False
+    return True
+-- tests
+symetrique([[0, 1], [1, 0]]) == True
+symetrique([[0, 1], [0, 0]]) == False
+symetrique([[0]]) == True
+symetrique([[0, 1, 0], [1, 0, 1], [1, 1, 0]]) == False
+-- indice
+`sym == False` compare, mais ne modifie rien.
+?? code points=2
+Écris `non_oriente(G)` qui fait la même vérification sur un dictionnaire de listes d'adjacence.
+-- depart
+def non_oriente(G):
+
+-- solution
+def non_oriente(G):
+    for a in G:
+        for b in G[a]:
+            if a not in G[b]:
+                return False
+    return True
+-- tests
+non_oriente({"A": ["B"], "B": ["A"]}) == True
+non_oriente({"A": ["B"], "B": []}) == False
+non_oriente({"A": []}) == True
+?? code points=2
+Écris `triangles(M)` qui renvoie le nombre de triangles (trois sommets reliés deux à deux) d'un graphe non orienté donné par sa matrice.
+-- depart
+def triangles(M):
+
+-- solution
+def triangles(M):
+    n = len(M)
+    nb = 0
+    for i in range(n):
+        for j in range(i + 1, n):
+            for k in range(j + 1, n):
+                if M[i][j] == 1 and M[j][k] == 1 and M[i][k] == 1:
+                    nb = nb + 1
+    return nb
+-- tests
+triangles([[0, 1, 1], [1, 0, 1], [1, 1, 0]]) == 1
+triangles([[0, 1, 1, 1], [1, 0, 1, 1], [1, 1, 0, 1], [1, 1, 1, 0]]) == 4
+triangles([[0, 1], [1, 0]]) == 0
+-- indice
+Impose `i < j < k` pour ne compter chaque triangle qu'une fois.
+%% exo: 3 | Carte des villes | TP
+Les distances (en km) entre villes sont dans un dictionnaire de dictionnaires.
+-- fourni
+carte = {
+    "Montpellier": {"Marseille": 171, "Clermont": 332, "Lyon": 303},
+    "Marseille": {"Montpellier": 171, "Lyon": 315},
+    "Clermont": {"Montpellier": 332, "Lyon": 166, "Paris": 424},
+    "Lyon": {"Montpellier": 303, "Marseille": 315, "Clermont": 166, "Paris": 465},
+    "Paris": {"Clermont": 424, "Lyon": 465},
+}
+?? code
+Écris `plus_proche(G, s)` qui renvoie le voisin le plus proche de `s`.
+-- depart
+def plus_proche(G, s):
+
+-- solution
+def plus_proche(G, s):
+    m = None
+    for v in G[s]:
+        if m is None or G[s][v] < G[s][m]:
+            m = v
+    return m
+-- tests
+plus_proche(carte, "Lyon") == "Clermont"
+plus_proche(carte, "Paris") == "Clermont"
+?? code points=2
+Écris `longueur(G, chemin)` qui renvoie la distance totale d'un chemin (liste de villes), ou `None` si deux villes consécutives ne sont pas reliées.
+-- depart
+def longueur(G, chemin):
+
+-- solution
+def longueur(G, chemin):
+    s = 0
+    for i in range(len(chemin) - 1):
+        a, b = chemin[i], chemin[i + 1]
+        if b not in G[a]:
+            return None
+        s = s + G[a][b]
+    return s
+-- tests
+longueur(carte, ["Montpellier", "Lyon", "Paris"]) == 768
+longueur(carte, ["Montpellier", "Clermont", "Paris"]) == 756
+longueur(carte, ["Montpellier", "Paris"]) == None
+longueur(carte, ["Lyon"]) == 0
+?? code points=2
+Écris `matrice(G, villes)` qui renvoie la matrice des distances pour l'ordre donné par la liste `villes`, avec 0 sur la diagonale et `float("inf")` quand il n'y a pas de route directe.
+-- depart
+def matrice(G, villes):
+
+-- solution
+def matrice(G, villes):
+    n = len(villes)
+    M = [[float("inf")] * n for i in range(n)]
+    for i in range(n):
+        M[i][i] = 0
+        for j in range(n):
+            if villes[j] in G[villes[i]]:
+                M[i][j] = G[villes[i]][villes[j]]
+    return M
+-- tests
+matrice(carte, ["Marseille", "Lyon", "Paris"]) == [[0, 315, float("inf")], [315, 0, 465], [float("inf"), 465, 0]]
+matrice(carte, ["Paris"]) == [[0]]
+%% exo: 4 | Compter les chemins
+Soit $M$ la matrice d'adjacence d'un graphe. Le coefficient $(M^k)_{i,j}$ est le nombre de chemins de longueur $k$ de $i$ à $j$ (les allers-retours sont permis).
+?? texte
+Justifie ce résultat pour $k = 2$.
+-- solution
+$(M^2)_{i,j} = \sum_s M_{i,s}M_{s,j}$. Le produit $M_{i,s}M_{s,j}$ vaut 1 si $i$ est relié à $s$ et $s$ à $j$, 0 sinon. La somme compte donc les sommets intermédiaires $s$ possibles, c'est-à-dire les chemins de longueur 2.
+-- criteres
+- formule du produit matriciel
+- chaque terme vaut 1 exactement quand i-s-j est un chemin
+?? code points=3
+Écris `nb_chemins(M, k, i, j)` ($k \geq 1$). Tu peux écrire une fonction auxiliaire `produit`.
+-- depart
+def produit(A, B):
+
+
+def nb_chemins(M, k, i, j):
+
+-- solution
+def produit(A, B):
+    n = len(A)
+    C = [[0] * n for i in range(n)]
+    for i in range(n):
+        for j in range(n):
+            for s in range(n):
+                C[i][j] = C[i][j] + A[i][s] * B[s][j]
+    return C
+
+
+def nb_chemins(M, k, i, j):
+    P = M
+    for e in range(k - 1):
+        P = produit(P, M)
+    return P[i][j]
+-- tests
+nb_chemins([[0, 1, 1], [1, 0, 1], [1, 1, 0]], 1, 0, 1) == 1
+nb_chemins([[0, 1, 1], [1, 0, 1], [1, 1, 0]], 2, 0, 0) == 2
+nb_chemins([[0, 1, 1], [1, 0, 1], [1, 1, 0]], 3, 0, 1) == 3
+nb_chemins([[0, 1, 0], [0, 0, 1], [0, 0, 0]], 2, 0, 2) == 1
+%% exo: 4 | Arbres binaires | TP
+On représente un arbre binaire par un dictionnaire : chaque nœud est associé à la liste `[fils gauche, fils droit]`, avec `""` quand le fils n'existe pas. La racine est `"r"`.
+-- fourni
+A = {"r": ["a", "b"], "a": ["c", "d"], "b": ["e", ""],
+     "c": ["", ""], "d": ["", "f"], "e": ["", ""], "f": ["", ""]}
+?? code
+Écris `feuilles(A)` qui renvoie la liste des feuilles (nœuds sans fils).
+-- depart
+def feuilles(A):
+
+-- solution
+def feuilles(A):
+    return [n for n in A if A[n] == ["", ""]]
+-- tests
+feuilles(A) == ["c", "e", "f"]
+feuilles({"r": ["", ""]}) == ["r"]
+?? code points=2 exige=recursif
+Écris `prefixe(A, n)`, récursive, qui renvoie la liste des nœuds dans l'ordre préfixe : le nœud, puis son sous-arbre gauche, puis le droit. Un nœud `""` donne une liste vide.
+-- depart
+def prefixe(A, n):
+
+-- solution
+def prefixe(A, n):
+    if n == "":
+        return []
+    return [n] + prefixe(A, A[n][0]) + prefixe(A, A[n][1])
+-- tests
+prefixe(A, "r") == ["r", "a", "c", "d", "f", "b", "e"]
+prefixe(A, "b") == ["b", "e"]
+prefixe(A, "") == []
+?? code points=2 exige=recursif
+La hauteur d'un arbre réduit à un nœud est 0, celle d'un arbre vide est −1. Écris `hauteur(A, n)`, récursive.
+-- depart
+def hauteur(A, n):
+
+-- solution
+def hauteur(A, n):
+    if n == "":
+        return -1
+    return 1 + max(hauteur(A, A[n][0]), hauteur(A, A[n][1]))
+-- tests
+hauteur(A, "r") == 3
+hauteur(A, "c") == 0
+hauteur(A, "") == -1
+hauteur(A, "b") == 1
+-- indice
+La hauteur d'un nœud est 1 de plus que la plus grande hauteur de ses deux sous-arbres.
+%% exo: 5 | Chemin eulérien
+Un graphe connexe possède un **chemin eulérien** (qui passe une fois et une seule par chaque arête) si et seulement s'il a 0 ou 2 sommets de degré impair.
+?? code
+Écris `eulerien(G)` qui renvoie `True` si c'est le cas, pour un graphe connexe non orienté.
+-- depart
+def eulerien(G):
+
+-- solution
+def eulerien(G):
+    nb = 0
+    for s in G:
+        if len(G[s]) % 2 == 1:
+            nb = nb + 1
+    return nb == 0 or nb == 2
+-- tests
+eulerien({0: [1, 2], 1: [0, 2], 2: [0, 1]}) == True
+eulerien({0: [1], 1: [0, 2], 2: [1]}) == True
+eulerien({0: [1, 2, 3], 1: [0], 2: [0], 3: [0]}) == False
+?? code points=4
+Écris `verifie(G, chemin)` qui renvoie `True` si la liste de sommets `chemin` est un chemin eulérien du graphe **non orienté** `G`. `G` ne doit pas être modifié.
+-- depart
+def verifie(G, chemin):
+
+-- solution
+def verifie(G, chemin):
+    utilisees = {}
+    for i in range(len(chemin) - 1):
+        a, b = chemin[i], chemin[i + 1]
+        if b not in G[a] or (a, b) in utilisees:
+            return False
+        utilisees[(a, b)] = True
+        utilisees[(b, a)] = True
+    total = 0
+    for s in G:
+        total = total + len(G[s])
+    return len(utilisees) == total
+-- tests
+verifie({0: [1, 2], 1: [0, 2], 2: [0, 1]}, [0, 1, 2, 0]) == True
+verifie({0: [1, 2], 1: [0, 2], 2: [0, 1]}, [0, 1, 2]) == False
+verifie({0: [1, 2], 1: [0, 2], 2: [0, 1]}, [0, 1, 0, 2]) == False
+verifie({0: [1], 1: [0, 2], 2: [1]}, [0, 1, 2]) == True
+-- indice
+Note chaque arête utilisée dans les deux sens, puis compare avec la somme des degrés.
+?? texte points=2
+Pourquoi un sommet de degré impair est-il forcément une extrémité du chemin ?
+-- solution
+Chaque fois qu'on passe par un sommet intermédiaire, on utilise deux arêtes : une pour arriver, une pour repartir. Un sommet traversé seulement a donc un degré pair. Si son degré est impair, une arête reste seule : il est le départ ou l'arrivée.
+-- criteres
+- un passage consomme deux arêtes
+- degré impair implique départ ou arrivée
+%% exo: 5 | Mesurer un réseau
+`G` est un dictionnaire de listes d'adjacence, non orienté.
+?? code points=3
+Écris `communs(G, a, b)` qui renvoie le nombre de voisins communs à `a` et `b`, en $O(d_a + d_b)$ où $d$ désigne le degré.
+-- depart
+def communs(G, a, b):
+
+-- solution
+def communs(G, a, b):
+    vus = {}
+    for v in G[a]:
+        vus[v] = True
+    nb = 0
+    for v in G[b]:
+        if v in vus:
+            nb = nb + 1
+    return nb
+-- tests
+communs({"A": ["B", "C", "D"], "B": ["A", "C"], "C": ["A", "B"], "D": ["A"]}, "A", "B") == 1
+communs({"A": ["B"], "B": ["A"]}, "A", "B") == 0
+-- indice
+Range les voisins de `a` dans un dictionnaire pour tester l'appartenance en temps constant.
+?? code points=3
+Écris `suggestion(G, s)` qui renvoie le sommet qui n'est ni `s` ni un voisin de `s` et qui a le plus de voisins communs avec `s` (le premier en cas d'égalité), ou `None` s'il n'y a personne à suggérer.
+-- depart
+def suggestion(G, s):
+
+-- solution
+def suggestion(G, s):
+    m, score = None, -1
+    for x in G:
+        if x != s and x not in G[s]:
+            c = communs(G, s, x)
+            if c > score:
+                m, score = x, c
+    return m
+-- tests
+suggestion({"A": ["B", "C"], "B": ["A", "D"], "C": ["A", "D", "E"], "D": ["B", "C"], "E": ["C"]}, "A") == "D"
+suggestion({"A": ["B"], "B": ["A"]}, "A") == None
+%% ds: 30 | Mini-DS : graphes | graphes
+Un métro est décrit par une liste de lignes. Chaque ligne est une liste de stations dans l'ordre : `[["A", "B", "C"], ["D", "B", "E"]]`.
+?? texte points=2
+Dans ce graphe, que représentent les sommets et les arêtes ? Est-il orienté ?
+-- solution
+Les sommets sont les stations, les arêtes relient deux stations consécutives d'une ligne. Les métros circulent dans les deux sens : le graphe est non orienté.
+-- criteres
+- sommets : stations
+- arêtes : stations consécutives
+- non orienté
+?? code points=6
+Écris `construit(lignes)` qui renvoie le dictionnaire des listes d'adjacence, sans doublon dans les listes de voisins.
+-- depart
+def construit(lignes):
+
+-- solution
+def construit(lignes):
+    G = {}
+    for ligne in lignes:
+        for s in ligne:
+            if s not in G:
+                G[s] = []
+        for i in range(len(ligne) - 1):
+            a, b = ligne[i], ligne[i + 1]
+            if b not in G[a]:
+                G[a].append(b)
+                G[b].append(a)
+    return G
+-- tests
+construit([["A", "B", "C"], ["D", "B", "E"]]) == {"A": ["B"], "B": ["A", "C", "D", "E"], "C": ["B"], "D": ["B"], "E": ["B"]}
+construit([["A", "B"], ["B", "A"]]) == {"A": ["B"], "B": ["A"]}
+construit([]) == {}
+?? code points=4
+Écris `terminus(G)` qui renvoie la liste des stations de degré 1.
+-- depart
+def terminus(G):
+
+-- solution
+def terminus(G):
+    return [s for s in G if len(G[s]) == 1]
+-- tests
+terminus({"A": ["B"], "B": ["A", "C"], "C": ["B"]}) == ["A", "C"]
+terminus({"A": []}) == []
+?? code points=5
+Écris `correspondances(lignes)` qui renvoie la liste des stations desservies par au moins deux lignes, dans l'ordre de leur première apparition. Une ligne ne passe pas deux fois par la même station.
+-- depart
+def correspondances(lignes):
+
+-- solution
+def correspondances(lignes):
+    nb = {}
+    for ligne in lignes:
+        for s in ligne:
+            if s in nb:
+                nb[s] = nb[s] + 1
+            else:
+                nb[s] = 1
+    return [s for s in nb if nb[s] >= 2]
+-- tests
+correspondances([["A", "B", "C"], ["D", "B", "E"]]) == ["B"]
+correspondances([["A", "B"]]) == []
+correspondances([["A", "B", "C"], ["C", "A"]]) == ["A", "C"]
+?? texte points=3
+Pour 300 stations et 350 liaisons, compare la mémoire des deux représentations.
+-- solution
+Matrice : $300^2 = 90\,000$ cases. Listes d'adjacence : $300$ listes contenant en tout $2 \times 350 = 700$ voisins, soit environ 1000 valeurs. Le graphe est creux, les listes sont bien meilleures.
+-- criteres
+- 90 000 pour la matrice
+- environ 1000 (ou 700) pour les listes

@@ -1,0 +1,604 @@
+%% module: gloutons
+titre: Algorithmes gloutons
+court: Monnaie, sac à dos, planning, stations
+objectif: Construire une solution en faisant le meilleur choix à chaque étape, et savoir quand ce n'est pas optimal.
+avant: tris, dictionnaires
+%% cours
+## Le principe
+Un **problème d'optimisation** demande la meilleure solution : le moins de pièces, la plus grande valeur, le plus d'activités…
+
+Essayer toutes les possibilités (**force brute**) donne toujours la bonne réponse, mais leur nombre explose : avec $n$ objets, il y a $2^n$ choix possibles.
+
+Un algorithme **glouton** construit la solution pas à pas : à chaque étape, il fait le choix qui semble **le meilleur tout de suite**, et il ne revient **jamais** en arrière.
+
+:::retenir
+- Avantage : rapide et simple.
+- Inconvénient : il ne donne pas toujours la solution optimale. Selon le problème, il faut le **prouver** ou trouver un **contre-exemple**.
+:::
+
+## Le rendu de monnaie
+On rend une somme avec le moins de pièces possible. Choix glouton : prendre à chaque fois **la plus grande pièce possible**.
+
+```python run
+def rendu(somme, pieces):
+    """pieces : liste décroissante, se terminant par 1"""
+    R = []
+    for p in pieces:
+        while somme >= p:
+            R.append(p)
+            somme = somme - p
+    return R
+
+print(rendu(49, [100, 50, 20, 10, 5, 2, 1]))
+```
+
+Avec le système européen, le résultat est toujours optimal : on dit que le système est **canonique**. Ce n'est pas le cas de tous :
+
+```python run
+def rendu(somme, pieces):
+    R = []
+    for p in pieces:
+        while somme >= p:
+            R.append(p)
+            somme = somme - p
+    return R
+
+print(rendu(6, [4, 3, 1]))     # 3 pièces, alors que 3 + 3 suffit
+```
+
+?? court
+Avec les pièces 7, 5 et 1, combien de pièces le glouton rend-il pour 10 ?
+-- reponse
+4
+-- explication
+7, puis 1, 1, 1 : quatre pièces. L'optimum est 5 + 5, soit deux pièces.
+??fin
+
+## Le sac à dos
+On dispose d'objets ayant chacun une **valeur** et une **masse**, et d'un sac de masse maximale $M$. On veut la plus grande valeur.
+
+Trois critères gloutons sont possibles : la plus grande valeur, la plus petite masse, ou le meilleur **rapport valeur/masse**. On trie selon le critère, puis on prend chaque objet s'il rentre encore.
+
+```python run
+def sac(objets, M):
+    """objets : liste de couples (valeur, masse)"""
+    T = sorted(objets, key=lambda o: o[0] / o[1], reverse=True)
+    pris, masse, valeur = [], 0, 0
+    for v, m in T:
+        if masse + m <= M:
+            pris.append((v, m))
+            masse = masse + m
+            valeur = valeur + v
+    return pris, valeur
+
+print(sac([(7, 13), (4, 12), (3, 10), (3, 8)], 30))
+```
+
+Aucun de ces critères n'est toujours optimal. Mais si on peut prendre une **fraction** d'objet (de la farine, du sable), le critère valeur/masse devient optimal.
+
+:::piege
+`sorted` avec `key` trie selon la valeur renvoyée par la fonction. `reverse=True` donne l'ordre décroissant. Oublier `reverse` est l'erreur classique.
+:::
+
+## Le planning d'une salle
+On a des demandes de réservation `(début, fin)`. On veut en accepter **le plus possible**, sans chevauchement.
+
+Trier par durée ou par heure de début ne marche pas. Le bon critère : prendre à chaque fois l'activité compatible qui **se termine le plus tôt**. C'est celle qui laisse le plus de temps libre pour la suite.
+
+```python run
+def planning(A):
+    T = sorted(A, key=lambda a: a[1])     # par heure de fin
+    choix = []
+    libre = 0                             # heure où la salle se libère
+    for debut, fin in T:
+        if debut >= libre:
+            choix.append((debut, fin))
+            libre = fin
+    return choix
+
+print(planning([(1, 4), (3, 5), (0, 6), (5, 7), (3, 9), (6, 10), (8, 11)]))
+```
+
+:::plus Pourquoi c'est optimal
+On prend une solution optimale. Si sa première activité n'est pas celle qui finit le plus tôt, on peut l'échanger avec elle : l'activité échangée finit plus tôt, donc elle ne gêne pas les suivantes, et on garde le même nombre. En répétant cet échange, on arrive à la solution gloutonne. C'est un **argument d'échange**.
+:::
+
+## Méthode générale
+1. **Choisir un critère** et, presque toujours, **trier** selon ce critère.
+2. **Parcourir** dans l'ordre et garder ce qui respecte la contrainte.
+3. Tester sur de petits exemples, et chercher un **contre-exemple** avant d'affirmer que c'est optimal.
+
+Le coût est en général celui du tri, $O(n \log n)$, puis un parcours en $O(n)$.
+%% fiche
+- Glouton : le meilleur choix **local** à chaque étape, sans retour en arrière.
+- Pas toujours optimal. Un seul contre-exemple suffit à le montrer.
+- Monnaie : la plus grande pièce possible. Optimal pour l'euro, pas pour `[4, 3, 1]` avec 6.
+- Sac à dos : trier par valeur/masse. Non optimal en général, optimal si on peut fractionner.
+- Planning : trier par heure de **fin** : optimal.
+- `sorted(L, key=lambda x: x[1], reverse=True)`.
+- Coût : tri en $O(n \log n)$ + parcours en $O(n)$.
+%% exo: 1 | Le principe
+?? qcm
+Un algorithme glouton :
+- [ ] essaie toutes les solutions possibles
+- [x] fait à chaque étape le choix qui semble le meilleur, sans revenir en arrière
+- [ ] donne toujours la solution optimale
+-- explication
+Il est rapide, mais pas toujours optimal.
+?? court
+Avec les pièces 50, 20, 10, 5, 2, 1, quelle liste le glouton rend-il pour 38 ?
+-- reponse
+[20, 10, 5, 2, 1]
+20, 10, 5, 2, 1
+20 10 5 2 1
+20+10+5+2+1
+-- explication
+38 → 18 → 8 → 3 → 1 → 0.
+?? court
+On ajoute une pièce de 7. Quel montant entre 8 et 15 est alors mal rendu par le glouton `[10, 7, 5, 2, 1]` ? Cherche un montant où deux pièces suffisent.
+-- reponse
+14
+-- explication
+Le glouton donne 10 + 2 + 2, alors que 7 + 7 suffit. C'est la raison pour laquelle il n'existe pas de pièce de 7 €.
+%% exo: 1 | Trier selon un critère
+-- fourni
+A = [(1, 4), (0, 6), (3, 5), (5, 10)]
+?? code
+Range dans `T` la liste `A` triée par heure de fin (second élément) croissante.
+-- solution
+T = sorted(A, key=lambda a: a[1])
+-- tests
+T == [(1, 4), (3, 5), (0, 6), (5, 10)]
+A == [(1, 4), (0, 6), (3, 5), (5, 10)]
+-- indice
+`sorted(L, key=f)` trie selon `f(x)`. Ici `f` renvoie `a[1]`.
+?? code
+Range dans `D` la liste `A` triée par durée **décroissante**.
+-- solution
+D = sorted(A, key=lambda a: a[1] - a[0], reverse=True)
+-- tests
+D == [(0, 6), (5, 10), (1, 4), (3, 5)]
+%% exo: 1 | Compatibles ? | TP
+Une activité est un couple `(début, fin)`. Elle occupe la salle sur $[\text{début}, \text{fin}[$ : une autre peut commencer à l'instant où elle finit.
+?? code
+Écris `compatibles(a, b)` qui renvoie `True` si les deux activités ne se chevauchent pas.
+-- depart
+def compatibles(a, b):
+
+-- solution
+def compatibles(a, b):
+    return a[1] <= b[0] or b[1] <= a[0]
+-- tests
+compatibles((1, 4), (4, 6)) == True
+compatibles((4, 6), (1, 4)) == True
+compatibles((1, 4), (3, 6)) == False
+compatibles((1, 9), (3, 6)) == False
+-- indice
+L'une doit finir avant que l'autre commence : deux cas possibles.
+?? code
+Écris `valide(E)` qui renvoie `True` si toutes les activités de la liste `E` sont compatibles deux à deux.
+-- depart
+def valide(E):
+
+-- solution
+def valide(E):
+    for i in range(len(E)):
+        for j in range(i):
+            if not compatibles(E[i], E[j]):
+                return False
+    return True
+-- tests
+valide([(1, 4), (4, 6), (7, 9)]) == True
+valide([(1, 4), (7, 9), (3, 5)]) == False
+valide([]) == True
+%% exo: 2 | Rendu de monnaie | TP
+?? code points=2
+Écris `rendu(somme, pieces)` qui renvoie la liste des pièces rendues par le glouton. `pieces` est une liste **décroissante** qui se termine par 1.
+-- depart
+def rendu(somme, pieces):
+
+-- solution
+def rendu(somme, pieces):
+    R = []
+    for p in pieces:
+        while somme >= p:
+            R.append(p)
+            somme = somme - p
+    return R
+-- tests
+rendu(49, [100, 50, 20, 10, 5, 2, 1]) == [20, 20, 5, 2, 2]
+rendu(0, [5, 1]) == []
+rendu(6, [4, 3, 1]) == [4, 1, 1]
+?? code points=2
+Écris `rendu_dict(somme, pieces)` qui renvoie un dictionnaire `{pièce: nombre}` contenant seulement les pièces utilisées, **sans boucle `while`**.
+-- depart
+def rendu_dict(somme, pieces):
+
+-- solution
+def rendu_dict(somme, pieces):
+    d = {}
+    for p in pieces:
+        if somme >= p:
+            d[p] = somme // p
+            somme = somme % p
+    return d
+-- tests
+rendu_dict(49, [100, 50, 20, 10, 5, 2, 1]) == {20: 2, 5: 1, 2: 2}
+rendu_dict(0, [5, 1]) == {}
+rendu_dict(1000, [50, 1]) == {50: 20}
+-- indice
+Le nombre de pièces `p` est le quotient `somme // p`, et il reste `somme % p`.
+?? texte
+Le système `[30, 24, 12, 6, 3, 1]` est-il canonique ? Teste avec 48.
+-- solution
+Non. Pour 48, le glouton donne 30 + 12 + 6 (3 pièces), alors que 24 + 24 suffit (2 pièces).
+-- criteres
+- non
+- 48 = 24 + 24 en deux pièces
+%% exo: 2 | Stations-service | TP
+Un véhicule a une autonomie de `R` kilomètres et part le réservoir plein. `P` donne les distances entre deux stations successives (la première depuis le départ) ; le dernier élément mène à l'arrivée. Chaque distance est inférieure ou égale à `R`.
+?? texte
+Quel choix glouton permet de faire le moins d'arrêts possible ?
+-- solution
+Rouler le plus loin possible : ne s'arrêter à une station que si on ne peut pas atteindre la suivante.
+-- criteres
+- s'arrêter le plus tard possible
+?? code points=3
+Écris `arrets(P, R)` qui renvoie la liste des numéros de stations où on s'arrête. La station `i` est au bout du trajet `P[i]`, et l'arrivée n'est pas une station.
+-- depart
+def arrets(P, R):
+
+-- solution
+def arrets(P, R):
+    S = []
+    reste = R
+    for i in range(len(P)):
+        if P[i] > reste:
+            S.append(i - 1)
+            reste = R
+        reste = reste - P[i]
+    return S
+-- tests
+arrets([120, 142, 90, 70, 130, 150, 84, 25, 110], 250) == [0, 2, 4, 6]
+arrets([100, 100], 250) == []
+arrets([200, 200, 200], 200) == [0, 1]
+-- indice
+Garde l'autonomie restante. Si elle ne suffit pas pour le trajet `P[i]`, c'est qu'il fallait faire le plein à la station précédente, `i - 1`.
+%% exo: 3 | Sac à dos | TP
+Les objets sont des couples `(valeur, masse)`. La masse totale ne doit pas dépasser `M`.
+-- fourni
+objets = [(7, 13), (4, 12), (3, 10), (3, 8)]
+?? code points=2
+Écris `remplit(T, M)` qui parcourt la liste `T` dans l'ordre, prend chaque objet qui rentre encore, et renvoie le triplet (liste des objets pris, valeur totale, masse totale).
+-- depart
+def remplit(T, M):
+
+-- solution
+def remplit(T, M):
+    pris = []
+    valeur, masse = 0, 0
+    for v, m in T:
+        if masse + m <= M:
+            pris.append((v, m))
+            valeur = valeur + v
+            masse = masse + m
+    return pris, valeur, masse
+-- tests
+remplit(objets, 15) == ([(7, 13)], 7, 13)
+remplit(objets, 22) == ([(7, 13), (3, 8)], 10, 21)
+remplit([], 10) == ([], 0, 0)
+?? code points=2
+Écris `sac(L, M, critere)` qui trie `L` par ordre **décroissant** de `critere(objet)`, puis utilise `remplit`.
+-- depart
+def sac(L, M, critere):
+
+-- solution
+def sac(L, M, critere):
+    return remplit(sorted(L, key=critere, reverse=True), M)
+-- tests
+sac(objets, 30, lambda o: o[0]) == ([(7, 13), (4, 12)], 11, 25)
+sac(objets, 30, lambda o: -o[1]) == ([(3, 8), (3, 10), (4, 12)], 10, 30)
+sac(objets, 30, lambda o: o[0] / o[1])[1] == 10
+?? texte
+Pour `M = 30`, quelle est la valeur optimale ? Que conclure sur les trois critères ?
+-- solution
+Le critère de la valeur donne 11 : (7, 13) et (4, 12). Les deux autres donnent 10. En essayant toutes les combinaisons, on trouve que 11 est optimal : (7, 13) avec (3, 10) ou (3, 8) ne donne que 10. Ici seul le critère « valeur » atteint l'optimum, mais sur d'autres exemples il échoue : aucun critère n'est toujours optimal.
+-- criteres
+- valeur optimale 11
+- aucun critère n'est optimal dans tous les cas
+%% exo: 3 | Le planning | TP
+?? code points=2
+Écris `planning(A)` qui renvoie la liste des activités choisies par le glouton « fin la plus tôt ».
+-- depart
+def planning(A):
+
+-- solution
+def planning(A):
+    T = sorted(A, key=lambda a: a[1])
+    choix = []
+    for a in T:
+        if len(choix) == 0 or a[0] >= choix[-1][1]:
+            choix.append(a)
+    return choix
+-- tests
+planning([(1, 4), (3, 5), (0, 6), (5, 7), (3, 9), (6, 10), (8, 11)]) == [(1, 4), (5, 7), (8, 11)]
+planning([(1, 6), (5, 8), (7, 12), (11, 14), (13, 18)]) == [(1, 6), (7, 12), (13, 18)]
+planning([]) == []
+planning([(1, 13), (2, 5), (6, 10), (11, 15)]) == [(2, 5), (6, 10), (11, 15)]
+-- indice
+Comme la liste est triée par fin, il suffit de comparer avec la **dernière** activité choisie.
+?? texte
+Montre avec `[(1, 13), (2, 5), (6, 10), (11, 15)]` que le critère « début le plus tôt » n'est pas optimal.
+-- solution
+On prend d'abord (1, 13), qui est incompatible avec toutes les autres : une seule activité, au lieu de trois avec (2, 5), (6, 10), (11, 15).
+-- criteres
+- on choisit (1, 13) et on obtient une seule activité
+- l'optimum est 3
+?? texte
+Et avec `[(1, 6), (5, 8), (7, 12)]`, que donne le critère « durée la plus courte » ?
+-- solution
+(5, 8) est la plus courte (3 h). Elle est incompatible avec (1, 6) et avec (7, 12) : une seule activité, alors que (1, 6) et (7, 12) sont compatibles.
+-- criteres
+- on choisit (5, 8) seule
+- l'optimum est 2
+%% exo: 3 | Comparer au meilleur
+Pour vérifier si un système de pièces est canonique, on compare le glouton à l'optimum. On calcule `opt[s]`, le nombre minimal de pièces pour rendre `s`, de proche en proche : $\text{opt}[0] = 0$ et $\text{opt}[s] = 1 + \min_{p \leq s} \text{opt}[s - p]$.
+?? code points=3
+Écris `optimum(S, pieces)` qui renvoie la liste `opt` de longueur `S + 1`. `pieces` contient 1.
+-- depart
+def optimum(S, pieces):
+
+-- solution
+def optimum(S, pieces):
+    opt = [0] * (S + 1)
+    for s in range(1, S + 1):
+        m = s
+        for p in pieces:
+            if p <= s and 1 + opt[s - p] < m:
+                m = 1 + opt[s - p]
+        opt[s] = m
+    return opt
+-- tests
+optimum(6, [4, 3, 1]) == [0, 1, 2, 1, 1, 2, 2]
+optimum(0, [1]) == [0]
+optimum(48, [30, 24, 12, 6, 3, 1])[48] == 2
+-- indice
+Avec la pièce 1, on peut toujours rendre `s` en `s` pièces : c'est une valeur de départ pour le minimum.
+?? code points=2
+Écris `premier_echec(S, pieces)` qui renvoie la plus petite somme $\leq S$ pour laquelle le glouton n'est pas optimal, ou `None`. `pieces` est décroissante.
+-- depart
+def premier_echec(S, pieces):
+
+-- solution
+def premier_echec(S, pieces):
+    opt = optimum(S, pieces)
+    for s in range(S + 1):
+        reste = s
+        nb = 0
+        for p in pieces:
+            nb = nb + reste // p
+            reste = reste % p
+        if nb > opt[s]:
+            return s
+    return None
+-- tests
+premier_echec(50, [4, 3, 1]) == 6
+premier_echec(200, [100, 50, 20, 10, 5, 2, 1]) == None
+premier_echec(50, [10, 7, 5, 2, 1]) == 14
+%% exo: 4 | Sac fractionnaire
+On peut maintenant prendre une **fraction** de chaque objet (des poudres, par exemple).
+?? code points=4
+Écris `sac_fraction(L, M)` qui renvoie la valeur maximale, un flottant. `L` contient des couples `(valeur, masse)`.
+-- depart
+def sac_fraction(L, M):
+
+-- solution
+def sac_fraction(L, M):
+    T = sorted(L, key=lambda o: o[0] / o[1], reverse=True)
+    valeur = 0.0
+    for v, m in T:
+        if m <= M:
+            valeur = valeur + v
+            M = M - m
+        else:
+            return valeur + v * M / m
+    return valeur
+-- tests
+sac_fraction([(60, 10), (100, 20), (120, 30)], 50) == 240.0
+sac_fraction([(10, 5)], 10) == 10.0
+sac_fraction([(10, 5)], 2) == 4.0
+sac_fraction([], 5) == 0.0
+-- indice
+Prends les objets entiers par rapport valeur/masse décroissant. Dès que l'un ne rentre plus, prends-en la fraction $M/m$ et arrête-toi.
+?? texte
+Explique pourquoi le glouton est optimal ici et pas pour le sac classique.
+-- solution
+En fractionnant, on remplit toujours le sac complètement avec ce qui rapporte le plus par kilogramme : remplacer une masse $\delta$ par un autre objet ne peut que faire baisser la valeur. Sans fractionner, un objet au bon rapport peut laisser un grand vide inutilisé.
+-- criteres
+- chaque kilogramme est utilisé au mieux, sans vide
+- sans fraction, il peut rester de la place perdue
+%% exo: 4 | Combien de salles ?
+Il faut accepter **toutes** les activités, avec le moins de salles possible.
+?? texte
+Choix glouton : trier par heure de début, et pour chaque activité prendre une salle déjà libre s'il y en a une. Pourquoi ne peut-on pas faire mieux ?
+-- solution
+Quand le glouton ouvre une $k$-ième salle pour une activité qui commence à $t$, les $k - 1$ autres salles sont occupées à cet instant : $k$ activités se déroulent en même temps, donc il faut au moins $k$ salles, quelle que soit la méthode.
+-- criteres
+- à l'instant où on ouvre une salle, k activités ont lieu en même temps
+?? code points=4
+Écris `nb_salles(A)`. Garde la liste des heures de libération des salles ouvertes.
+-- depart
+def nb_salles(A):
+
+-- solution
+def nb_salles(A):
+    T = sorted(A, key=lambda a: a[0])
+    libres = []
+    for debut, fin in T:
+        trouve = False
+        for k in range(len(libres)):
+            if not trouve and libres[k] <= debut:
+                libres[k] = fin
+                trouve = True
+        if not trouve:
+            libres.append(fin)
+    return len(libres)
+-- tests
+nb_salles([(1, 4), (2, 5), (4, 6)]) == 2
+nb_salles([(1, 2), (2, 3), (3, 4)]) == 1
+nb_salles([(1, 9), (2, 8), (3, 7)]) == 3
+nb_salles([]) == 0
+-- indice
+Une salle `k` est libre pour l'activité si `libres[k] <= debut`. Sinon, ouvre une nouvelle salle.
+%% exo: 5 | Coloration gloutonne
+On colore les sommets d'une carte : deux pays voisins ne doivent pas avoir la même couleur. Les couleurs sont 0, 1, 2… La carte est un dictionnaire `{pays: liste des voisins}`.
+?? code points=2
+Écris `plus_petite(interdites)` qui renvoie le plus petit entier positif qui n'est pas dans la liste `interdites`.
+-- depart
+def plus_petite(interdites):
+
+-- solution
+def plus_petite(interdites):
+    c = 0
+    while c in interdites:
+        c = c + 1
+    return c
+-- tests
+plus_petite([0, 2, 1, 5]) == 3
+plus_petite([]) == 0
+plus_petite([1, 2]) == 0
+?? code points=3
+Écris `colorie(carte, ordre)` qui colore les pays dans l'ordre donné par la liste `ordre`, chacun avec la plus petite couleur possible. Elle renvoie le dictionnaire `{pays: couleur}`.
+-- depart
+def colorie(carte, ordre):
+
+-- solution
+def colorie(carte, ordre):
+    coul = {}
+    for pays in ordre:
+        interdites = []
+        for v in carte[pays]:
+            if v in coul:
+                interdites.append(coul[v])
+        coul[pays] = plus_petite(interdites)
+    return coul
+-- tests
+colorie({"A": ["B"], "B": ["A", "C"], "C": ["B"]}, ["A", "B", "C"]) == {"A": 0, "B": 1, "C": 0}
+colorie({"A": ["B", "C"], "B": ["A", "C"], "C": ["A", "B"]}, ["A", "B", "C"]) == {"A": 0, "B": 1, "C": 2}
+colorie({"A": []}, ["A"]) == {"A": 0}
+?? texte points=2
+Sur le chemin A – B – C – D, montre que l'ordre A, D, B, C demande une couleur de plus que l'ordre A, B, C, D.
+-- solution
+Ordre A, B, C, D : couleurs 0, 1, 0, 1, soit 2 couleurs. Ordre A, D, B, C : A = 0, D = 0, B = 1 (voisin de A), C est voisin de B (1) et de D (0), donc C = 2 : 3 couleurs. Le résultat du glouton dépend de l'ordre et n'est pas toujours optimal.
+-- criteres
+- 2 couleurs dans l'ordre naturel
+- 3 couleurs dans l'autre ordre
+%% exo: 5 | Compression de Huffman
+Pour coder un texte avec peu de bits, on donne des codes courts aux lettres fréquentes. L'algorithme de Huffman est glouton : on regroupe **toujours les deux groupes les plus légers**.
+?? code points=2
+Écris `extrait_min(G)` : `G` est une liste de couples `(poids, objet)`. La fonction **retire** de `G` le couple de plus petit poids (le premier en cas d'égalité) et le renvoie.
+-- depart
+def extrait_min(G):
+
+-- solution
+def extrait_min(G):
+    im = 0
+    for i in range(len(G)):
+        if G[i][0] < G[im][0]:
+            im = i
+    return G.pop(im)
+-- tests
+> G = [(5, "a"), (2, "b"), (9, "c")]
+extrait_min(G) == (2, "b")
+G == [(5, "a"), (9, "c")]
+> H = [(1, "x"), (1, "y")]
+extrait_min(H) == (1, "x")
+?? code points=4
+Écris `longueurs(freq)` où `freq` est un dictionnaire `{lettre: nombre}`. On part d'un groupe `(nombre, [lettre])` par lettre ; tant qu'il reste au moins deux groupes, on fusionne les deux plus légers (poids additionnés, listes mises bout à bout), et **chaque lettre des deux groupes gagne un bit**. Renvoie le dictionnaire `{lettre: nombre de bits}`.
+-- depart
+def longueurs(freq):
+
+-- solution
+def longueurs(freq):
+    G = [(freq[c], [c]) for c in freq]
+    bits = {c: 0 for c in freq}
+    while len(G) >= 2:
+        p1, g1 = extrait_min(G)
+        p2, g2 = extrait_min(G)
+        for c in g1 + g2:
+            bits[c] = bits[c] + 1
+        G.append((p1 + p2, g1 + g2))
+    return bits
+-- tests
+longueurs({"a": 5, "b": 2, "c": 1}) == {"a": 1, "b": 2, "c": 2}
+longueurs({"a": 1, "b": 1, "c": 1, "d": 1}) == {"a": 2, "b": 2, "c": 2, "d": 2}
+longueurs({"x": 4}) == {"x": 0}
+?? code
+En déduire `taille(freq)` qui renvoie le nombre total de bits du texte codé.
+-- depart
+def taille(freq):
+
+-- solution
+def taille(freq):
+    bits = longueurs(freq)
+    s = 0
+    for c in freq:
+        s = s + freq[c] * bits[c]
+    return s
+-- tests
+taille({"a": 5, "b": 2, "c": 1}) == 11
+taille({"a": 1, "b": 1, "c": 1, "d": 1}) == 8
+%% ds: 35 | Mini-DS : gloutons | gloutons
+Une famille traverse une rivière en barque. La barque porte au plus 2 personnes et une masse maximale `M`. On veut le moins de voyages possible. `P` est la liste des masses, toutes inférieures ou égales à `M`.
+?? court points=2
+Pour `P = [80, 30, 50, 60]` et `M = 100`, combien de voyages au minimum ?
+-- reponse
+3
+-- explication
+80 est seul (80 + 30 = 110 > 100). Puis 60 + 30 et 50 : trois voyages.
+?? texte points=3
+Choix glouton : la personne la plus lourde embarque, avec la plus légère si c'est possible. Déroule-le sur l'exemple.
+-- solution
+Masses triées : 30, 50, 60, 80. 80 avec 30 : 110 > 100, donc 80 part seule. 60 avec 30 : 90, elles partent ensemble. Il reste 50, qui part seule. Trois voyages.
+-- criteres
+- 80 seule
+- 60 avec 30
+- 50 seule
+?? code points=6
+Écris `voyages(P, M)` qui renvoie le nombre de voyages.
+-- depart
+def voyages(P, M):
+
+-- solution
+def voyages(P, M):
+    T = sorted(P)
+    g, d = 0, len(T) - 1
+    nb = 0
+    while g <= d:
+        if g < d and T[g] + T[d] <= M:
+            g = g + 1
+        d = d - 1
+        nb = nb + 1
+    return nb
+-- tests
+voyages([80, 30, 50, 60], 100) == 3
+voyages([50, 50], 100) == 1
+voyages([], 100) == 0
+voyages([70], 100) == 1
+voyages([90, 90, 90], 100) == 3
+voyages([40, 40, 40, 40], 100) == 2
+-- indice
+Trie la liste, puis garde deux indices : le plus léger et le plus lourd qui restent.
+?? texte points=3
+Donne le coût de ta fonction.
+-- solution
+Le tri coûte $O(n \log n)$. Ensuite `d` diminue à chaque tour : au plus $n$ tours en temps constant, donc $O(n)$. Au total $O(n \log n)$.
+-- criteres
+- tri en O(n log n)
+- parcours en O(n)
+?? texte points=3
+Donne un exemple de problème pour lequel un algorithme glouton n'est pas optimal, avec les valeurs.
+-- solution
+Rendu de monnaie avec les pièces 4, 3, 1 et la somme 6 : le glouton donne 4 + 1 + 1 (3 pièces) alors que 3 + 3 suffit.
+-- criteres
+- un contre-exemple chiffré correct

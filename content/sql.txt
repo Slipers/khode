@@ -1,0 +1,403 @@
+%% module: sql
+titre: SQL sur une table
+court: SELECT, WHERE, ORDER BY, agrégats, GROUP BY
+objectif: Interroger une base de données, une table à la fois.
+avant:
+%% cours
+## Pourquoi des bases de données
+Un fichier devient vite ingérable : données répétées, oublis, accès lent. Une **base de données relationnelle** range les informations dans des **tables**, et on l'interroge avec le langage **SQL**.
+
+| Mot | Sens |
+|---|---|
+| **table** (ou relation) | un tableau de données |
+| **attribut** | une colonne |
+| **enregistrement** | une ligne |
+| **domaine** | l'ensemble des valeurs possibles d'un attribut (entier, texte…) |
+| **clé primaire** | attribut qui identifie chaque ligne de façon **unique** |
+
+La base des exemples contient des communes françaises (valeurs arrondies) : `communes(id, nom, dep, population, altitude, superficie)`. `dep` est le numéro du département. On ne peut pas prendre `nom` comme clé primaire, car deux communes peuvent porter le même nom : on utilise `id`.
+
+## Choisir des colonnes
+```sql run
+SELECT nom, population FROM communes
+```
+
+- `SELECT *` renvoie toutes les colonnes.
+- `SELECT DISTINCT dep` supprime les doublons.
+- On peut calculer, et renommer avec `AS` :
+
+```sql run
+SELECT nom, population / superficie AS densite FROM communes
+```
+
+## Choisir des lignes
+`WHERE` garde les lignes qui vérifient une condition. Un texte s'écrit entre **apostrophes**.
+
+```sql run
+SELECT nom, altitude
+FROM communes
+WHERE dep = 34 AND altitude < 50
+```
+
+| Écriture | Sens |
+|---|---|
+| `=`, `<>` (ou `!=`), `<`, `>=` | comparaisons (un seul `=`) |
+| `AND`, `OR`, `NOT` | logique |
+| `BETWEEN 100 AND 500` | bornes comprises |
+| `IN (34, 30)` | dans une liste |
+| `LIKE 'M%'` | commence par M (`%` : n'importe quelle suite) |
+| `IS NULL` | valeur absente |
+
+:::piege
+On n'écrit jamais `= NULL`. Une valeur absente se teste avec `IS NULL` ou `IS NOT NULL`.
+:::
+
+## Trier et limiter
+```sql run
+SELECT nom, population
+FROM communes
+ORDER BY population DESC
+LIMIT 3
+```
+
+`ASC` (croissant) est le choix par défaut, `DESC` est décroissant. `LIMIT 3 OFFSET 2` saute 2 lignes puis en prend 3.
+
+?? qcm
+Quelle requête donne la commune la plus basse ?
+- [ ] `SELECT nom FROM communes ORDER BY altitude DESC LIMIT 1`
+- [x] `SELECT nom FROM communes ORDER BY altitude LIMIT 1`
+- [ ] `SELECT nom FROM communes LIMIT 1`
+-- explication
+Par défaut le tri est croissant : la première ligne a la plus petite altitude.
+??fin
+
+## Les fonctions d'agrégation
+Elles calculent **une** valeur à partir de plusieurs lignes : `COUNT`, `SUM`, `AVG` (moyenne), `MIN`, `MAX`.
+
+```sql run
+SELECT COUNT(*) AS nombre, AVG(altitude) AS moyenne, MAX(population) AS maximum
+FROM communes
+```
+
+## Regrouper
+`GROUP BY` forme des paquets de lignes ayant la même valeur, et l'agrégat est calculé **pour chaque paquet**.
+
+```sql run
+SELECT dep, COUNT(*) AS nombre, SUM(population) AS total
+FROM communes
+GROUP BY dep
+```
+
+Pour filtrer les **groupes**, on utilise `HAVING`. `WHERE` filtre les lignes **avant** le regroupement, `HAVING` les groupes **après**.
+
+```sql run
+SELECT dep, COUNT(*) AS nombre
+FROM communes
+WHERE population > 10000
+GROUP BY dep
+HAVING COUNT(*) >= 2
+```
+
+:::retenir L'ordre d'écriture
+`SELECT … FROM … WHERE … GROUP BY … HAVING … ORDER BY … LIMIT …`
+:::
+
+:::piege
+Avec `GROUP BY dep`, n'affiche que `dep` et des agrégats. `SELECT nom, COUNT(*) … GROUP BY dep` n'a pas de sens : quel nom choisir dans le groupe ?
+:::
+
+## Une requête dans une requête
+Le résultat d'une requête peut servir dans une autre, entre parenthèses.
+
+```sql run
+SELECT nom, population
+FROM communes
+WHERE population > (SELECT AVG(population) FROM communes)
+```
+
+C'est la bonne façon de trouver **toutes** les lignes qui atteignent un maximum :
+`WHERE altitude = (SELECT MAX(altitude) FROM communes)`. Avec `LIMIT 1`, on n'en obtiendrait qu'une seule en cas d'égalité.
+%% fiche
+- Table = relation, colonne = attribut, ligne = enregistrement. **Clé primaire** : identifie chaque ligne.
+- Ordre : `SELECT … FROM … WHERE … GROUP BY … HAVING … ORDER BY … LIMIT …`
+- `DISTINCT` sans doublon, `AS` renomme, `*` toutes les colonnes.
+- Texte entre apostrophes. `LIKE 'A%'` : commence par A.
+- `BETWEEN a AND b`, `IN (…)`, `IS NULL`.
+- `ORDER BY x DESC` : décroissant. `LIMIT n OFFSET k`.
+- Agrégats : `COUNT(*)`, `SUM(x)`, `AVG(x)`, `MIN(x)`, `MAX(x)`.
+- `WHERE` filtre les lignes, `HAVING` filtre les groupes.
+- Maximum : `WHERE x = (SELECT MAX(x) FROM t)`.
+%% exo: 1 | Vocabulaire
+?? qcm
+Dans une table, un **attribut** est :
+- [x] une colonne
+- [ ] une ligne
+- [ ] la table entière
+-- explication
+Une ligne est un enregistrement.
+?? qcm
+Une clé primaire :
+- [x] identifie chaque ligne de façon unique
+- [ ] est forcément un texte
+- [ ] peut se répéter
+-- explication
+C'est souvent un entier nommé `id`.
+?? qcm
+Pourquoi `nom` n'est-il pas une bonne clé primaire pour une table de communes ?
+- [ ] c'est un texte
+- [x] plusieurs communes portent le même nom
+- [ ] il peut être long
+-- explication
+Une clé primaire ne doit jamais se répéter. Il existe par exemple de nombreux Saint-Martin.
+%% exo: 1 | Premières requêtes | TP
+?? sql
+Affiche toutes les informations de toutes les régions.
+-- solution
+SELECT * FROM regions
+?? sql
+Affiche le nom puis le code de chaque département.
+-- solution
+SELECT nom, code FROM departements
+?? sql
+Affiche le nom des départements par ordre alphabétique.
+-- solution
+SELECT nom FROM departements ORDER BY nom
+?? sql
+Affiche le nom et la superficie des régions, de la plus grande à la plus petite.
+-- solution
+SELECT nom, superficie FROM regions ORDER BY superficie DESC
+-- indice
+`DESC` se place après le nom de la colonne.
+%% exo: 1 | Filtrer | TP
+?? sql
+Affiche le nom des départements de la région numéro 76.
+-- solution
+SELECT nom FROM departements WHERE region_id = 76
+?? sql
+Affiche le nom et l'altitude des communes situées à plus de 700 m d'altitude.
+-- solution
+SELECT nom, altitude FROM communes WHERE altitude > 700
+?? sql
+Affiche toutes les informations sur la commune de Montpellier.
+-- solution
+SELECT * FROM communes WHERE nom = 'Montpellier'
+-- indice
+Un texte s'écrit entre apostrophes.
+?? sql
+Affiche le nom des communes dont le nom commence par un M.
+-- solution
+SELECT nom FROM communes WHERE nom LIKE 'M%'
+%% exo: 2 | Combiner des conditions
+?? sql
+Affiche le nom des communes de l'Hérault (34) ou du Gard (30) de plus de 50 000 habitants.
+-- solution
+SELECT nom FROM communes WHERE dep IN (34, 30) AND population > 50000
+-- indice
+Avec `OR`, il faut des parenthèses : `(dep = 34 OR dep = 30) AND …`.
+?? sql
+Affiche le nom des communes dont l'altitude est comprise entre 100 et 400 m (bornes comprises).
+-- solution
+SELECT nom FROM communes WHERE altitude BETWEEN 100 AND 400
+?? sql
+Affiche le nom et la densité (habitants par km²) des communes de plus de 3 000 habitants par km², sous le nom `densite`.
+-- solution
+SELECT nom, population / superficie AS densite FROM communes WHERE population / superficie > 3000
+?? sql
+Affiche, sans doublon, les numéros des départements qui ont au moins une commune de plus de 100 000 habitants.
+-- solution
+SELECT DISTINCT dep FROM communes WHERE population > 100000
+%% exo: 2 | Les premiers
+?? sql
+Affiche le nom des 5 communes les plus peuplées, de la plus peuplée à la moins peuplée.
+-- solution
+SELECT nom FROM communes ORDER BY population DESC LIMIT 5
+?? sql
+Affiche le nom et la population de la **deuxième** commune la plus peuplée.
+-- solution
+SELECT nom, population FROM communes ORDER BY population DESC LIMIT 1 OFFSET 1
+-- indice
+`OFFSET 1` saute la première ligne.
+?? sql
+Affiche le nom et le département des communes, triés par département croissant, puis par population décroissante dans un même département.
+-- solution
+SELECT nom, dep FROM communes ORDER BY dep, population DESC
+%% exo: 2 | Compter et résumer | TP
+?? sql
+Combien de communes sont dans la table ?
+-- solution
+SELECT COUNT(*) FROM communes
+?? sql
+Quelle est la superficie moyenne des régions ? Nomme la colonne `moyenne`.
+-- solution
+SELECT AVG(superficie) AS moyenne FROM regions
+?? sql
+Quelle est la population totale des communes du département 34 présentes dans la table ?
+-- solution
+SELECT SUM(population) FROM communes WHERE dep = 34
+?? sql
+Affiche l'altitude minimale et l'altitude maximale des communes.
+-- solution
+SELECT MIN(altitude), MAX(altitude) FROM communes
+?? sql
+Combien de communes ont un nom qui commence par un M et sont dans le département 34, 33 ou 31 ?
+-- solution
+SELECT COUNT(*) FROM communes WHERE nom LIKE 'M%' AND dep IN (34, 33, 31)
+%% exo: 3 | Regrouper | TP
+?? sql
+Affiche, pour chaque département, son numéro et son nombre de communes dans la table.
+-- solution
+SELECT dep, COUNT(*) FROM communes GROUP BY dep
+?? sql
+Affiche, pour chaque département, son numéro et la population totale de ses communes, par population décroissante.
+-- solution
+SELECT dep, SUM(population) AS total FROM communes GROUP BY dep ORDER BY total DESC
+-- indice
+Donne un nom à la somme avec `AS`, puis trie selon ce nom.
+?? sql
+Même question, en ne gardant que les départements dont le total dépasse 400 000 habitants.
+-- solution
+SELECT dep, SUM(population) AS total FROM communes GROUP BY dep HAVING SUM(population) > 400000 ORDER BY total DESC
+-- indice
+Une condition sur un agrégat s'écrit dans `HAVING`.
+?? sql
+Affiche le numéro de chaque région et son nombre de départements (table `departements`).
+-- solution
+SELECT region_id, COUNT(*) FROM departements GROUP BY region_id
+%% exo: 3 | WHERE ou HAVING ?
+?? qcm
+« Les départements qui ont au moins 3 communes » : la condition s'écrit dans
+- [ ] `WHERE`
+- [x] `HAVING`
+-- explication
+Elle porte sur un groupe, pas sur une ligne.
+?? sql
+Pour chaque département, affiche son numéro et le nombre de ses communes de **moins de 50 000 habitants**.
+-- solution
+SELECT dep, COUNT(*) FROM communes WHERE population < 50000 GROUP BY dep
+?? sql
+Affiche le numéro des départements qui ont au moins **deux** communes de moins de 50 000 habitants.
+-- solution
+SELECT dep FROM communes WHERE population < 50000 GROUP BY dep HAVING COUNT(*) >= 2
+-- indice
+`WHERE` trie les communes, puis `HAVING` trie les départements.
+?? texte
+Explique l'ordre dans lequel SQL exécute `WHERE`, `GROUP BY` et `HAVING`.
+-- solution
+`WHERE` élimine d'abord des lignes, puis `GROUP BY` forme les groupes avec les lignes restantes, puis `HAVING` élimine des groupes.
+-- criteres
+- WHERE avant le regroupement
+- HAVING après le regroupement
+%% exo: 4 | Sous-requêtes | TP
+?? sql
+Quelle région a la plus grande superficie ? Affiche son nom, avec une sous-requête et `MAX`.
+-- solution
+SELECT nom FROM regions WHERE superficie = (SELECT MAX(superficie) FROM regions)
+?? sql
+Affiche le nom et la population des communes plus peuplées que la moyenne des communes de la table.
+-- solution
+SELECT nom, population FROM communes WHERE population > (SELECT AVG(population) FROM communes)
+?? sql
+Affiche le nom des communes plus hautes que **toutes** celles du département 23.
+-- solution
+SELECT nom FROM communes WHERE altitude > (SELECT MAX(altitude) FROM communes WHERE dep = 23)
+-- indice
+Être plus haut que toutes, c'est être plus haut que la plus haute.
+?? texte
+Pourquoi `SELECT nom FROM communes ORDER BY altitude LIMIT 1` peut-elle être incomplète pour trouver « les communes les plus basses » ?
+-- solution
+Si plusieurs communes ont la même altitude minimale, `LIMIT 1` n'en renvoie qu'une. Avec `WHERE altitude = (SELECT MIN(altitude) FROM communes)`, on les obtient toutes.
+-- criteres
+- cas d'égalité
+%% exo: 4 | Statistiques
+?? sql
+Affiche, pour chaque département, son numéro, l'altitude moyenne de ses communes sous le nom `alt`, et l'écart entre la plus haute et la plus basse sous le nom `ecart`.
+-- solution
+SELECT dep, AVG(altitude) AS alt, MAX(altitude) - MIN(altitude) AS ecart FROM communes GROUP BY dep
+?? sql
+Quel est le pourcentage de communes de la table situées à plus de 400 m ? Attention à la division entière.
+-- solution
+SELECT 100.0 * (SELECT COUNT(*) FROM communes WHERE altitude > 400) / (SELECT COUNT(*) FROM communes)
+-- indice
+Deux sous-requêtes qui comptent. Multiplie par `100.0` **avant** de diviser.
+?? sql
+Pour chaque département dont la densité moyenne (population totale divisée par superficie totale) dépasse 2 000, affiche son numéro et cette densité.
+-- solution
+SELECT dep, SUM(population) / SUM(superficie) AS densite FROM communes GROUP BY dep HAVING SUM(population) / SUM(superficie) > 2000
+?? texte
+Pourquoi `AVG(population / superficie)` ne donne-t-il pas la même chose ?
+-- solution
+C'est la moyenne des densités, où chaque commune compte autant, quelle que soit sa taille. La densité du département est la population totale divisée par la superficie totale : les grandes communes y pèsent plus.
+-- criteres
+- moyenne des densités non pondérée
+- différent de total/total
+%% exo: 5 | Classer par catégories
+L'expression `altitude / 500` est une division entière, car `altitude` est un entier : elle vaut 0 de 0 à 499 m, 1 de 500 à 999 m…
+?? sql
+Affiche, pour chaque tranche de 500 m, son numéro sous le nom `tranche` et le nombre de communes, par tranche croissante.
+-- solution
+SELECT altitude / 500 AS tranche, COUNT(*) FROM communes GROUP BY tranche ORDER BY tranche
+?? sql
+Affiche le nom des communes qui sont les plus peuplées de leur département, avec leur numéro de département. Utilise une sous-requête qui dépend de la ligne : `WHERE population = (SELECT MAX(…) FROM communes AS c2 WHERE c2.dep = …)`.
+-- solution
+SELECT c1.nom, c1.dep FROM communes AS c1 WHERE c1.population = (SELECT MAX(c2.population) FROM communes AS c2 WHERE c2.dep = c1.dep)
+-- indice
+Donne l'alias `c1` à la table extérieure, et impose `c2.dep = c1.dep` dans la sous-requête.
+?? sql
+Affiche le rang de Rennes : le nombre de communes strictement plus peuplées, plus 1.
+-- solution
+SELECT COUNT(*) + 1 FROM communes WHERE population > (SELECT population FROM communes WHERE nom = 'Rennes')
+%% exo: 5 | Un agrégat d'agrégats
+Le résultat d'une requête est une table : on peut l'utiliser dans `FROM`, en lui donnant un nom.
+?? sql
+Affiche la moyenne du nombre de communes par département : `SELECT AVG(n) FROM (SELECT COUNT(*) AS n …)`.
+-- solution
+SELECT AVG(n) FROM (SELECT COUNT(*) AS n FROM communes GROUP BY dep) AS t
+?? sql
+Affiche le numéro du ou des départements qui ont le plus de communes dans la table, sans `LIMIT`.
+-- solution
+SELECT dep FROM communes GROUP BY dep HAVING COUNT(*) = (SELECT MAX(n) FROM (SELECT COUNT(*) AS n FROM communes GROUP BY dep) AS t)
+-- indice
+Dans `HAVING`, compare `COUNT(*)` au plus grand effectif, calculé par une sous-requête.
+%% ds: 30 | Mini-DS : SQL sur une table | sql
+-- base
+CREATE TABLE mesures (
+  id INTEGER PRIMARY KEY,
+  station TEXT,
+  jour INTEGER,
+  temperature REAL,
+  pluie REAL
+);
+INSERT INTO mesures VALUES
+(1,'Brest',1,9.5,12.0),(2,'Brest',2,10.0,8.5),(3,'Brest',3,8.0,0.0),(4,'Brest',4,11.5,21.0),
+(5,'Nîmes',1,14.0,0.0),(6,'Nîmes',2,16.5,0.0),(7,'Nîmes',3,15.0,30.5),(8,'Nîmes',4,13.5,2.0),
+(9,'Mende',1,-2.0,4.0),(10,'Mende',2,1.5,0.0),(11,'Mende',3,-4.5,0.0),(12,'Mende',4,0.5,6.5);
+?? texte points=2
+La table `mesures` contient une ligne par station et par jour. Le couple (station, jour) pourrait-il servir de clé primaire ? Justifie.
+-- solution
+Oui : il n'y a qu'une mesure par station et par jour, donc ce couple est différent pour chaque ligne. `station` seule ou `jour` seul ne suffirait pas.
+-- criteres
+- oui, car le couple est unique
+?? sql points=2
+Affiche le jour et la température des mesures de Brest, par jour croissant.
+-- solution
+SELECT jour, temperature FROM mesures WHERE station = 'Brest' ORDER BY jour
+?? sql points=2
+Affiche la station et le jour des mesures où il a gelé (température négative).
+-- solution
+SELECT station, jour FROM mesures WHERE temperature < 0
+?? sql points=3
+Affiche, pour chaque station, son nom et le cumul de pluie sur la période.
+-- solution
+SELECT station, SUM(pluie) FROM mesures GROUP BY station
+?? sql points=3
+Affiche, pour chaque station, son nom et le nombre de jours sans pluie.
+-- solution
+SELECT station, COUNT(*) FROM mesures WHERE pluie = 0 GROUP BY station
+?? sql points=4
+Affiche les stations dont la température moyenne dépasse 9 degrés, avec cette moyenne.
+-- solution
+SELECT station, AVG(temperature) FROM mesures GROUP BY station HAVING AVG(temperature) > 9
+?? sql points=4
+Affiche la station et le jour où il a fait le plus chaud.
+-- solution
+SELECT station, jour FROM mesures WHERE temperature = (SELECT MAX(temperature) FROM mesures)

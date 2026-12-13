@@ -1,0 +1,11 @@
+{
+  "name": "Khôde", "short_name": "Khôde", "lang": "fr",
+  "description": "S'entraîner à l'informatique de prépa : cours, exercices corrigés, mini-DS.",
+  "start_url": "./", "scope": "./", "display": "standalone",
+  "background_color": "#f1f4fb", "theme_color": "#2740c4",
+  "icons": [
+    { "src": "icons/khode.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icons/khode-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/khode-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

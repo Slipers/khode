@@ -1,0 +1,736 @@
+%% module: chaines
+titre: Chaînes et tuples
+court: Parcours, tranches, recherche d'un motif, tuples
+objectif: Analyser et construire du texte, chercher un mot dans un autre.
+avant: listes
+%% cours
+## Une chaîne se lit comme une liste
+Les indices, les tranches, `len`, `in` et le parcours marchent exactement comme avec les listes.
+
+```python run
+ch = "graphe"
+print(ch[0], ch[-1], len(ch))
+print(ch[1:4], ch[::-1])
+print("rap" in ch)        # sous-chaîne
+for c in ch:
+    print(c, end="-")
+```
+
+## Mais on ne peut pas la modifier
+Les chaînes sont **immuables** : `ch[0] = "G"` provoque une erreur. Pour « modifier » une chaîne, on en construit une **nouvelle** :
+
+```python run
+ch = "graphe"
+ch2 = "G" + ch[1:]
+print(ch2)
+
+r = ""
+for c in "bonjour":
+    if c != "o":
+        r = r + c         # on accumule dans une chaîne vide
+print(r)
+```
+
+:::retenir Accumuler du texte
+L'élément neutre de la concaténation est la chaîne vide `""`. `r = r + c` ajoute à droite, `r = c + r` ajoute à gauche (et inverse donc l'ordre).
+:::
+
+?? sortie
+-- code
+r = ""
+for c in "abc":
+    r = c + r
+print(r)
+-- explication
+Chaque lettre est placée **devant** : a, puis ba, puis cba.
+??fin
+
+## Caractères et codes
+Chaque caractère a un numéro. `ord` donne le numéro, `chr` fait l'inverse. Les lettres se suivent dans l'ordre alphabétique.
+
+```python run
+print(ord("a"), ord("b"), ord("z"), ord("A"))
+print(chr(97), chr(97 + 3))
+print(ord("e") - ord("a"))     # rang de la lettre, à partir de 0
+```
+
+On peut comparer des chaînes avec `<` : c'est l'ordre du dictionnaire, mais toutes les majuscules passent avant les minuscules.
+
+## Quelques méthodes utiles
+| Écriture | Résultat |
+|---|---|
+| `ch.split(",")` | liste des morceaux séparés par `,` |
+| `"-".join(L)` | chaîne des éléments de `L` séparés par `-` |
+| `ch.upper()`, `ch.lower()` | en majuscules, en minuscules |
+| `str(x)`, `int(ch)`, `float(ch)` | conversions |
+| `"\n"` | caractère de retour à la ligne |
+
+```python run
+ligne = "12;7.5;texte"
+morceaux = ligne.split(";")
+print(morceaux, float(morceaux[1]) + 1)
+print(" ".join(["un", "deux", "trois"]))
+```
+
+## Chercher un mot dans un texte
+La recherche naïve d'un motif est un algorithme du programme. On fait glisser le motif le long du texte : à chaque position `i`, on compare.
+
+```python run
+def recherche(motif, texte):
+    n, p = len(texte), len(motif)
+    for i in range(n - p + 1):
+        k = 0
+        while k < p and texte[i + k] == motif[k]:
+            k = k + 1
+        if k == p:            # tout le motif a été reconnu
+            return i
+    return -1
+
+print(recherche("on", "bonjour"), recherche("xyz", "bonjour"))
+```
+
+:::piege La dernière position
+Un motif de longueur $p$ ne peut commencer qu'aux positions 0 à $n - p$. Il faut donc `range(n - p + 1)`. Sans le `+ 1`, on rate un motif placé tout à la fin.
+:::
+
+Dans le pire des cas, on compare $p$ caractères pour chacune des $n - p + 1$ positions : le coût est de l'ordre de $n \times p$.
+
+## Les tuples
+Un tuple est une suite de valeurs **immuable**, notée avec des virgules, en général entre parenthèses.
+
+```python run
+p = (3, 4)
+x, y = p                  # on déballe le tuple
+print(p[0], x + y, len(p))
+```
+
+On s'en sert pour renvoyer plusieurs valeurs, pour des coordonnées, et comme clé de dictionnaire. Un tuple à un seul élément s'écrit `(5,)`.
+
+:::plus Muable ou immuable
+**Muables** (modifiables) : `list`, `dict`. **Immuables** : `int`, `float`, `bool`, `str`, `tuple`.
+:::
+%% fiche
+- `ch[i]`, `ch[a:b]`, `ch[::-1]`, `len(ch)`, `x in ch` : comme les listes.
+- Chaîne **immuable** : on en construit une nouvelle avec `r = r + c`, à partir de `""`.
+- `ord("a")` = 97, `chr(97)` = `"a"`. Rang : `ord(c) - ord("a")`.
+- `ch.split(sep)` donne une liste, `sep.join(L)` donne une chaîne.
+- Recherche naïve : positions `range(n - p + 1)`, coût en $n \times p$.
+- Tuple : `(a, b)`, immuable, déballage `x, y = t`.
+%% exo: 1 | Lire une chaîne | TP
+?? sortie
+-- code
+ch = "abcdefefefefe"
+print(len(ch), ch[§i:2|4|-1§], ch[1:4])
+-- explication
+Les indices commencent à 0, et la borne droite d'une tranche est exclue.
+?? qcm
+Que se passe-t-il avec `ch = "chat"` puis `ch[0] = "r"` ?
+- [ ] `ch` devient `"rhat"`
+- [x] une erreur
+- [ ] rien
+-- explication
+Une chaîne est immuable. Il faut écrire `ch = "r" + ch[1:]`.
+?? sortie
+-- code
+print("7" + "5", 7 + 5, "ab" * 3)
+-- explication
+Entre chaînes, `+` met bout à bout et `*` répète.
+%% exo: 1 | Parcourir du texte | TP
+?? code
+Écris `nb_lettre(ch, x)` qui renvoie le nombre de fois où le caractère `x` apparaît dans `ch` (sans `count`).
+-- depart
+def nb_lettre(ch, x):
+
+-- solution
+def nb_lettre(ch, x):
+    nb = 0
+    for c in ch:
+        if c == x:
+            nb = nb + 1
+    return nb
+-- tests
+nb_lettre("abracadabra", "a") == 5
+nb_lettre("xyz", "a") == 0
+nb_lettre("", "a") == 0
+?? code
+Écris `voyelles(ch)` qui renvoie la chaîne des voyelles (a, e, i, o, u, y) de `ch`, dans l'ordre.
+-- depart
+def voyelles(ch):
+
+-- solution
+def voyelles(ch):
+    r = ""
+    for c in ch:
+        if c in "aeiouy":
+            r = r + c
+    return r
+-- tests
+voyelles("informatique") == "ioaiue"
+voyelles("xkcd") == ""
+voyelles("aia") == "aia"
+?? code
+Écris `sans_espaces(ch)` qui renvoie `ch` sans ses espaces.
+-- depart
+def sans_espaces(ch):
+
+-- solution
+def sans_espaces(ch):
+    r = ""
+    for c in ch:
+        if c != " ":
+            r = r + c
+    return r
+-- tests
+sans_espaces("esope reste ici") == "esoperesteici"
+sans_espaces("  ") == ""
+sans_espaces("abc") == "abc"
+%% exo: 1 | Tuples
+?? sortie
+-- code
+p = (3, 8)
+a, b = p
+print(b - a, p[1])
+-- explication
+Le déballage range 3 dans `a` et 8 dans `b`.
+?? code
+Écris `milieu(A, B)` où `A` et `B` sont des tuples de coordonnées `(x, y)`. Elle renvoie le tuple des coordonnées du milieu.
+-- depart
+def milieu(A, B):
+
+-- solution
+def milieu(A, B):
+    return (A[0] + B[0]) / 2, (A[1] + B[1]) / 2
+-- tests
+milieu((0, 0), (4, 2)) == (2.0, 1.0)
+milieu((1, 1), (1, 1)) == (1.0, 1.0)
+?? qcm
+Lesquels de ces types sont immuables ?
+- [x] `str`
+- [ ] `list`
+- [x] `tuple`
+- [ ] `dict`
+-- explication
+On ne peut pas modifier une case d'une chaîne ou d'un tuple.
+%% exo: 2 | À l'envers | TP
+?? code interdit=[::-1],reversed
+Écris `envers(ch)` qui renvoie la chaîne à l'envers, sans `[::-1]`.
+-- depart
+def envers(ch):
+
+-- solution
+def envers(ch):
+    r = ""
+    for c in ch:
+        r = c + r
+    return r
+-- tests
+envers("abc") == "cba"
+envers("") == ""
+envers("a") == "a"
+?? code
+Écris `palindrome(ch)` qui renvoie `True` si `ch` se lit pareil dans les deux sens, en s'arrêtant dès qu'une différence est trouvée.
+-- depart
+def palindrome(ch):
+
+-- solution
+def palindrome(ch):
+    n = len(ch)
+    for i in range(n // 2):
+        if ch[i] != ch[n - 1 - i]:
+            return False
+    return True
+-- tests
+palindrome("kayak") == True
+palindrome("abba") == True
+palindrome("abca") == False
+palindrome("") == True
+palindrome("ab") == False
+-- indice
+Compare `ch[i]` avec son symétrique `ch[n - 1 - i]`. La moitié de la chaîne suffit.
+?? code
+Écris `palindrome_phrase(ch)` qui fait de même en ignorant les espaces. Tu peux utiliser `sans_espaces`, fournie dans un exercice précédent, à condition de la réécrire.
+-- depart
+def palindrome_phrase(ch):
+
+-- solution
+def palindrome_phrase(ch):
+    r = ""
+    for c in ch:
+        if c != " ":
+            r = r + c
+    return palindrome(r)
+-- tests
+palindrome_phrase("esope reste ici et se repose") == True
+palindrome_phrase("bon jour") == False
+palindrome_phrase("k ayak") == True
+%% exo: 2 | Majuscules et minuscules | TP
+Les codes des majuscules vont de 65 (`A`) à 90 (`Z`), ceux des minuscules de 97 (`a`) à 122 (`z`).
+?? code interdit=upper,lower
+Écris `majuscule(c)` qui renvoie la majuscule de la lettre `c` si c'est une minuscule sans accent, et `c` inchangé sinon. N'utilise pas `upper`.
+-- depart
+def majuscule(c):
+
+-- solution
+def majuscule(c):
+    if "a" <= c <= "z":
+        return chr(ord(c) - 32)
+    return c
+-- tests
+majuscule("a") == "A"
+majuscule("z") == "Z"
+majuscule("B") == "B"
+majuscule("!") == "!"
+-- indice
+L'écart entre une minuscule et sa majuscule est toujours 97 − 65 = 32.
+?? code
+Écris `titre(ch)` qui met en majuscule la première lettre de chaque mot (les mots sont séparés par un espace).
+-- depart
+def titre(ch):
+
+-- solution
+def titre(ch):
+    r = ""
+    for i in range(len(ch)):
+        if i == 0 or ch[i - 1] == " ":
+            r = r + majuscule(ch[i])
+        else:
+            r = r + ch[i]
+    return r
+-- tests
+titre("la boucle for") == "La Boucle For"
+titre("a") == "A"
+titre("") == ""
+-- indice
+Une lettre commence un mot si elle est en position 0 ou si le caractère précédent est un espace.
+%% exo: 2 | Première différence | TP
+?? code
+Écris `commune(a, b)` qui renvoie l'indice du premier caractère où les deux chaînes diffèrent. Si l'une est le début de l'autre, renvoie la longueur de la plus courte.
+-- depart
+def commune(a, b):
+
+-- solution
+def commune(a, b):
+    i = 0
+    while i < len(a) and i < len(b) and a[i] == b[i]:
+        i = i + 1
+    return i
+-- tests
+commune("chocolat", "chorizo") == 3
+commune("abc", "abcdef") == 3
+commune("x", "y") == 0
+commune("", "abc") == 0
+?? code
+Écris `avant(a, b)` qui renvoie `True` si `a` est strictement avant `b` dans l'ordre du dictionnaire. Utilise `commune`, et ne compare que des caractères isolés.
+-- depart
+def avant(a, b):
+
+-- solution
+def avant(a, b):
+    i = commune(a, b)
+    if i == len(b):
+        return False
+    if i == len(a):
+        return True
+    return a[i] < b[i]
+-- tests
+avant("arbre", "barre") == True
+avant("bar", "barre") == True
+avant("barre", "bar") == False
+avant("bar", "bar") == False
+avant("lz", "la") == False
+%% exo: 3 | Chercher un motif | TP
+?? code
+Écris `en_position(motif, texte, i)` qui renvoie `True` si `motif` apparaît dans `texte` à partir de l'indice `i`. Compare caractère par caractère, sans tranche.
+-- depart
+def en_position(motif, texte, i):
+
+-- solution
+def en_position(motif, texte, i):
+    if i + len(motif) > len(texte):
+        return False
+    for k in range(len(motif)):
+        if texte[i + k] != motif[k]:
+            return False
+    return True
+-- tests
+en_position("on", "bonjour", 1) == True
+en_position("on", "bonjour", 2) == False
+en_position("ur", "bonjour", 5) == True
+en_position("urs", "bonjour", 5) == False
+-- indice
+Commence par vérifier que le motif ne dépasse pas la fin du texte.
+?? code
+Écris `cherche(motif, texte)` qui renvoie l'indice de la première occurrence, ou `-1` si le motif est absent.
+-- depart
+def cherche(motif, texte):
+
+-- solution
+def cherche(motif, texte):
+    for i in range(len(texte) - len(motif) + 1):
+        if en_position(motif, texte, i):
+            return i
+    return -1
+-- tests
+cherche("jour", "bonjour") == 3
+cherche("xyz", "bonjour") == -1
+cherche("bonjour", "jour") == -1
+cherche("a", "aaa") == 0
+?? code
+Écris `toutes(motif, texte)` qui renvoie la liste de **toutes** les positions, même si les occurrences se chevauchent.
+-- depart
+def toutes(motif, texte):
+
+-- solution
+def toutes(motif, texte):
+    L = []
+    for i in range(len(texte) - len(motif) + 1):
+        if en_position(motif, texte, i):
+            L.append(i)
+    return L
+-- tests
+toutes("aa", "aaaa") == [0, 1, 2]
+toutes("ta", "tatata") == [0, 2, 4]
+toutes("x", "abc") == []
+?? texte
+Pour `motif = "aaab"` et `texte` formé de 1000 lettres `a`, combien de comparaisons fait `cherche` environ ?
+-- solution
+À chacune des 997 positions, on compare 4 caractères avant de trouver la différence : environ 4000 comparaisons. C'est le pire des cas, de l'ordre de $n \times p$.
+-- criteres
+- environ 4 comparaisons par position, donc environ 4000
+%% exo: 3 | Compter sans chevauchement | TP
+On donne cet algorithme, avec `N` la longueur du texte et `n` celle du mot :
+
+```
+position ← 0 ; compteur ← 0
+tant que position ≤ N - n :
+    si le texte de position à position + n - 1 est égal à mot :
+        compteur ← compteur + 1
+        position ← position + n
+    sinon :
+        position ← position + 1
+```
+?? texte
+Que calcule cet algorithme ? Que donne-t-il pour `"aa"` dans `"aaaa"` ?
+-- solution
+Il compte les occurrences du mot dans le texte **sans chevauchement** : après une occurrence, on saute tout le mot. Pour `"aa"` dans `"aaaa"`, il donne 2.
+-- criteres
+- il compte les occurrences sans chevauchement
+- le résultat est 2
+?? code
+Programme-le dans la fonction `nb_occurrences(mot, texte)`. Les tranches sont autorisées.
+-- depart
+def nb_occurrences(mot, texte):
+
+-- solution
+def nb_occurrences(mot, texte):
+    position = 0
+    compteur = 0
+    while position <= len(texte) - len(mot):
+        if texte[position:position + len(mot)] == mot:
+            compteur = compteur + 1
+            position = position + len(mot)
+        else:
+            position = position + 1
+    return compteur
+-- tests
+nb_occurrences("aa", "aaaa") == 2
+nb_occurrences("ta", "tatata") == 3
+nb_occurrences("x", "abc") == 0
+nb_occurrences("abc", "ab") == 0
+%% exo: 3 | Découper et recoller
+?? code interdit=split
+Écris `decoupe(ch, sep)` qui fait comme `ch.split(sep)` pour un séparateur d'un seul caractère, sans utiliser `split`.
+-- depart
+def decoupe(ch, sep):
+
+-- solution
+def decoupe(ch, sep):
+    L = []
+    mot = ""
+    for c in ch:
+        if c == sep:
+            L.append(mot)
+            mot = ""
+        else:
+            mot = mot + c
+    L.append(mot)
+    return L
+-- tests
+decoupe("12;7;texte", ";") == ["12", "7", "texte"]
+decoupe("abc", ";") == ["abc"]
+decoupe("a;;b", ";") == ["a", "", "b"]
+decoupe("a;", ";") == ["a", ""]
+-- indice
+Le dernier mot n'est suivi d'aucun séparateur : pense à l'ajouter après la boucle.
+?? code
+Écris `total(ligne)` : `ligne` est une chaîne de nombres séparés par des `;`. Elle renvoie leur somme, un flottant. `split` est autorisé.
+-- depart
+def total(ligne):
+
+-- solution
+def total(ligne):
+    s = 0.0
+    for m in ligne.split(";"):
+        s = s + float(m)
+    return s
+-- tests
+total("1;2;3.5") == 6.5
+total("4") == 4.0
+%% exo: 4 | Code de César
+Pour chiffrer un message, on décale chaque lettre minuscule de `k` rangs dans l'alphabet, en revenant à `a` après `z`. Les autres caractères ne changent pas.
+?? code points=2
+Écris `cesar(ch, k)` qui renvoie le message chiffré.
+-- depart
+def cesar(ch, k):
+
+-- solution
+def cesar(ch, k):
+    r = ""
+    for c in ch:
+        if "a" <= c <= "z":
+            rang = (ord(c) - ord("a") + k) % 26
+            r = r + chr(ord("a") + rang)
+        else:
+            r = r + c
+    return r
+-- tests
+cesar("abc xyz", 3) == "def abc"
+cesar("bonjour !", 0) == "bonjour !"
+cesar("def abc", -3) == "abc xyz"
+cesar("z", 27) == "a"
+-- indice
+Passe au rang entre 0 et 25, ajoute `k`, prends le reste modulo 26, puis reviens à une lettre.
+?? code
+Écris `dechiffre(ch, k)` en une ligne, en utilisant `cesar`.
+-- depart
+def dechiffre(ch, k):
+
+-- solution
+def dechiffre(ch, k):
+    return cesar(ch, -k)
+-- tests
+dechiffre("def abc", 3) == "abc xyz"
+dechiffre(cesar("informatique", 11), 11) == "informatique"
+?? code points=3
+On ne connaît pas `k`, mais on suppose que la lettre la plus fréquente du message d'origine est `e`. Écris `casse(ch)` qui renvoie le message déchiffré.
+-- depart
+def casse(ch):
+
+-- solution
+def casse(ch):
+    nb = [0] * 26
+    for c in ch:
+        if "a" <= c <= "z":
+            rang = ord(c) - ord("a")
+            nb[rang] = nb[rang] + 1
+    m = 0
+    for i in range(26):
+        if nb[i] > nb[m]:
+            m = i
+    k = m - (ord("e") - ord("a"))
+    return cesar(ch, -k)
+-- tests
+casse(cesar("cette phrase est en clair et elle est pleine de e", 7)) == "cette phrase est en clair et elle est pleine de e"
+casse(cesar("le temps des cerises", 20)) == "le temps des cerises"
+-- indice
+Compte chaque lettre dans une liste de 26 cases, trouve la plus fréquente, et déduis-en le décalage avec `e`.
+%% exo: 4 | Compression
+On compresse `"aaabcc"` en `"3a1b2c"` : chaque série est remplacée par sa longueur suivie du caractère.
+?? code points=3
+Écris `compresse(ch)`.
+-- depart
+def compresse(ch):
+
+-- solution
+def compresse(ch):
+    r = ""
+    i = 0
+    while i < len(ch):
+        k = 1
+        while i + k < len(ch) and ch[i + k] == ch[i]:
+            k = k + 1
+        r = r + str(k) + ch[i]
+        i = i + k
+    return r
+-- tests
+compresse("aaabcc") == "3a1b2c"
+compresse("") == ""
+compresse("z") == "1z"
+compresse("aaaaaaaaaaaab") == "12a1b"
+-- indice
+À la position `i`, compte combien de caractères identiques se suivent, puis saute toute la série.
+?? code points=3
+Écris `decompresse(ch)`, l'opération inverse. On suppose que le texte d'origine ne contient aucun chiffre. Attention aux nombres à plusieurs chiffres.
+-- depart
+def decompresse(ch):
+
+-- solution
+def decompresse(ch):
+    r = ""
+    nombre = ""
+    for c in ch:
+        if c in "0123456789":
+            nombre = nombre + c
+        else:
+            r = r + c * int(nombre)
+            nombre = ""
+    return r
+-- tests
+decompresse("3a1b2c") == "aaabcc"
+decompresse("12a1b") == "aaaaaaaaaaaab"
+decompresse("") == ""
+?? texte
+Dans quel cas cette compression est-elle mauvaise ?
+-- solution
+Quand il y a peu de répétitions : `"abc"` devient `"1a1b1c"`, deux fois plus long.
+-- criteres
+- quand les caractères voisins sont différents, le résultat est plus long
+%% exo: 5 | Anagrammes | TP
+Deux mots sont des **anagrammes** s'ils utilisent exactement les mêmes lettres, autant de fois chacune. Les mots sont en minuscules sans accent.
+?? code points=2
+Écris `compte_lettres(mot)` qui renvoie la liste des 26 nombres d'apparitions de chaque lettre.
+-- depart
+def compte_lettres(mot):
+
+-- solution
+def compte_lettres(mot):
+    nb = [0] * 26
+    for c in mot:
+        i = ord(c) - ord("a")
+        nb[i] = nb[i] + 1
+    return nb
+-- tests
+compte_lettres("abca")[:4] == [2, 1, 1, 0]
+len(compte_lettres("")) == 26
+compte_lettres("zz")[25] == 2
+?? code
+Écris `anagrammes(a, b)`.
+-- depart
+def anagrammes(a, b):
+
+-- solution
+def anagrammes(a, b):
+    return compte_lettres(a) == compte_lettres(b)
+-- tests
+anagrammes("marie", "aimer") == True
+anagrammes("chien", "niche") == True
+anagrammes("aab", "abb") == False
+anagrammes("ab", "abc") == False
+?? texte points=2
+Pour deux mots de longueur $n$, compare le coût de cette méthode à celui de la méthode « pour chaque lettre de `a`, la chercher dans `b` et l'enlever ».
+-- solution
+Avec les compteurs, on parcourt chaque mot une fois puis on compare 26 cases : coût proportionnel à $n$. Avec la recherche, chacune des $n$ lettres demande de parcourir `b` : coût de l'ordre de $n^2$.
+-- criteres
+- proportionnel à n avec les compteurs
+- de l'ordre de n² avec la recherche
+%% exo: 5 | Plus longue partie commune | TP
+?? code points=4
+Écris `plus_longue(a, b)` qui renvoie la plus longue sous-chaîne (caractères consécutifs) commune aux deux chaînes. En cas d'égalité, la première rencontrée dans `a`.
+-- depart
+def plus_longue(a, b):
+
+-- solution
+def plus_longue(a, b):
+    meilleure = ""
+    for i in range(len(a)):
+        for j in range(len(b)):
+            k = 0
+            while i + k < len(a) and j + k < len(b) and a[i + k] == b[j + k]:
+                k = k + 1
+            if k > len(meilleure):
+                meilleure = a[i:i + k]
+    return meilleure
+-- tests
+plus_longue("bonjour", "abat-jour") == "jour"
+plus_longue("abcde", "xbcdy") == "bcd"
+plus_longue("abc", "xyz") == ""
+plus_longue("", "abc") == ""
+plus_longue("aab", "ab") == "ab"
+-- indice
+Pour chaque couple de départs `(i, j)`, avance tant que les caractères coïncident.
+?? texte points=2
+Donne l'ordre de grandeur du nombre de comparaisons, dans le pire des cas, pour deux chaînes de longueur $n$.
+-- solution
+Il y a $n^2$ couples de départ, et pour chacun jusqu'à $n$ comparaisons : de l'ordre de $n^3$.
+-- criteres
+- de l'ordre de n³
+%% ds: 30 | Mini-DS : chaînes | chaines
+?? sortie points=2
+-- code
+ch = "concours"
+r = ""
+for i in range(0, len(ch), 3):
+    r = ch[i] + r
+print(r)
+-- explication
+Indices 0, 3, 6 : c, c, r. Chaque lettre est placée devant : « rcc ».
+?? code points=4
+Un mot de passe est accepté s'il a au moins 8 caractères, au moins un chiffre et au moins une majuscule. Écris `accepte(mdp)`.
+-- depart
+def accepte(mdp):
+
+-- solution
+def accepte(mdp):
+    chiffre = False
+    maj = False
+    for c in mdp:
+        if "0" <= c <= "9":
+            chiffre = True
+        if "A" <= c <= "Z":
+            maj = True
+    return len(mdp) >= 8 and chiffre and maj
+-- tests
+accepte("Bonjour1") == True
+accepte("bonjour1") == False
+accepte("Bonjour!") == False
+accepte("Ab1") == False
+?? code points=5
+Écris `nb_mots(ch)` qui renvoie le nombre de mots d'une chaîne, sans `split`. Il peut y avoir plusieurs espaces de suite.
+-- depart
+def nb_mots(ch):
+
+-- solution
+def nb_mots(ch):
+    nb = 0
+    for i in range(len(ch)):
+        if ch[i] != " " and (i == 0 or ch[i - 1] == " "):
+            nb = nb + 1
+    return nb
+-- tests
+nb_mots("un deux trois") == 3
+nb_mots("  un   deux ") == 2
+nb_mots("") == 0
+nb_mots("   ") == 0
+nb_mots("seul") == 1
+-- indice
+Compte les débuts de mots : un caractère non espace, précédé d'un espace ou situé en position 0.
+?? code points=5
+Une séquence d'ADN est une chaîne de lettres A, T, G, C. Écris `complementaire(s)` qui échange A et T, G et C, **et** retourne la séquence.
+-- depart
+def complementaire(s):
+
+-- solution
+def complementaire(s):
+    r = ""
+    for c in s:
+        if c == "A":
+            d = "T"
+        elif c == "T":
+            d = "A"
+        elif c == "G":
+            d = "C"
+        else:
+            d = "G"
+        r = d + r
+    return r
+-- tests
+complementaire("ATGC") == "GCAT"
+complementaire("AAG") == "CTT"
+complementaire("") == ""
+?? texte points=2
+Pourquoi dit-on qu'une chaîne est immuable ? Donne une conséquence pratique.
+-- solution
+On ne peut pas modifier ses caractères : `ch[0] = "x"` provoque une erreur. Pour transformer un texte, il faut construire une nouvelle chaîne, par exemple en accumulant dans `r = r + c`.
+-- criteres
+- on ne peut pas modifier un caractère
+- il faut construire une nouvelle chaîne

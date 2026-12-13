@@ -1,0 +1,646 @@
+%% module: while
+titre: Boucle while
+court: Répéter tant qu'une condition est vraie
+objectif: Écrire une boucle dont on ne connaît pas le nombre de tours, et être sûr qu'elle s'arrête.
+avant: for
+%% cours
+## Tant que
+`while` répète un bloc **tant que** sa condition est vraie. On l'utilise quand on ne connaît pas à l'avance le nombre de tours.
+
+```python run
+n = 1
+while n < 100:
+    n = n * 2
+print(n)
+```
+
+La condition est testée **avant** chaque tour. Si elle est fausse dès le départ, le bloc n'est jamais exécuté. Quand la boucle s'arrête, on est sûr que la condition est **fausse** : ici, `n >= 100`.
+
+:::retenir Les trois ingrédients
+1. **Initialiser** les variables de la condition avant la boucle.
+2. **Tester** une condition de *continuation* (on continue tant que…).
+3. **Faire évoluer** une de ces variables dans la boucle.
+:::
+
+?? sortie
+-- code
+n = 10
+t = 0
+while n > 1:
+    n = n // 2
+    t = t + 1
+print(n, t)
+-- explication
+n vaut 10, 5, 2, 1 : trois divisions, puis la condition `1 > 1` est fausse.
+??fin
+
+## La condition est le contraire de l'arrêt
+L'énoncé donne souvent une condition d'**arrêt** : « s'arrêter dès que $u_n < 10^{-3}$ ». La condition du `while` est son **contraire**.
+
+```python run
+u = 1
+n = 0
+while u >= 1e-3:          # on continue tant que l'arrêt n'est pas atteint
+    u = u / 3
+    n = n + 1
+print(n, u)
+```
+
+S'il y a deux raisons de s'arrêter (A **ou** B), on continue tant que (non A) **et** (non B). C'est la loi de De Morgan.
+
+:::piege Le décalage d'un rang
+Au plus petit $n$ tel que $u_n < 10^{-3}$ correspond un couple `(n, u)` qui évolue **ensemble**. Vérifie toujours à la main avec un petit cas que `n` n'a pas un de trop ou un de moins.
+:::
+
+## for ou while ?
+| Situation | Boucle |
+|---|---|
+| nombre de tours connu | `for` |
+| parcourir toute une liste | `for` |
+| s'arrêter sur une condition | `while` |
+| chercher puis s'arrêter dès qu'on a trouvé | `while`, ou `for` avec `return` |
+
+Tout `for` peut s'écrire avec un `while`, à condition de gérer soi-même le compteur :
+
+```python run
+i = 0
+while i < 5:
+    print(i, end=" ")
+    i = i + 1             # oublier cette ligne : boucle infinie
+```
+
+## Chercher dans une séquence
+Quand on avance dans une liste avec un `while`, il faut protéger l'indice. L'ordre des tests est essentiel grâce à l'évaluation paresseuse.
+
+```python run
+L = [4, 8, 15, 16]
+x = 15
+i = 0
+while i < len(L) and L[i] != x:
+    i = i + 1
+if i < len(L):
+    print("trouvé à l'indice", i)
+else:
+    print("absent")
+```
+
+Si `x` est absent, `i` finit par valoir `len(L)`, et `L[i]` n'est jamais évalué. Dans l'autre ordre (`L[i] != x and i < len(L)`), le code planterait.
+
+## La boucle infinie et le variant
+Une boucle qui ne s'arrête pas vient presque toujours d'une variable qui n'évolue pas, ou d'un `or` à la place d'un `and`.
+
+Pour **prouver** qu'une boucle s'arrête, on exhibe un **variant** : une quantité **entière**, **positive** tant qu'on est dans la boucle, et qui **diminue strictement** à chaque tour. Une telle quantité ne peut pas diminuer indéfiniment.
+
+:::exemple La division euclidienne
+```python run
+a, b = 47, 10
+q, r = 0, a
+while r >= b:
+    r = r - b
+    q = q + 1
+print(q, r)
+```
+`r` est un entier, il est positif et il perd `b > 0` à chaque tour : c'est un variant, donc la boucle termine.
+:::
+
+:::piege Comparer des flottants
+`while x != 1:` avec `x = x + 0.1` ne s'arrête jamais : à cause des arrondis, `x` ne vaut jamais exactement 1. Utilise `<`, ou une tolérance : `while abs(x - 1) > 1e-9`.
+:::
+%% fiche
+- `while condition:` la condition est testée **avant** chaque tour.
+- Condition du `while` = contraire de la condition d'arrêt.
+- À la sortie, la condition est fausse.
+- Toujours : initialiser, tester, faire évoluer.
+- Recherche : `while i < len(L) and L[i] != x`, dans cet ordre.
+- Variant : entier positif qui diminue strictement. Il prouve la terminaison.
+- Jamais `==` ou `!=` entre flottants dans une condition.
+%% exo: 1 | Suivre un while | TP
+?? sortie
+-- code
+n = §n:10|9|7§
+a = 1
+while n > 0:
+    a = a * n
+    n = n - 3
+print(a)
+-- explication
+On multiplie `a` par `n` tant que `n` est strictement positif, en retirant 3 à chaque tour.
+?? sortie
+-- code
+x = 5
+while x < 5:
+    x = x + 1
+print(x)
+-- explication
+La condition est fausse dès le départ : le bloc n'est jamais exécuté.
+?? sortie
+-- code
+i = 0
+while i < 6:
+    i = i + §p:2|4§
+    print(i, end=" ")
+-- explication
+L'affichage a lieu **après** l'augmentation, donc on peut afficher une valeur qui dépasse la borne.
+%% exo: 1 | Premiers while
+?? code
+Range dans `p` la plus petite puissance de 2 supérieure ou égale à `N`.
+-- depart
+N = 1000
+
+-- solution
+N = 1000
+p = 1
+while p < N:
+    p = p * 2
+-- tests
+avec(N=1000).p == 1024
+avec(N=1).p == 1
+avec(N=64).p == 64
+avec(N=65).p == 128
+-- indice
+On s'arrête dès que `p >= N`, donc on continue tant que…
+?? code
+Une population de 5000 habitants augmente de 3 % par an. Range dans `n` le nombre d'années pour dépasser strictement `S` habitants.
+-- depart
+S = 10000
+
+-- solution
+S = 10000
+p = 5000
+n = 0
+while p <= S:
+    p = p * 1.03
+    n = n + 1
+-- tests
+avec(S=10000).n == 24
+avec(S=5000).n == 1
+avec(S=4000).n == 0
+avec(S=20000).n == 47
+-- indice
+Deux variables évoluent ensemble : la population et le nombre d'années.
+%% exo: 1 | for ou while ?
+?? qcm
+Quelles situations demandent plutôt un `while` ?
+- [ ] calculer la moyenne d'une liste de notes
+- [x] lancer un dé jusqu'à obtenir un 6
+- [ ] calculer $u_{50}$ pour une suite récurrente
+- [x] trouver le plus petit $n$ tel que $u_n > 1000$
+-- explication
+Moyenne et $u_{50}$ : le nombre de tours est connu. Les deux autres s'arrêtent sur une condition.
+?? code
+Réécris avec un `while` la boucle `for k in range(3, 20, 4): print(k)`.
+-- solution
+k = 3
+while k < 20:
+    print(k)
+    k = k + 4
+-- tests
+affichage() == "3\n7\n11\n15\n19"
+%% exo: 2 | Seuils | TP
+?? code
+Range dans `n` le plus petit entier tel que $\left(\frac{1}{2}\right)^n + \left(\frac{2}{3}\right)^n < s$.
+-- depart
+s = 0.01
+
+-- solution
+s = 0.01
+n = 0
+while (1 / 2) ** n + (2 / 3) ** n >= s:
+    n = n + 1
+-- tests
+avec(s=0.01).n == 12
+avec(s=1).n == 2
+avec(s=3).n == 0
+-- indice
+L'arrêt se fait quand la somme est `< s`. Le contraire de `<` est `>=`.
+?? code
+Range dans `n` le plus petit entier $n \geq 2$ tel que $\displaystyle\prod_{k=2}^{n} \ln(k) > s$.
+-- depart
+from math import log
+s = 15
+
+-- solution
+from math import log
+s = 15
+n = 2
+p = log(2)
+while p <= s:
+    n = n + 1
+    p = p * log(n)
+-- tests
+avec(s=15).n == 9
+avec(s=0.5).n == 2
+avec(s=0.7).n == 3
+avec(s=1000).n == 14
+-- indice
+Garde le produit dans `p` et l'indice dans `n`, et fais-les évoluer ensemble.
+%% exo: 2 | Plus petit diviseur | TP
+?? code
+Range dans `d` le plus petit diviseur de `n` supérieur ou égal à 2 (on suppose $n \geq 2$).
+-- depart
+n = 91
+
+-- solution
+n = 91
+d = 2
+while n % d != 0:
+    d = d + 1
+-- tests
+avec(n=91).d == 7
+avec(n=2).d == 2
+avec(n=97).d == 97
+avec(n=45).d == 3
+?? texte
+Pourquoi cette boucle s'arrête-t-elle toujours ?
+-- solution
+`n` se divise lui-même : au pire, `d` atteint `n` et la condition devient fausse. La quantité `n - d` est un variant : entière, positive et strictement décroissante.
+-- criteres
+- n est divisible par n, donc d s'arrête au plus tard à n
+?? code
+Utilise cette idée pour ranger dans `premier` le booléen « `n` est premier » (on suppose $n \geq 2$).
+-- depart
+n = 91
+
+-- solution
+n = 91
+d = 2
+while n % d != 0:
+    d = d + 1
+premier = d == n
+-- tests
+avec(n=91).premier == False
+avec(n=97).premier == True
+avec(n=2).premier == True
+avec(n=4).premier == False
+%% exo: 2 | Boucles infinies | TP
+?? qcm
+`a = 10` et `b = 0`. Dans la boucle, `a` diminue de 1 et `b` augmente de 1. Laquelle de ces conditions donne une boucle infinie ?
+- [ ] `while a > 1 and b < 8:`
+- [x] `while a > 1 or b > 8:`
+- [ ] `while a > 1:`
+- [ ] `while b < 8:`
+-- explication
+Avec `or`, il faut que les **deux** soient fausses pour s'arrêter. Quand `a` descend à 1, `b` vaut 9, donc `b > 8` est vrai et le reste pour toujours.
+?? code
+Ce code devrait calculer `5!` dans `f`, mais il ne s'arrête jamais. Corrige-le.
+-- depart
+n = 5
+f = 1
+while n > 0:
+    f = f * n
+-- solution
+n = 5
+f = 1
+while n > 0:
+    f = f * n
+    n = n - 1
+-- tests
+f == 120
+?? texte
+Pourquoi `x = 0` puis `while x != 1: x = x + 0.1` ne s'arrête-t-il pas ?
+-- solution
+0,1 n'a pas d'écriture exacte en binaire. Après 10 tours, `x` vaut 0.9999999999999999 et pas 1 : la condition `x != 1` reste vraie pour toujours. Il faut écrire `x < 1` ou comparer avec une tolérance.
+-- criteres
+- erreurs d'arrondi sur les flottants
+- x ne vaut jamais exactement 1
+%% exo: 3 | Division par soustractions
+?? code
+Sans utiliser `//` ni `%`, range dans `q` et `r` le quotient et le reste de la division de `a` par `b` (entiers, $a \geq 0$, $b > 0$).
+-- depart
+a = 47
+b = 10
+
+-- solution
+a = 47
+b = 10
+q = 0
+r = a
+while r >= b:
+    r = r - b
+    q = q + 1
+-- tests
+avec(a=47, b=10).q == 4
+avec(a=47, b=10).r == 7
+avec(a=3, b=10).q == 0
+avec(a=3, b=10).r == 3
+avec(a=20, b=5).q == 4
+avec(a=20, b=5).r == 0
+?? code points=2
+L'algorithme d'Euclide remplace $(a, b)$ par $(b, a \bmod b)$ jusqu'à ce que $b = 0$. Le PGCD est alors dans `a`. Programme-le (`%` est autorisé).
+-- depart
+a = 84
+b = 36
+
+-- solution
+a = 84
+b = 36
+while b != 0:
+    a, b = b, a % b
+-- tests
+avec(a=84, b=36).a == 12
+avec(a=36, b=84).a == 12
+avec(a=17, b=5).a == 1
+avec(a=9, b=0).a == 9
+?? court
+Dans l'algorithme d'Euclide, quelle variable est un variant de boucle ?
+-- reponse
+/^\s*b\s*$/
+la variable b
+/reste/
+-- explication
+`b` est remplacé par `a % b`, qui est un entier compris entre 0 et `b - 1` : il diminue strictement à chaque tour.
+%% exo: 3 | Syracuse | TP
+Pour un entier $a \geq 1$ : s'il est pair on le divise par 2, sinon on le multiplie par 3 et on ajoute 1. On conjecture qu'on finit toujours par atteindre 1.
+?? code
+Range dans `L` la liste des valeurs de `a` jusqu'à 1 compris.
+-- depart
+a = 6
+
+-- solution
+a = 6
+L = [a]
+while a != 1:
+    if a % 2 == 0:
+        a = a // 2
+    else:
+        a = 3 * a + 1
+    L.append(a)
+-- tests
+avec(a=6).L == [6, 3, 10, 5, 16, 8, 4, 2, 1]
+avec(a=1).L == [1]
+avec(a=7).L[:4] == [7, 22, 11, 34]
+-- indice
+`L.append(a)` ajoute `a` au bout de la liste. Pars de `L = [a]`.
+?? code points=2
+Sans liste, range dans `vol` le nombre d'étapes pour atteindre 1 et dans `haut` la plus grande valeur rencontrée.
+-- depart
+a = 27
+
+-- solution
+a = 27
+vol = 0
+haut = a
+while a != 1:
+    if a % 2 == 0:
+        a = a // 2
+    else:
+        a = 3 * a + 1
+    vol = vol + 1
+    if a > haut:
+        haut = a
+-- tests
+avec(a=27).vol == 111
+avec(a=27).haut == 9232
+avec(a=1).vol == 0
+avec(a=1).haut == 1
+avec(a=6).haut == 16
+?? code points=3
+Range dans `rec` l'entier entre 1 et `N` dont le vol est le plus long (le plus petit en cas d'égalité).
+-- depart
+N = 30
+
+-- solution
+N = 30
+rec = 1
+meilleur = 0
+for depart in range(1, N + 1):
+    a = depart
+    vol = 0
+    while a != 1:
+        if a % 2 == 0:
+            a = a // 2
+        else:
+            a = 3 * a + 1
+        vol = vol + 1
+    if vol > meilleur:
+        meilleur = vol
+        rec = depart
+-- tests
+avec(N=30).rec == 27
+avec(N=1).rec == 1
+avec(N=10).rec == 9
+avec(N=100).rec == 97
+-- indice
+Copie `depart` dans `a` : la boucle `while` détruit la valeur de `a`.
+%% exo: 4 | Le nombre mystère | TP
+L'ordinateur cherche un nombre entier `secret` compris entre 1 et 100.
+?? code points=2
+Stratégie naïve : on essaie 1, puis 2, puis 3… Range dans `essais` le nombre d'essais pour trouver.
+-- depart
+secret = 37
+
+-- solution
+secret = 37
+g = 1
+essais = 1
+while g != secret:
+    g = g + 1
+    essais = essais + 1
+-- tests
+avec(secret=37).essais == 37
+avec(secret=1).essais == 1
+avec(secret=100).essais == 100
+?? code points=3
+Stratégie par dichotomie : on garde un intervalle `[a, b]` et on propose le milieu `(a + b) // 2`. S'il est trop petit, `a` devient milieu + 1 ; s'il est trop grand, `b` devient milieu − 1. Range le nombre d'essais dans `essais`.
+-- depart
+secret = 37
+
+-- solution
+secret = 37
+a, b = 1, 100
+m = (a + b) // 2
+essais = 1
+while m != secret:
+    if m < secret:
+        a = m + 1
+    else:
+        b = m - 1
+    m = (a + b) // 2
+    essais = essais + 1
+-- tests
+avec(secret=50).essais == 1
+avec(secret=37).essais == 3
+avec(secret=25).essais == 2
+avec(secret=100).essais == 7
+avec(secret=1).essais == 6
+-- indice
+Le milieu doit être recalculé à la fin de chaque tour, avec le nouvel intervalle.
+?? texte
+Pourquoi 7 essais suffisent-ils toujours entre 1 et 100 ?
+-- solution
+À chaque essai raté, l'intervalle est divisé par deux : 100, 50, 25, 12, 6, 3, 1. Comme $2^7 = 128 > 100$, au bout de 7 essais il ne reste plus qu'une possibilité.
+-- criteres
+- la taille de l'intervalle est divisée par deux à chaque essai
+- 2 puissance 7 dépasse 100
+%% exo: 4 | Écriture en base 2 | TP
+?? code points=2
+Range dans `b` la chaîne de l'écriture binaire de `n` ($n \geq 1$), sans utiliser `bin` : on divise `n` par 2 et on place chaque reste **devant** les précédents.
+-- depart
+n = 13
+
+-- solution
+n = 13
+b = ""
+while n > 0:
+    b = str(n % 2) + b
+    n = n // 2
+-- tests
+avec(n=13).b == "1101"
+avec(n=1).b == "1"
+avec(n=64).b == "1000000"
+avec(n=255).b == "11111111"
+-- indice
+`str(n % 2) + b` ajoute le chiffre à gauche.
+?? texte
+Que donne ton code pour $n = 0$ ? Comment le corriger ?
+-- solution
+Il donne une chaîne vide, car la boucle n'est jamais exécutée. On ajoute un cas particulier : si `n == 0`, alors `b = "0"`.
+-- criteres
+- une chaîne vide
+- traiter le cas 0 à part
+%% exo: 5 | Craps | TP
+Au craps, on lance deux dés. Si la somme vaut 7 ou 11, on gagne ; 2, 3 ou 12, on perd. Sinon cette somme devient le « point » : on relance jusqu'à refaire le point (gagné) ou obtenir 7 (perdu).
+
+Pour tester ton code, les lancers sont déjà tirés : `S` est la liste des sommes successives.
+?? code points=4
+Écris la fonction `craps(S)` qui renvoie `True` si la partie est gagnée, `False` sinon.
+-- depart
+def craps(S):
+
+-- solution
+def craps(S):
+    if S[0] in [7, 11]:
+        return True
+    if S[0] in [2, 3, 12]:
+        return False
+    point = S[0]
+    i = 1
+    while S[i] != point and S[i] != 7:
+        i = i + 1
+    return S[i] == point
+-- tests
+craps([7]) == True
+craps([11]) == True
+craps([12]) == False
+craps([8, 5, 6, 8]) == True
+craps([8, 5, 6, 7, 8]) == False
+craps([4, 4]) == True
+craps([10, 11, 12, 2, 7]) == False
+-- indice
+Après le premier lancer, on continue tant que le lancer n'est ni le point ni 7.
+?? code points=2
+Avec le module `random`, écris `lancer()` qui renvoie la somme de deux dés à 6 faces.
+-- depart
+from random import randint
+
+def lancer():
+
+-- solution
+from random import randint
+
+def lancer():
+    return randint(1, 6) + randint(1, 6)
+-- tests
+all(2 <= lancer() <= 12 for i in range(500))
+len({lancer() for i in range(2000)}) == 11
+-- indice
+`randint(1, 6)` renvoie un entier entre 1 et 6 compris. `randint(2, 12)` ne convient pas : toutes les sommes n'ont pas la même probabilité.
+?? texte
+Pourquoi faut-il un `while` et pas un `for` pour la deuxième phase du jeu ?
+-- solution
+On ne sait pas à l'avance combien de lancers seront nécessaires : on s'arrête sur une condition (refaire le point ou obtenir 7).
+-- criteres
+- le nombre de lancers n'est pas connu à l'avance
+%% exo: 5 | Suite de Conway en nombres
+On part d'un entier et on calcule la somme des carrés de ses chiffres, puis on recommence. Un nombre est **heureux** si on finit par tomber sur 1. Sinon, on tombe toujours sur 4.
+?? code points=2
+Écris `carres(n)` qui renvoie la somme des carrés des chiffres de `n`, avec `%` et `//`.
+-- depart
+def carres(n):
+
+-- solution
+def carres(n):
+    s = 0
+    while n > 0:
+        s = s + (n % 10) ** 2
+        n = n // 10
+    return s
+-- tests
+carres(19) == 82
+carres(7) == 49
+carres(100) == 1
+carres(0) == 0
+-- indice
+`n % 10` est le dernier chiffre. `n // 10` enlève ce chiffre.
+?? code points=2
+Écris `heureux(n)` qui renvoie `True` si `n` est heureux ($n \geq 1$).
+-- depart
+def heureux(n):
+
+-- solution
+def heureux(n):
+    while n != 1 and n != 4:
+        n = carres(n)
+    return n == 1
+-- tests
+heureux(19) == True
+heureux(4) == False
+heureux(1) == True
+heureux(20) == False
+[n for n in range(1, 33) if heureux(n)] == [1, 7, 10, 13, 19, 23, 28, 31, 32]
+%% ds: 25 | Mini-DS : boucle while | while
+?? sortie points=2
+-- code
+a, b = 20, 6
+while a >= b:
+    a = a - b
+    print(a)
+-- explication
+20 − 6 = 14, 14 − 6 = 8, 8 − 6 = 2. Alors 2 < 6 et on s'arrête.
+?? code points=5
+Range dans `n` le plus petit entier $n \geq 1$ tel que $1 + \frac{1}{2} + \dots + \frac{1}{n} > s$.
+-- depart
+s = 3
+
+-- solution
+s = 3
+n = 1
+h = 1
+while h <= s:
+    n = n + 1
+    h = h + 1 / n
+-- tests
+avec(s=3).n == 11
+avec(s=0.5).n == 1
+avec(s=1).n == 2
+avec(s=5).n == 83
+?? code points=6
+Écris `premier_zero(L)` qui renvoie l'indice du premier 0 de la liste `L`, ou `len(L)` s'il n'y en a pas. Utilise un `while`.
+-- depart
+def premier_zero(L):
+
+-- solution
+def premier_zero(L):
+    i = 0
+    while i < len(L) and L[i] != 0:
+        i = i + 1
+    return i
+-- tests
+premier_zero([3, 0, 5, 0]) == 1
+premier_zero([0]) == 0
+premier_zero([1, 2, 3]) == 3
+premier_zero([]) == 0
+?? texte points=3
+Dans la fonction précédente, pourquoi ne peut-on pas écrire `L[i] != 0 and i < len(L)` ?
+-- solution
+S'il n'y a pas de 0, `i` atteint `len(L)` et Python évalue d'abord `L[i]`, qui n'existe pas : erreur d'indice. Dans l'ordre correct, `i < len(L)` est faux et Python n'évalue pas la suite.
+-- criteres
+- L[i] serait évalué avec un indice hors de la liste
+- évaluation paresseuse de gauche à droite
+?? texte points=4
+Donne un variant de la boucle et conclus sur la terminaison.
+-- solution
+`len(L) - i` est un entier, positif tant qu'on est dans la boucle (car `i < len(L)`), et il diminue de 1 à chaque tour. La boucle termine donc.
+-- criteres
+- la quantité len(L) - i
+- entière, positive et strictement décroissante

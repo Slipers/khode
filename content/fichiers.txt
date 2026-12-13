@@ -1,0 +1,717 @@
+%% module: fichiers
+titre: Fichiers et modules
+court: open, readlines, split, CSV, import
+objectif: Lire des données dans un fichier texte, les convertir et en écrire.
+avant: chaines, fonctions
+%% cours
+## Ouvrir, lire, fermer
+Un fichier texte est une suite de lignes, chacune terminée par le caractère `"\n"`. On l'ouvre avec `open(nom, mode)` :
+
+| Mode | Effet |
+|---|---|
+| `"r"` | lecture (le fichier doit exister) |
+| `"w"` | écriture, **efface** le contenu existant |
+| `"a"` | ajout à la fin |
+
+```python run
+f = open("notes.txt", "w")
+f.write("Ada;18\n")
+f.write("Alan;15\n")
+f.close()
+
+f = open("notes.txt", "r")
+print(f.read())
+f.close()
+```
+
+Un fichier ouvert doit être **fermé**. La syntaxe `with` le fait toute seule, même en cas d'erreur : c'est celle à préférer.
+
+```python run
+with open("notes.txt", "w") as f:
+    f.write("Ada;18\nAlan;15\n")
+with open("notes.txt", "r") as f:
+    lignes = f.readlines()
+print(lignes)
+```
+
+:::piege
+`write` n'ajoute pas de retour à la ligne tout seul, et n'accepte que des **chaînes** : `f.write(str(x) + "\n")`.
+:::
+
+## Trois façons de lire
+| Méthode | Résultat |
+|---|---|
+| `f.read()` | tout le texte dans une seule chaîne |
+| `f.readline()` | la ligne suivante |
+| `f.readlines()` | la liste de toutes les lignes |
+
+On peut aussi parcourir directement le fichier : `for ligne in f:`. Chaque ligne lue contient encore son `"\n"` final.
+
+?? qcm
+Le fichier contient `a`, `b` et `c` sur trois lignes. Que renvoie `f.readlines()` ?
+- [ ] `"a\nb\nc\n"`
+- [x] `["a\n", "b\n", "c\n"]`
+- [ ] `["a", "b", "c"]`
+-- explication
+`readlines` renvoie une **liste**, et les retours à la ligne y sont encore.
+??fin
+
+## Découper une ligne
+Un fichier **CSV** range un enregistrement par ligne, les valeurs étant séparées par un caractère, souvent `,` ou `;`. Deux méthodes de chaînes suffisent :
+
+- `ligne.strip()` enlève les espaces et le `"\n"` aux extrémités ;
+- `ligne.split(";")` découpe et renvoie une liste de chaînes.
+
+```python run
+ligne = "0.5;12.7\n"
+morceaux = ligne.strip().split(";")
+print(morceaux)
+t = float(morceaux[0])
+print(t + 1)
+```
+
+:::retenir Le schéma à connaître
+```python
+temps, conc = [], []
+with open("mesures.csv", "r") as f:
+    lignes = f.readlines()
+for ligne in lignes[1:]:            # on saute la ligne de titres
+    m = ligne.strip().split(";")
+    temps.append(float(m[0]))
+    conc.append(float(m[1]))
+```
+:::
+
+:::piege Tout est du texte
+Ce qu'on lit dans un fichier est toujours une **chaîne**. `"12" + "3"` donne `"123"`. Convertis avec `int` ou `float` avant de calculer.
+:::
+
+## Les modules
+Un module est un fichier de fonctions déjà écrites. Trois façons de l'importer :
+
+```python run
+import math
+print(math.sqrt(16))
+
+import math as m            # avec un surnom
+print(m.pi)
+
+from math import sqrt, cos  # seulement ce qu'il faut
+print(sqrt(9), cos(0))
+```
+
+Évite `from math import *` : on ne sait plus d'où viennent les noms, et l'un d'eux peut en écraser un autre.
+
+| Module | Contenu utile |
+|---|---|
+| `math` | `sqrt`, `exp`, `log`, `cos`, `pi`, `floor` |
+| `random` | `randint(a, b)`, `random()`, `shuffle(L)` |
+| `time` | `time()` pour chronométrer |
+| `copy` | `deepcopy(T)` |
+| `numpy` | tableaux et calculs numériques |
+| `matplotlib.pyplot` | courbes |
+
+## Tracer une courbe
+Le module `matplotlib.pyplot` trace une liste en fonction d'une autre. À savoir écrire sur une copie :
+
+```python
+import matplotlib.pyplot as plt
+
+plt.plot(temps, conc, "o-", label="concentration")
+plt.xlabel("t (s)")
+plt.ylabel("C (mol/L)")
+plt.title("Suivi cinétique")
+plt.legend()
+plt.show()
+```
+
+Les deux listes doivent avoir la **même longueur**. Pour un diagramme : `plt.hist(L, bins=10)` ou `plt.bar(X, H)`.
+%% fiche
+- `with open("f.txt", "r") as f:` ferme tout seul. Modes `"r"`, `"w"` (efface), `"a"` (ajoute).
+- `f.read()` : une chaîne. `f.readlines()` : liste de lignes, avec `"\n"`.
+- `ligne.strip().split(";")` puis `float(...)` ou `int(...)`.
+- Sauter les titres : `lignes[1:]`.
+- `f.write(str(x) + "\n")` : uniquement des chaînes.
+- `import math`, `import numpy as np`, `from math import sqrt`.
+- `plt.plot(X, Y)` : deux listes de même longueur, puis `xlabel`, `ylabel`, `show`.
+%% exo: 1 | Vocabulaire des fichiers | TP
+?? qcm
+Quel mode efface le contenu déjà présent ?
+- [ ] `"r"`
+- [x] `"w"`
+- [ ] `"a"`
+-- explication
+`"w"` (write) repart d'un fichier vide. `"a"` (append) écrit à la suite.
+?? sortie
+-- code
+ligne = "12;5;8\n"
+L = ligne.strip().split(";")
+print(len(L), L[§i:1|2§] + L[0])
+-- explication
+Les morceaux sont des chaînes : `+` les met bout à bout.
+?? sortie
+-- code
+with open("essai.txt", "w") as f:
+    f.write("un")
+    f.write("deux")
+with open("essai.txt", "r") as f:
+    print(f.read())
+-- explication
+`write` n'ajoute aucun retour à la ligne.
+%% exo: 1 | Lire un fichier
+Le code fourni crée le fichier `nombres.txt`, avec un nombre par ligne.
+-- fourni
+with open("nombres.txt", "w") as f:
+    f.write("12\n7\n-3\n20\n")
+?? code
+Range dans `L` la liste des entiers du fichier.
+-- solution
+L = []
+with open("nombres.txt", "r") as f:
+    for ligne in f:
+        L.append(int(ligne))
+-- tests
+L == [12, 7, -3, 20]
+-- indice
+`int("12\n")` marche : la conversion ignore le retour à la ligne.
+?? code
+Écris `somme_fichier(nom)` qui renvoie la somme des entiers contenus dans un fichier de ce type.
+-- depart
+def somme_fichier(nom):
+
+-- solution
+def somme_fichier(nom):
+    s = 0
+    with open(nom, "r") as f:
+        for ligne in f:
+            s = s + int(ligne)
+    return s
+-- tests
+somme_fichier("nombres.txt") == 36
+> f = open("deux.txt", "w")
+> f.write("5\n6\n")
+> f.close()
+somme_fichier("deux.txt") == 11
+%% exo: 1 | Importer un module
+?? qcm
+On a écrit `import numpy as np`. Quelle écriture est correcte ?
+- [ ] `numpy.array([1, 2])`
+- [x] `np.array([1, 2])`
+- [ ] `array([1, 2])`
+-- explication
+Le module n'est connu que sous son surnom `np`.
+?? code
+Écris `distance(x, y)` qui renvoie $\sqrt{x^2 + y^2}$ en important la fonction `sqrt` du module `math`.
+-- solution
+from math import sqrt
+
+def distance(x, y):
+    return sqrt(x ** 2 + y ** 2)
+-- tests
+distance(3, 4) == 5.0
+distance(0, 0) == 0.0
+%% exo: 2 | Écrire dans un fichier | TP
+?? code
+Écris `sauve(L, nom)` qui écrit les éléments de la liste `L` dans un fichier, un par ligne.
+-- depart
+def sauve(L, nom):
+
+-- solution
+def sauve(L, nom):
+    with open(nom, "w") as f:
+        for x in L:
+            f.write(str(x) + "\n")
+-- tests
+> sauve([4, 2.5, "fin"], "s1.txt")
+lit("s1.txt") == "4\n2.5\nfin\n"
+> sauve([], "s2.txt")
+lit("s2.txt") == ""
+?? code
+Écris `ajoute_note(nom, eleve, note)` qui ajoute à la fin du fichier une ligne de la forme `Ada;18`.
+-- depart
+def ajoute_note(nom, eleve, note):
+
+-- solution
+def ajoute_note(nom, eleve, note):
+    with open(nom, "a") as f:
+        f.write(eleve + ";" + str(note) + "\n")
+-- tests
+> sauve(["Alan;15"], "n.txt")
+> ajoute_note("n.txt", "Ada", 18)
+lit("n.txt") == "Alan;15\nAda;18\n"
+> ajoute_note("n.txt", "Max", 9)
+lit("n.txt") == "Alan;15\nAda;18\nMax;9\n"
+%% exo: 2 | Suivi cinétique | TP
+Le fichier contient une ligne de titres, puis le temps (en s) et l'absorbance mesurée.
+-- fourni
+with open("cinetique.csv", "w") as f:
+    f.write("t;A\n0;0.98\n20;0.71\n40;0.52\n60;0.37\n80;0.27\n")
+?? code points=2
+Range les temps dans `T` et les absorbances dans `A` (deux listes de flottants).
+-- solution
+T = []
+A = []
+with open("cinetique.csv", "r") as f:
+    lignes = f.readlines()
+for ligne in lignes[1:]:
+    m = ligne.strip().split(";")
+    T.append(float(m[0]))
+    A.append(float(m[1]))
+-- tests
+T == [0.0, 20.0, 40.0, 60.0, 80.0]
+A == [0.98, 0.71, 0.52, 0.37, 0.27]
+-- indice
+`lignes[1:]` saute la ligne de titres.
+?? code
+D'après la loi de Beer-Lambert, $C = \frac{A}{\varepsilon \ell}$, avec $\varepsilon = 9{,}8 \times 10^4$ et $\ell = 1$. Range dans `C` la liste des concentrations.
+-- solution
+C = [a / 9.8e4 for a in A]
+-- tests
+len(C) == 5
+C[0] == 1e-5
+C[4] == 2.7551020408163264e-06
+?? code points=2
+Écris `vitesses(T, C)` qui renvoie la liste des $v_i = -\frac{C_{i+1} - C_i}{T_{i+1} - T_i}$.
+-- depart
+def vitesses(T, C):
+
+-- solution
+def vitesses(T, C):
+    V = []
+    for i in range(len(T) - 1):
+        V.append(-(C[i + 1] - C[i]) / (T[i + 1] - T[i]))
+    return V
+-- tests
+vitesses([0, 2, 4], [10, 6, 4]) == [2.0, 1.0]
+vitesses([0], [1]) == []
+%% exo: 2 | Compter dans un texte
+-- fourni
+with open("texte.txt", "w") as f:
+    f.write("la boucle for\nla boucle while\n\nla fonction\n")
+?? code
+Écris `nb_lignes(nom)` qui renvoie le nombre de lignes **non vides** du fichier.
+-- depart
+def nb_lignes(nom):
+
+-- solution
+def nb_lignes(nom):
+    nb = 0
+    with open(nom, "r") as f:
+        for ligne in f:
+            if ligne.strip() != "":
+                nb = nb + 1
+    return nb
+-- tests
+nb_lignes("texte.txt") == 3
+> g = open("vide.txt", "w")
+> g.close()
+nb_lignes("vide.txt") == 0
+?? code
+Écris `lignes_avec(nom, mot)` qui renvoie la liste des lignes (sans leur `"\n"`) qui contiennent `mot`.
+-- depart
+def lignes_avec(nom, mot):
+
+-- solution
+def lignes_avec(nom, mot):
+    L = []
+    with open(nom, "r") as f:
+        for ligne in f:
+            if mot in ligne:
+                L.append(ligne.strip())
+    return L
+-- tests
+lignes_avec("texte.txt", "boucle") == ["la boucle for", "la boucle while"]
+lignes_avec("texte.txt", "xyz") == []
+%% exo: 3 | Passagers du Titanic | TP
+Chaque ligne donne le nom, la classe (1, 2 ou 3), l'âge et la survie (1 ou 0) d'un passager fictif.
+-- fourni
+with open("passagers.csv", "w") as f:
+    f.write("nom,classe,age,survie\n")
+    f.write("Allen,1,29,1\nBraund,3,22,0\nCarter,2,40,1\n")
+    f.write("Dooley,3,32,0\nEvans,3,19,1\nFox,1,54,0\n")
+?? code points=2
+Écris `charge(nom)` qui renvoie une liste de dictionnaires, un par passager. Les clés sont les titres de la première ligne, les valeurs restent des chaînes.
+-- depart
+def charge(nom):
+
+-- solution
+def charge(nom):
+    with open(nom, "r") as f:
+        lignes = f.readlines()
+    titres = lignes[0].strip().split(",")
+    P = []
+    for ligne in lignes[1:]:
+        m = ligne.strip().split(",")
+        d = {}
+        for i in range(len(titres)):
+            d[titres[i]] = m[i]
+        P.append(d)
+    return P
+-- tests
+len(charge("passagers.csv")) == 6
+charge("passagers.csv")[0] == {"nom": "Allen", "classe": "1", "age": "29", "survie": "1"}
+charge("passagers.csv")[5]["nom"] == "Fox"
+-- indice
+Découpe d'abord la ligne de titres, puis associe le titre d'indice `i` au morceau d'indice `i`.
+?? code
+Écris `survivants(P)` qui renvoie le nombre de survivants de la liste `P`.
+-- depart
+def survivants(P):
+
+-- solution
+def survivants(P):
+    nb = 0
+    for d in P:
+        if d["survie"] == "1":
+            nb = nb + 1
+    return nb
+-- tests
+survivants(charge("passagers.csv")) == 3
+survivants([]) == 0
+-- indice
+Les valeurs sont des chaînes : compare avec `"1"`.
+?? code points=2
+Écris `par_classe(P)` qui renvoie un dictionnaire associant à chaque classe la liste `[nombre de passagers, nombre de survivants]`.
+-- depart
+def par_classe(P):
+
+-- solution
+def par_classe(P):
+    d = {}
+    for p in P:
+        c = p["classe"]
+        if c not in d:
+            d[c] = [0, 0]
+        d[c][0] = d[c][0] + 1
+        if p["survie"] == "1":
+            d[c][1] = d[c][1] + 1
+    return d
+-- tests
+par_classe(charge("passagers.csv")) == {"1": [2, 1], "3": [3, 1], "2": [1, 1]}
+par_classe([]) == {}
+%% exo: 3 | Statistiques d'une série de mesures | TP
+On mesure plusieurs fois le volume délivré par une pipette. Les mesures sont dans la liste `V`.
+-- fourni
+V = [24.97, 24.96, 24.87, 24.94, 24.98, 24.87, 24.96, 24.98]
+?? code
+Écris `moyenne(L)`.
+-- depart
+def moyenne(L):
+
+-- solution
+def moyenne(L):
+    s = 0
+    for x in L:
+        s = s + x
+    return s / len(L)
+-- tests
+moyenne([1, 2, 6]) == 3.0
+proche(moyenne(V), 24.94125, 1e-9)
+?? code
+Écris `ecart_type(L)` qui renvoie l'écart-type **débiaisé** $s = \sqrt{\frac{1}{n-1}\sum (x_i - \bar{x})^2}$.
+-- depart
+from math import sqrt
+
+def ecart_type(L):
+
+-- solution
+from math import sqrt
+
+def ecart_type(L):
+    m = moyenne(L)
+    s = 0
+    for x in L:
+        s = s + (x - m) ** 2
+    return sqrt(s / (len(L) - 1))
+-- tests
+ecart_type([2, 4]) == 1.4142135623730951
+ecart_type([5, 5, 5]) == 0.0
+ecart_type([1, 2, 3, 4, 5]) == 1.5811388300841898
+-- indice
+Calcule la moyenne **une seule fois**, avant la boucle.
+?? code
+L'incertitude-type sur la moyenne vaut $\frac{s}{\sqrt{n}}$. Écris `resultat(L)` qui renvoie la chaîne `"24.94 +- 0.02"` (deux décimales).
+-- depart
+def resultat(L):
+
+-- solution
+def resultat(L):
+    m = moyenne(L)
+    u = ecart_type(L) / sqrt(len(L))
+    return str(round(m, 2)) + " +- " + str(round(u, 2))
+-- tests
+resultat(V) == "24.94 +- 0.02"
+resultat([2, 4]) == "3.0 +- 1.0"
+%% exo: 4 | Convertir un fichier
+Un appareil produit un fichier avec des virgules décimales et des lignes de commentaire commençant par `#`.
+-- fourni
+with open("brut.txt", "w") as f:
+    f.write("# appareil 12\n0,5 ; 3,25\n# pause\n1,0 ; 4,75\n1,5 ; 6,5\n")
+?? code points=2
+Écris `nombre(ch)` qui convertit une chaîne comme `" 3,25 "` en flottant, sans utiliser `replace`.
+-- depart
+def nombre(ch):
+
+-- solution
+def nombre(ch):
+    r = ""
+    for c in ch:
+        if c == ",":
+            r = r + "."
+        else:
+            r = r + c
+    return float(r)
+-- tests
+nombre(" 3,25 ") == 3.25
+nombre("7") == 7.0
+nombre("-0,5") == -0.5
+-- indice
+`float` ignore les espaces autour du nombre.
+?? code points=3
+Écris `convertit(source, but)` qui crée un fichier CSV propre : sans commentaire, avec des points décimaux et des `,` comme séparateurs. La première ligne de données doit devenir `0.5,3.25`.
+-- depart
+def convertit(source, but):
+
+-- solution
+def convertit(source, but):
+    with open(source, "r") as f:
+        lignes = f.readlines()
+    with open(but, "w") as f:
+        for ligne in lignes:
+            if ligne[0] != "#":
+                m = ligne.strip().split(";")
+                f.write(str(nombre(m[0])) + "," + str(nombre(m[1])) + "\n")
+-- tests
+> convertit("brut.txt", "propre.csv")
+lit("propre.csv") == "0.5,3.25\n1.0,4.75\n1.5,6.5\n"
+lit("brut.txt")[0] == "#"
+%% exo: 4 | Régression linéaire | TP
+On cherche la droite $y = ax + b$ qui passe au mieux par les points $(x_i, y_i)$ :
+$$a = \frac{\text{Cov}(X, Y)}{V(X)}, \qquad b = \bar{y} - a\bar{x}, \qquad r = \frac{\text{Cov}(X, Y)}{\sqrt{V(X)V(Y)}}$$
+avec $\text{Cov}(X, Y) = \frac{1}{n}\sum (x_i - \bar{x})(y_i - \bar{y})$ et $V(X) = \text{Cov}(X, X)$.
+?? code points=2
+Écris `cov(X, Y)`.
+-- depart
+def cov(X, Y):
+
+-- solution
+def cov(X, Y):
+    n = len(X)
+    mx, my = 0, 0
+    for i in range(n):
+        mx = mx + X[i] / n
+        my = my + Y[i] / n
+    s = 0
+    for i in range(n):
+        s = s + (X[i] - mx) * (Y[i] - my)
+    return s / n
+-- tests
+cov([1, 2, 3], [2, 4, 6]) == 1.3333333333333333
+cov([1, 2, 3], [5, 5, 5]) == 0.0
+cov([3, 4, 6, 8], [6.5, 4.2, 11.8, 15.7]) == 8.0375
+?? code points=2
+Écris `regression(X, Y)` qui renvoie le triplet `(a, b, r)`.
+-- depart
+from math import sqrt
+
+def regression(X, Y):
+
+-- solution
+from math import sqrt
+
+def regression(X, Y):
+    c = cov(X, Y)
+    vx = cov(X, X)
+    vy = cov(Y, Y)
+    a = c / vx
+    n = len(X)
+    b = 0
+    for i in range(n):
+        b = b + (Y[i] - a * X[i]) / n
+    return a, b, c / sqrt(vx * vy)
+-- tests
+regression([1, 2, 3], [3, 5, 7]) == (2.0, 1.0, 1.0)
+regression([0, 1, 2], [4, 2, 0]) == (-2.0, 4.0, -1.0)
+-- indice
+$\bar{y} - a\bar{x}$ est la moyenne des $y_i - a x_i$.
+?? texte
+Que peut-on conclure si $r$ est très proche de 1 ? Pourquoi regarder quand même la courbe ?
+-- solution
+Les points sont presque alignés avec une pente positive : le modèle affine est compatible avec les données. Mais un $r$ élevé ne prouve pas que le modèle est bon : une courbure légère ou un point aberrant ne se voient que sur le tracé.
+-- criteres
+- points presque alignés
+- r ne suffit pas, il faut regarder le graphe ou les résidus
+%% exo: 5 | Journal de connexions
+Chaque ligne du fichier est de la forme `heure utilisateur action`, avec l'action `entree` ou `sortie`, dans l'ordre chronologique. L'heure est en minutes.
+-- fourni
+with open("journal.txt", "w") as f:
+    f.write("10 ada entree\n15 max entree\n40 ada sortie\n")
+    f.write("55 zoe entree\n60 ada entree\n70 max sortie\n90 ada sortie\n")
+?? code points=3
+Écris `durees(nom)` qui renvoie un dictionnaire associant à chaque utilisateur sa durée totale de connexion. Une entrée sans sortie n'est pas comptée.
+-- depart
+def durees(nom):
+
+-- solution
+def durees(nom):
+    total = {}
+    debut = {}
+    with open(nom, "r") as f:
+        for ligne in f:
+            m = ligne.strip().split(" ")
+            t, qui, action = int(m[0]), m[1], m[2]
+            if qui not in total:
+                total[qui] = 0
+            if action == "entree":
+                debut[qui] = t
+            else:
+                total[qui] = total[qui] + t - debut[qui]
+    return total
+-- tests
+durees("journal.txt") == {"ada": 60, "max": 55, "zoe": 0}
+-- indice
+Deux dictionnaires : l'heure de la dernière entrée de chacun, et sa durée totale.
+?? code points=3
+Écris `pic(nom)` qui renvoie le plus grand nombre d'utilisateurs connectés en même temps.
+-- depart
+def pic(nom):
+
+-- solution
+def pic(nom):
+    nb = 0
+    meilleur = 0
+    with open(nom, "r") as f:
+        for ligne in f:
+            if ligne.strip().split(" ")[2] == "entree":
+                nb = nb + 1
+            else:
+                nb = nb - 1
+            if nb > meilleur:
+                meilleur = nb
+    return meilleur
+-- tests
+pic("journal.txt") == 3
+> g = open("j2.txt", "w")
+> g.write("1 a entree\n2 a sortie\n3 b entree\n")
+> g.close()
+pic("j2.txt") == 1
+%% exo: 5 | Importer un tableau
+-- fourni
+with open("matrice.csv", "w") as f:
+    f.write("1,2,3\n4,5,6\n")
+with open("irreguliere.csv", "w") as f:
+    f.write("1,2,3\n4,5\n")
+?? code points=2
+Écris `lit_matrice(nom)` qui renvoie la liste de listes d'entiers. Si les lignes n'ont pas toutes la même longueur, renvoie `None`.
+-- depart
+def lit_matrice(nom):
+
+-- solution
+def lit_matrice(nom):
+    M = []
+    with open(nom, "r") as f:
+        for ligne in f:
+            L = []
+            for m in ligne.strip().split(","):
+                L.append(int(m))
+            if len(M) > 0 and len(L) != len(M[0]):
+                return None
+            M.append(L)
+    return M
+-- tests
+lit_matrice("matrice.csv") == [[1, 2, 3], [4, 5, 6]]
+lit_matrice("irreguliere.csv") == None
+?? code points=2
+Écris `ecrit_matrice(M, nom)`, l'opération inverse, sans virgule en fin de ligne.
+-- depart
+def ecrit_matrice(M, nom):
+
+-- solution
+def ecrit_matrice(M, nom):
+    with open(nom, "w") as f:
+        for ligne in M:
+            ch = str(ligne[0])
+            for j in range(1, len(ligne)):
+                ch = ch + "," + str(ligne[j])
+            f.write(ch + "\n")
+-- tests
+> ecrit_matrice([[7, 8], [9, 0]], "m.csv")
+lit("m.csv") == "7,8\n9,0\n"
+lit_matrice("m.csv") == [[7, 8], [9, 0]]
+> ecrit_matrice([[5]], "m1.csv")
+lit("m1.csv") == "5\n"
+%% ds: 25 | Mini-DS : fichiers | fichiers
+-- fourni
+with open("releves.csv", "w") as f:
+    f.write("ville;temp\nLille;4\nNice;14\nBrest;9\nNancy;-2\n")
+?? qcm points=2
+Pourquoi préfère-t-on `with open(…) as f` à `f = open(…)` ?
+- [ ] c'est plus rapide
+- [x] le fichier est fermé automatiquement
+- [ ] les nombres sont convertis automatiquement
+-- explication
+Le fichier est fermé en sortant du bloc, même si une erreur se produit.
+?? code points=6
+Écris `lit_releves(nom)` qui renvoie un dictionnaire `{ville: température}` avec des températures entières.
+-- depart
+def lit_releves(nom):
+
+-- solution
+def lit_releves(nom):
+    d = {}
+    with open(nom, "r") as f:
+        lignes = f.readlines()
+    for ligne in lignes[1:]:
+        m = ligne.strip().split(";")
+        d[m[0]] = int(m[1])
+    return d
+-- tests
+lit_releves("releves.csv") == {"Lille": 4, "Nice": 14, "Brest": 9, "Nancy": -2}
+?? code points=4
+Écris `plus_froide(d)` qui renvoie la ville la plus froide d'un dictionnaire non vide.
+-- depart
+def plus_froide(d):
+
+-- solution
+def plus_froide(d):
+    v = None
+    for ville in d:
+        if v is None or d[ville] < d[v]:
+            v = ville
+    return v
+-- tests
+plus_froide({"Lille": 4, "Nancy": -2, "Nice": 14}) == "Nancy"
+plus_froide({"Brest": 30}) == "Brest"
+?? code points=5
+Écris `alerte(d, seuil, nom)` qui écrit dans un fichier les villes dont la température est strictement inférieure à `seuil`, une par ligne, et renvoie leur nombre.
+-- depart
+def alerte(d, seuil, nom):
+
+-- solution
+def alerte(d, seuil, nom):
+    nb = 0
+    with open(nom, "w") as f:
+        for ville in d:
+            if d[ville] < seuil:
+                f.write(ville + "\n")
+                nb = nb + 1
+    return nb
+-- tests
+alerte({"Lille": 4, "Nice": 14, "Nancy": -2}, 5, "al.txt") == 2
+lit("al.txt") == "Lille\nNancy\n"
+alerte({"Nice": 14}, 0, "al2.txt") == 0
+lit("al2.txt") == ""
+?? texte points=3
+Écris les instructions `matplotlib` pour tracer une liste `C` en fonction d'une liste `T`, avec les noms des axes.
+-- solution
+```python
+import matplotlib.pyplot as plt
+plt.plot(T, C)
+plt.xlabel("T")
+plt.ylabel("C")
+plt.show()
+```
+-- criteres
+- import de matplotlib.pyplot
+- plt.plot(T, C) dans le bon ordre
+- xlabel, ylabel et show

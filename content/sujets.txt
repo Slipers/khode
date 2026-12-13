@@ -1,0 +1,2388 @@
+%% ds: 45 | DS 1 : les bases | variables, conditions, for, while, fonctions
+?? sortie points=2
+-- code
+def f(a, b):
+    while b > 0:
+        a, b = b, a % b
+    return a
+
+print(f(§a:12|18|20§, 8))
+-- explication
+À chaque tour, `a` prend la valeur de `b` et `b` celle du reste. La fonction calcule le PGCD.
+?? code points=3
+Un taxi facture 3 € de prise en charge, 2 € par km pour les 10 premiers kilomètres, puis 1,50 € par km. Écris `prix(d)` pour un trajet de `d` km.
+-- depart
+def prix(d):
+
+-- solution
+def prix(d):
+    if d <= 10:
+        return 3 + 2 * d
+    return 3 + 2 * 10 + 1.5 * (d - 10)
+-- tests
+prix(4) == 11
+prix(10) == 23
+prix(20) == 38.0
+prix(0) == 3
+?? code points=3
+Écris `somme_multiples(n)` qui renvoie la somme des entiers de 1 à `n` compris qui sont multiples de 3 **ou** de 5.
+-- depart
+def somme_multiples(n):
+
+-- solution
+def somme_multiples(n):
+    s = 0
+    for k in range(1, n + 1):
+        if k % 3 == 0 or k % 5 == 0:
+            s = s + k
+    return s
+-- tests
+somme_multiples(10) == 33
+somme_multiples(15) == 60
+somme_multiples(2) == 0
+?? code points=3
+Une balle lâchée d'une hauteur `h` remonte à 70 % de sa hauteur après chaque rebond. Écris `rebonds(h, s)` qui renvoie le nombre de rebonds après lequel la hauteur atteinte est strictement inférieure à `s`.
+-- depart
+def rebonds(h, s):
+
+-- solution
+def rebonds(h, s):
+    n = 0
+    while h >= s:
+        h = 0.7 * h
+        n = n + 1
+    return n
+-- tests
+rebonds(1, 0.5) == 2
+rebonds(1, 2) == 0
+rebonds(10, 0.1) == 13
+?? code points=3
+Écris `somme_div(n)` qui renvoie la somme des diviseurs de $n \geq 2$ autres que $n$.
+-- depart
+def somme_div(n):
+
+-- solution
+def somme_div(n):
+    s = 0
+    for d in range(1, n):
+        if n % d == 0:
+            s = s + d
+    return s
+-- tests
+somme_div(6) == 6
+somme_div(12) == 16
+somme_div(7) == 1
+?? code points=3
+Deux entiers **différents** $a$ et $b$ sont amicaux si chacun est la somme des diviseurs de l'autre (hors lui-même). Écris `amicaux(a, b)`.
+-- depart
+def amicaux(a, b):
+
+-- solution
+def amicaux(a, b):
+    return a != b and somme_div(a) == b and somme_div(b) == a
+-- tests
+amicaux(220, 284) == True
+amicaux(6, 6) == False
+amicaux(10, 8) == False
+?? texte points=3
+`somme_div(n)` fait $n - 1$ tours. Explique comment n'en faire qu'environ $\sqrt{n}$.
+-- solution
+Les diviseurs vont par paires : si $d$ divise $n$, alors $n // d$ aussi. Il suffit de chercher $d$ jusqu'à $\sqrt{n}$ et d'ajouter à la fois $d$ et $n // d$, en faisant attention à $d = 1$ (ne pas ajouter $n$) et au cas $d = n // d$ (ne pas compter deux fois).
+-- criteres
+- les diviseurs vont par paires d et n // d
+- s'arrêter à la racine de n
+%% ds: 60 | DS 2 : listes, chaînes et dictionnaires | listes, chaines, dictionnaires, algolistes
+?? code points=2
+Écris `derniere(c, ch)` qui renvoie l'indice de la **dernière** occurrence du caractère `c` dans la chaîne `ch`, ou `None` s'il n'y est pas.
+-- depart
+def derniere(c, ch):
+
+-- solution
+def derniere(c, ch):
+    r = None
+    for i in range(len(ch)):
+        if ch[i] == c:
+            r = i
+    return r
+-- tests
+derniere("a", "banane") == 3
+derniere("z", "banane") == None
+derniere("b", "b") == 0
+?? code points=3
+Écris `maxi(L)` qui renvoie le couple (maximum, liste de ses indices) d'une liste non vide, en **un seul** parcours.
+-- depart
+def maxi(L):
+
+-- solution
+def maxi(L):
+    m, I = L[0], [0]
+    for i in range(1, len(L)):
+        if L[i] > m:
+            m, I = L[i], [i]
+        elif L[i] == m:
+            I.append(i)
+    return m, I
+-- tests
+maxi([1, -6, 12, 8, 4, -4, 12, 5]) == (12, [2, 6])
+maxi([3]) == (3, [0])
+maxi([-1, -1]) == (-1, [0, 1])
+?? code points=3
+Une absence est notée `None`. Écris `moyenne(N, C)` qui renvoie la moyenne des notes `N` pondérée par les coefficients `C`, sans tenir compte des absences. Renvoie `None` s'il n'y a aucune note.
+-- depart
+def moyenne(N, C):
+
+-- solution
+def moyenne(N, C):
+    s, c = 0, 0
+    for i in range(len(N)):
+        if N[i] is not None:
+            s = s + N[i] * C[i]
+            c = c + C[i]
+    if c == 0:
+        return None
+    return s / c
+-- tests
+moyenne([10, 20], [1, 3]) == 17.5
+moyenne([10, None, 14], [1, 5, 1]) == 12.0
+moyenne([None], [2]) == None
+?? code points=3
+Écris `lettres(ch)` qui renvoie le dictionnaire des nombres d'apparitions des caractères présents dans `ch`.
+-- depart
+def lettres(ch):
+
+-- solution
+def lettres(ch):
+    d = {}
+    for c in ch:
+        if c in d:
+            d[c] = d[c] + 1
+        else:
+            d[c] = 1
+    return d
+-- tests
+lettres("nutella") == {"n": 1, "u": 1, "t": 1, "e": 1, "l": 2, "a": 1}
+lettres("") == {}
+?? code points=4
+Écris `par_effectif(ch)` qui renvoie un dictionnaire associant à chaque nombre d'apparitions la liste des lettres concernées, dans leur ordre d'apparition.
+-- depart
+def par_effectif(ch):
+
+-- solution
+def par_effectif(ch):
+    d = lettres(ch)
+    r = {}
+    for c in d:
+        if d[c] not in r:
+            r[d[c]] = []
+        r[d[c]].append(c)
+    return r
+-- tests
+par_effectif("nutella") == {1: ["n", "u", "t", "e", "a"], 2: ["l"]}
+par_effectif("") == {}
+par_effectif("aabb") == {2: ["a", "b"]}
+?? code points=4
+Écris `danger(L)` qui répète sur une **copie** de `L` : supprimer un maximum et un minimum, jusqu'à ce qu'il reste un ou deux éléments, puis renvoie leur moyenne. La liste est non vide.
+-- depart
+def danger(L):
+
+-- solution
+def danger(L):
+    T = L[:]
+    while len(T) > 2:
+        T.remove(max(T))
+        T.remove(min(T))
+    s = 0
+    for x in T:
+        s = s + x
+    return s / len(T)
+-- tests
+danger([5, 1, 9]) == 5.0
+danger([4, 1, 3, 2]) == 2.5
+danger([7]) == 7.0
+> K = [3, 1, 2]
+> r = danger(K)
+K == [3, 1, 2]
+?? texte points=2
+Quelle grandeur statistique calcule `danger` ? Cette méthode est-elle efficace ?
+-- solution
+La médiane. Chaque tour parcourt la liste pour trouver et supprimer le maximum et le minimum, et il y a $n/2$ tours : coût en $O(n^2)$. Trier d'abord avec un tri fusion coûterait $O(n\log n)$.
+-- criteres
+- la médiane
+- coût quadratique, un tri efficace fait mieux
+%% ds: 60 | DS 3 : tris, récursivité, complexité | tris, recursivite, complexite, algolistes
+Après une course, chaque résultat est un couple `(dossard, temps)`.
+?? code points=3
+Écris `place(R, t)` qui renvoie l'indice où insérer un coureur de temps `t` dans la liste `R` déjà triée par temps croissant. En cas d'égalité, il passe **après** les autres.
+-- depart
+def place(R, t):
+
+-- solution
+def place(R, t):
+    i = 0
+    while i < len(R) and R[i][1] <= t:
+        i = i + 1
+    return i
+-- tests
+place([(4, 10.0), (2, 12.0)], 11.0) == 1
+place([(4, 10.0), (2, 12.0)], 12.0) == 2
+place([], 5.0) == 0
+place([(4, 10.0)], 3.0) == 0
+?? code points=3 interdit=sort
+Écris `classe(L)` qui renvoie une **nouvelle** liste des résultats triée par temps croissant.
+-- depart
+def classe(L):
+
+-- solution
+def classe(L):
+    R = []
+    for d, t in L:
+        i = place(R, t)
+        R = R[:i] + [(d, t)] + R[i:]
+    return R
+-- tests
+classe([(1, 12.5), (2, 11.0), (3, 12.0)]) == [(2, 11.0), (3, 12.0), (1, 12.5)]
+classe([]) == []
+classe([(1, 5.0), (2, 5.0)]) == [(1, 5.0), (2, 5.0)]
+?? texte points=2
+Donne la complexité de `classe` dans le pire des cas pour $n$ coureurs.
+-- solution
+Pour le $k$-ième coureur, `place` et la reconstruction de la liste coûtent $O(k)$. Au total $1 + 2 + \dots + n = O(n^2)$.
+-- criteres
+- O(n²) avec la somme justifiée
+?? code points=3 exige=recursif
+Écris `rang(R, t, g, d)`, **récursive**, qui renvoie le même indice que `place` par dichotomie entre les indices `g` et `d` : tous les coureurs avant `g` ont un temps inférieur ou égal à `t`, tous ceux à partir de `d` un temps strictement supérieur.
+-- depart
+def rang(R, t, g, d):
+
+-- solution
+def rang(R, t, g, d):
+    if g == d:
+        return g
+    m = (g + d) // 2
+    if R[m][1] <= t:
+        return rang(R, t, m + 1, d)
+    return rang(R, t, g, m)
+-- tests
+> S = [(4, 10.0), (2, 12.0), (7, 12.0), (9, 15.0)]
+rang(S, 12.0, 0, 4) == 3
+rang(S, 1.0, 0, 4) == 0
+rang(S, 20.0, 0, 4) == 4
+rang(S, 11.0, 0, 4) == 1
+rang([], 1.0, 0, 0) == 0
+-- indice
+Si le coureur du milieu a un temps inférieur ou égal à `t`, la place est à droite de `m`.
+?? texte points=2
+Combien d'appels au plus pour une liste de 1000 coureurs ? La complexité de `classe` change-t-elle si on utilise `rang` ?
+-- solution
+L'intervalle est divisé par 2 à chaque appel : environ $\log_2(1000) \approx 10$, donc une dizaine d'appels. `classe` reste en $O(n^2)$, car reconstruire la liste coûte toujours $O(n)$ à chaque insertion.
+-- criteres
+- une dizaine d'appels
+- toujours O(n²) à cause de l'insertion
+?? code points=4 exige=recursif interdit=sort
+Écris `tri_fusion(L)`, récursive, qui trie les résultats par temps croissant, avec l'aide d'une fonction `fusion(A, B)` que tu écriras aussi.
+-- depart
+def fusion(A, B):
+
+
+def tri_fusion(L):
+
+-- solution
+def fusion(A, B):
+    R = []
+    i, j = 0, 0
+    while i < len(A) and j < len(B):
+        if A[i][1] <= B[j][1]:
+            R.append(A[i])
+            i = i + 1
+        else:
+            R.append(B[j])
+            j = j + 1
+    return R + A[i:] + B[j:]
+
+
+def tri_fusion(L):
+    if len(L) <= 1:
+        return L[:]
+    m = len(L) // 2
+    return fusion(tri_fusion(L[:m]), tri_fusion(L[m:]))
+-- tests
+fusion([(1, 1.0), (2, 4.0)], [(3, 2.0)]) == [(1, 1.0), (3, 2.0), (2, 4.0)]
+tri_fusion([(1, 12.5), (2, 11.0), (3, 12.0)]) == [(2, 11.0), (3, 12.0), (1, 12.5)]
+tri_fusion([(1, 5.0), (2, 5.0), (3, 1.0)]) == [(3, 1.0), (1, 5.0), (2, 5.0)]
+tri_fusion([]) == []
+?? texte points=3
+Donne la complexité du tri fusion et justifie-la rapidement.
+-- solution
+$O(n \log n)$. Il y a environ $\log_2 n$ niveaux de découpage, car la taille est divisée par 2 à chaque niveau. À chaque niveau, l'ensemble des fusions parcourt les $n$ éléments.
+-- criteres
+- O(n log n)
+- log n niveaux
+- n opérations par niveau
+%% ds: 60 | DS 4 : câbler des villages | graphes, parcours, chemins, gloutons
+On veut relier des villages par la fibre. `G[a][b]` est le coût du câble entre `a` et `b` (graphe non orienté, connexe).
+```graphe
+A @ 0 1
+B @ 1.4 0
+C @ 1.4 2
+D @ 3 0
+E @ 3 2
+A - B 4
+A - C 2
+B - C 1
+B - D 5
+C - E 8
+D - E 3
+```
+-- fourni
+V = {"A": {"B": 4, "C": 2}, "B": {"A": 4, "C": 1, "D": 5},
+     "C": {"A": 2, "B": 1, "E": 8}, "D": {"B": 5, "E": 3}, "E": {"C": 8, "D": 3}}
+?? code points=3
+Écris `cout_total(G)` qui renvoie la somme des coûts de toutes les arêtes, chacune comptée une seule fois.
+-- depart
+def cout_total(G):
+
+-- solution
+def cout_total(G):
+    s = 0
+    for a in G:
+        for b in G[a]:
+            s = s + G[a][b]
+    return s // 2
+-- tests
+cout_total(V) == 23
+cout_total({"A": {}}) == 0
+?? court points=2
+Pour relier $n$ villages au moindre coût, on ne garde que certaines arêtes, sans former de cycle. Combien d'arêtes faut-il garder pour 5 villages ?
+-- reponse
+4
+-- explication
+Un graphe connexe sans cycle (un arbre) à $n$ sommets a $n - 1$ arêtes.
+?? code points=4
+**Algorithme de Prim** : on part d'un village. On ajoute à chaque étape l'arête la moins chère qui relie un village déjà câblé à un village qui ne l'est pas. Écris `arete_min(G, C)` qui renvoie cette arête sous la forme `(a, b)`, où `C` est le dictionnaire des villages câblés et `a` en fait partie.
+-- depart
+def arete_min(G, C):
+
+-- solution
+def arete_min(G, C):
+    m = None
+    for a in C:
+        for b in G[a]:
+            if b not in C and (m is None or G[a][b] < G[m[0]][m[1]]):
+                m = (a, b)
+    return m
+-- tests
+arete_min(V, {"A": True}) == ("A", "C")
+arete_min(V, {"A": True, "C": True}) == ("C", "B")
+arete_min(V, {"A": True, "C": True, "B": True}) == ("B", "D")
+?? code points=4
+En déduire `prim(G, depart)` qui renvoie le couple (liste des arêtes choisies, coût total).
+-- depart
+def prim(G, depart):
+
+-- solution
+def prim(G, depart):
+    C = {depart: True}
+    A = []
+    total = 0
+    while len(C) < len(G):
+        a, b = arete_min(G, C)
+        C[b] = True
+        A.append((a, b))
+        total = total + G[a][b]
+    return A, total
+-- tests
+prim(V, "A") == ([("A", "C"), ("C", "B"), ("B", "D"), ("D", "E")], 11)
+prim(V, "E")[1] == 11
+prim({"A": {}}, "A") == ([], 0)
+?? texte points=2
+Pourquoi dit-on que cet algorithme est glouton ? Donne-t-il ici un résultat optimal ?
+-- solution
+À chaque étape, il prend l'arête la moins chère possible sans jamais revenir sur ses choix. Pour ce problème, on démontre que le résultat est toujours optimal : c'est un arbre couvrant de coût minimal.
+-- criteres
+- meilleur choix local, sans retour en arrière
+- optimal pour ce problème
+?? code points=4
+Une fois le réseau câblé, un signal part de `"A"`. Écris `relais(aretes, s)` qui renvoie un dictionnaire associant à chaque village le nombre de câbles traversés depuis `s`. `aretes` est une liste de couples non orientés formant un arbre.
+-- depart
+from collections import deque
+
+def relais(aretes, s):
+
+-- solution
+from collections import deque
+
+def relais(aretes, s):
+    G = {s: []}
+    for a, b in aretes:
+        if a not in G:
+            G[a] = []
+        if b not in G:
+            G[b] = []
+        G[a].append(b)
+        G[b].append(a)
+    dist = {s: 0}
+    file = deque([s])
+    while len(file) > 0:
+        x = file.popleft()
+        for v in G[x]:
+            if v not in dist:
+                dist[v] = dist[x] + 1
+                file.append(v)
+    return dist
+-- tests
+relais([("A", "C"), ("C", "B"), ("B", "D")], "A") == {"A": 0, "C": 1, "B": 2, "D": 3}
+relais([("A", "C"), ("C", "B"), ("B", "D")], "B") == {"B": 0, "C": 1, "D": 1, "A": 2}
+relais([], "A") == {"A": 0}
+-- indice
+Construis d'abord les listes d'adjacence, puis fais un parcours en largeur.
+?? texte points=2
+L'arbre de coût minimal donne-t-il aussi les plus courts chemins entre tous les villages ? Utilise l'exemple pour les villages A et B.
+-- solution
+Pas en général. Ici, A – B par l'arbre coûte 2 + 1 = 3, mieux que l'arête directe (4), mais C – E par l'arbre coûte 1 + 5 + 3 = 9 alors que l'arête directe coûte 8. L'arbre minimise le coût **total** du câblage, pas chaque trajet.
+-- criteres
+- non
+- un contre-exemple, comme C–E (9 contre 8)
+%% ds: 60 | DS 5 : chaleur dans une barre | numerique, listes, images
+Une barre est découpée en $n$ tranches. Sa température est une liste `T`. Pendant un pas de temps, chaque tranche **intérieure** évolue selon
+$$T_i' = T_i + a\,(T_{i-1} - 2T_i + T_{i+1})$$
+Les deux extrémités restent à température constante.
+?? code points=4
+Écris `etape(T, a)` qui renvoie la **nouvelle** liste des températures après un pas de temps.
+-- depart
+def etape(T, a):
+
+-- solution
+def etape(T, a):
+    R = T[:]
+    for i in range(1, len(T) - 1):
+        R[i] = T[i] + a * (T[i - 1] - 2 * T[i] + T[i + 1])
+    return R
+-- tests
+etape([100, 0, 0, 0], 0.25) == [100, 25.0, 0.0, 0]
+etape([0, 10, 0], 0.5) == [0, 0.0, 0]
+etape([5, 5], 0.25) == [5, 5]
+?? texte points=2
+Pourquoi ne faut-il pas modifier `T` en place ?
+-- solution
+Le calcul de la tranche $i$ utilise l'ancienne température de la tranche $i - 1$. En modifiant `T` en place, on utiliserait sa nouvelle valeur : le résultat serait faux.
+-- criteres
+- l'ancienne valeur du voisin de gauche serait perdue
+?? code points=3
+Écris `ecart(A, B)` qui renvoie la plus grande différence, en valeur absolue, entre les températures de deux listes de même longueur.
+-- depart
+def ecart(A, B):
+
+-- solution
+def ecart(A, B):
+    m = 0
+    for i in range(len(A)):
+        d = abs(A[i] - B[i])
+        if d > m:
+            m = d
+    return m
+-- tests
+ecart([1, 5, 3], [1, 2, 4]) == 3
+ecart([2], [2]) == 0
+ecart([0, 0], [0, 9]) == 9
+?? code points=4
+Écris `stationnaire(T, a, e)` qui répète les étapes jusqu'à ce que l'écart entre deux étapes successives soit inférieur à `e`, et renvoie le couple (températures finales, nombre d'étapes).
+-- depart
+def stationnaire(T, a, e):
+
+-- solution
+def stationnaire(T, a, e):
+    U = etape(T, a)
+    n = 1
+    while ecart(T, U) >= e:
+        T = U
+        U = etape(T, a)
+        n = n + 1
+    return U, n
+-- tests
+stationnaire([0, 0, 0], 0.25, 1e-3) == ([0, 0.0, 0], 1)
+proche(stationnaire([100, 0, 0, 0], 0.25, 1e-9)[0][1], 66.6667, 1e-3)
+proche(stationnaire([100, 0, 0, 0], 0.25, 1e-9)[0][2], 33.3333, 1e-3)
+?? court points=2
+Une barre a ses extrémités à 100 °C et 0 °C. Vers quelle température tend le milieu de la barre ?
+-- reponse
+50
+50 °C
+/^\s*50/
+-- explication
+En régime stationnaire, $T_i$ est la moyenne de ses voisins : le profil est une droite de 100 à 0.
+?? code points=4
+On veut représenter l'évolution par une image : la ligne $k$ contient les températures après $k$ étapes, ramenées de $[0, 100]$ à un entier de $[0, 255]$ avec `int(255 * t / 100)`. Écris `image(T, a, k)` qui renvoie cette image, de `k + 1` lignes.
+-- depart
+def image(T, a, k):
+
+-- solution
+def image(T, a, k):
+    M = []
+    for i in range(k + 1):
+        M.append([int(255 * t / 100) for t in T])
+        T = etape(T, a)
+    return M
+-- tests
+image([100, 0, 0, 0], 0.25, 1) == [[255, 0, 0, 0], [255, 63, 0, 0]]
+len(image([100, 0, 50], 0.25, 9)) == 10
+image([100, 100], 0.2, 0) == [[255, 255]]
+?? texte points=2
+Avec $a = 0{,}6$, les températures oscillent et deviennent absurdes. Comment appelle-t-on ce phénomène, et que faire ?
+-- solution
+La méthode est instable : le pas de temps est trop grand par rapport à la taille des tranches, et les erreurs s'amplifient à chaque étape. Il faut diminuer $a$ (en pratique $a \leq 0{,}5$), donc prendre un pas de temps plus petit.
+-- criteres
+- instabilité numérique
+- réduire le pas de temps
+%% probleme: 60 | La boutique de bonbons | dictionnaires, listes, fonctions, tris
+Une boutique range ses stocks dans un dictionnaire `{article: quantité}`. Les prix sont dans un autre dictionnaire `{article: prix}`.
+-- fourni
+stock = {"ourson": 12, "fraise": 4, "dragée": 1, "réglisse": 7}
+prix = {"ourson": 2, "fraise": 3, "dragée": 5, "réglisse": 1.5}
+!! ### Partie I : Le stock
+?? code
+Écris `total(d)` qui renvoie le nombre total d'articles en stock.
+-- depart
+def total(d):
+
+-- solution
+def total(d):
+    s = 0
+    for a in d:
+        s = s + d[a]
+    return s
+-- tests
+total(stock) == 24
+total({}) == 0
+?? code
+Écris `valeur(d, prix)` qui renvoie la valeur totale du stock.
+-- depart
+def valeur(d, prix):
+
+-- solution
+def valeur(d, prix):
+    s = 0
+    for a in d:
+        s = s + d[a] * prix[a]
+    return s
+-- tests
+valeur(stock, prix) == 51.5
+valeur({}, prix) == 0
+?? code
+Écris `alerte(d, s)` qui renvoie la liste des articles dont la quantité est inférieure ou égale à `s`.
+-- depart
+def alerte(d, s):
+
+-- solution
+def alerte(d, s):
+    return [a for a in d if d[a] <= s]
+-- tests
+alerte(stock, 4) == ["fraise", "dragée"]
+alerte(stock, 0) == []
+?? code
+Écris `ajoute(d, a, q)` qui ajoute `q` exemplaires de l'article `a` au stock, **en place**. L'article peut être nouveau.
+-- depart
+def ajoute(d, a, q):
+
+-- solution
+def ajoute(d, a, q):
+    if a in d:
+        d[a] = d[a] + q
+    else:
+        d[a] = q
+-- tests
+> s = {"ourson": 2}
+> ajoute(s, "ourson", 3)
+> ajoute(s, "sucette", 1)
+s == {"ourson": 5, "sucette": 1}
+?? code points=2
+Écris `fusionne(d1, d2)` qui renvoie le stock total de deux boutiques, sans modifier `d1` ni `d2`.
+-- depart
+def fusionne(d1, d2):
+
+-- solution
+def fusionne(d1, d2):
+    r = {}
+    for a in d1:
+        ajoute(r, a, d1[a])
+    for a in d2:
+        ajoute(r, a, d2[a])
+    return r
+-- tests
+fusionne({"a": 1, "b": 2}, {"b": 3, "c": 4}) == {"a": 1, "b": 5, "c": 4}
+> u = {"a": 1}
+> r = fusionne(u, {"a": 1})
+u == {"a": 1}
+!! ### Partie II : Les commandes
+Une commande est une liste de couples `(article, quantité)`. Un article peut y figurer plusieurs fois.
+?? code points=2
+Écris `regroupe(commande)` qui renvoie le dictionnaire des quantités totales demandées par article.
+-- depart
+def regroupe(commande):
+
+-- solution
+def regroupe(commande):
+    d = {}
+    for a, q in commande:
+        ajoute(d, a, q)
+    return d
+-- tests
+regroupe([("ourson", 2), ("fraise", 1), ("ourson", 3)]) == {"ourson": 5, "fraise": 1}
+regroupe([]) == {}
+?? code points=2
+Écris `possible(d, commande)` qui renvoie `True` si le stock permet d'honorer toute la commande.
+-- depart
+def possible(d, commande):
+
+-- solution
+def possible(d, commande):
+    c = regroupe(commande)
+    for a in c:
+        if a not in d or d[a] < c[a]:
+            return False
+    return True
+-- tests
+possible(stock, [("ourson", 10), ("fraise", 4)]) == True
+possible(stock, [("ourson", 10), ("ourson", 5)]) == False
+possible(stock, [("caramel", 1)]) == False
+possible(stock, []) == True
+-- indice
+Un même article demandé deux fois : compare au total demandé, pas à chaque ligne.
+?? code
+Écris `facture(commande, prix)` qui renvoie le montant à payer, avec 10 % de réduction si le total atteint 20 €.
+-- depart
+def facture(commande, prix):
+
+-- solution
+def facture(commande, prix):
+    s = 0
+    for a, q in commande:
+        s = s + q * prix[a]
+    if s >= 20:
+        s = 0.9 * s
+    return s
+-- tests
+facture([("ourson", 2), ("fraise", 1)], prix) == 7
+facture([("ourson", 10)], prix) == 18.0
+facture([], prix) == 0
+?? code points=2
+Écris `sert(d, commande)` : si la commande est possible, la fonction retire les articles du stock et renvoie `True`. Sinon, elle renvoie `False` **sans rien modifier**.
+-- depart
+def sert(d, commande):
+
+-- solution
+def sert(d, commande):
+    if not possible(d, commande):
+        return False
+    for a, q in commande:
+        d[a] = d[a] - q
+    return True
+-- tests
+> s = {"ourson": 5, "fraise": 1}
+sert(s, [("ourson", 2), ("fraise", 3)]) == False
+s == {"ourson": 5, "fraise": 1}
+sert(s, [("ourson", 2)]) == True
+s == {"ourson": 3, "fraise": 1}
+!! ### Partie III : Le bilan
+?? code points=2
+Écris `journee(d, commandes)` qui traite une liste de commandes dans l'ordre et renvoie le dictionnaire des quantités **réellement vendues** par article.
+-- depart
+def journee(d, commandes):
+
+-- solution
+def journee(d, commandes):
+    ventes = {}
+    for c in commandes:
+        if sert(d, c):
+            for a, q in c:
+                ajoute(ventes, a, q)
+    return ventes
+-- tests
+> s = {"ourson": 5, "fraise": 1}
+journee(s, [[("ourson", 2)], [("ourson", 4)], [("ourson", 3), ("fraise", 1)]]) == {"ourson": 5, "fraise": 1}
+s == {"ourson": 0, "fraise": 0}
+?? code points=2
+Écris `meilleures(ventes)` qui renvoie la liste des articles les plus vendus (tous les ex æquo) d'un dictionnaire non vide.
+-- depart
+def meilleures(ventes):
+
+-- solution
+def meilleures(ventes):
+    m = None
+    for a in ventes:
+        if m is None or ventes[a] > m:
+            m = ventes[a]
+    return [a for a in ventes if ventes[a] == m]
+-- tests
+meilleures({"a": 3, "b": 5, "c": 5}) == ["b", "c"]
+meilleures({"a": 1}) == ["a"]
+?? code points=3 interdit=sort
+Écris `classement(ventes)` qui renvoie la liste des couples `(article, quantité)` par quantité décroissante (dans l'ordre du dictionnaire en cas d'égalité).
+-- depart
+def classement(ventes):
+
+-- solution
+def classement(ventes):
+    R = []
+    for a in ventes:
+        i = 0
+        while i < len(R) and R[i][1] >= ventes[a]:
+            i = i + 1
+        R = R[:i] + [(a, ventes[a])] + R[i:]
+    return R
+-- tests
+classement({"a": 3, "b": 5, "c": 1}) == [("b", 5), ("a", 3), ("c", 1)]
+classement({"a": 2, "b": 2}) == [("a", 2), ("b", 2)]
+classement({}) == []
+-- indice
+Un tri par insertion : place chaque article dans une liste déjà classée.
+?? texte
+Donne la complexité de ton tri pour $n$ articles. Est-ce gênant pour une boutique ?
+-- solution
+$O(n^2)$ pour un tri par insertion. Une boutique a au plus quelques milliers d'articles : quelques millions d'opérations, soit moins d'une seconde. Ce n'est pas gênant.
+-- criteres
+- O(n²)
+- acceptable pour quelques milliers d'articles
+%% probleme: 75 | Le triangle de Pascal, de la RMN aux chemins | listes, tableaux, recursivite, complexite
+En RMN, un proton qui a $n$ voisins équivalents donne un signal de $n + 1$ pics. Leurs intensités sont les nombres de la ligne $n$ du triangle de Pascal.
+```text
+1
+1 1
+1 2 1
+1 3 3 1
+```
+!! ### Partie I : Construire le triangle
+?? code
+Écris `suivante(L)` qui renvoie la ligne suivante du triangle à partir de la ligne `L`.
+-- depart
+def suivante(L):
+
+-- solution
+def suivante(L):
+    R = [1]
+    for i in range(len(L) - 1):
+        R.append(L[i] + L[i + 1])
+    R.append(1)
+    return R
+-- tests
+suivante([1]) == [1, 1]
+suivante([1, 2, 1]) == [1, 3, 3, 1]
+suivante([1, 3, 3, 1]) == [1, 4, 6, 4, 1]
+?? code
+Écris `pascal(n)` qui renvoie la liste des lignes 0 à `n`.
+-- depart
+def pascal(n):
+
+-- solution
+def pascal(n):
+    T = [[1]]
+    for i in range(n):
+        T.append(suivante(T[-1]))
+    return T
+-- tests
+pascal(0) == [[1]]
+pascal(3) == [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1]]
+pascal(10)[10][5] == 252
+?? code
+Écris `complete(T)` qui renvoie un tableau carré, où chaque ligne du triangle `T` est complétée par des 0 à droite.
+-- depart
+def complete(T):
+
+-- solution
+def complete(T):
+    n = len(T)
+    return [T[i] + [0] * (n - len(T[i])) for i in range(n)]
+-- tests
+complete([[1], [1, 1], [1, 2, 1]]) == [[1, 0, 0], [1, 1, 0], [1, 2, 1]]
+complete([[1]]) == [[1]]
+?? code
+Écris `multiplet(n)` qui renvoie la liste des intensités des pics en pourcentage de l'intensité totale, pour `n` voisins.
+-- depart
+def multiplet(n):
+
+-- solution
+def multiplet(n):
+    L = pascal(n)[n]
+    s = 0
+    for x in L:
+        s = s + x
+    return [100 * x / s for x in L]
+-- tests
+multiplet(0) == [100.0]
+multiplet(2) == [25.0, 50.0, 25.0]
+multiplet(3) == [12.5, 37.5, 37.5, 12.5]
+?? court
+Que vaut la somme des nombres de la ligne $n$ du triangle ? (réponds en fonction de `n`)
+-- reponse
+2^n
+2**n
+2ⁿ
+-- explication
+C'est $(1 + 1)^n$ d'après la formule du binôme.
+!! ### Partie II : La version récursive
+On note $\binom{n}{k}$ le nombre de la ligne $n$, colonne $k$. Il vaut 1 si $k = 0$ ou $k = n$, et $\binom{n-1}{k-1} + \binom{n-1}{k}$ sinon.
+?? code exige=recursif
+Écris `binome(n, k)`, récursive, pour $0 \leq k \leq n$.
+-- depart
+def binome(n, k):
+
+-- solution
+def binome(n, k):
+    if k == 0 or k == n:
+        return 1
+    return binome(n - 1, k - 1) + binome(n - 1, k)
+-- tests
+binome(5, 2) == 10
+binome(4, 0) == 1
+binome(0, 0) == 1
+?? code points=2 exige=recursif
+Écris `appels(n, k)`, récursive, qui renvoie le nombre total d'appels à `binome` provoqués par `binome(n, k)`, lui-même compris.
+-- depart
+def appels(n, k):
+
+-- solution
+def appels(n, k):
+    if k == 0 or k == n:
+        return 1
+    return 1 + appels(n - 1, k - 1) + appels(n - 1, k)
+-- tests
+appels(3, 0) == 1
+appels(2, 1) == 3
+appels(5, 2) == 19
+appels(10, 5) == 503
+-- indice
+L'appel lui-même, plus ceux provoqués par les deux appels récursifs.
+?? texte
+On trouve que `appels(n, k)` vaut $2\binom{n}{k} - 1$. Que penses-tu de cette version ?
+-- solution
+Le nombre d'appels est énorme : pour $n = 30$ et $k = 15$, environ 310 millions. Les mêmes coefficients sont recalculés un très grand nombre de fois. La méthode de la partie I, en $O(n^2)$, est bien meilleure.
+-- criteres
+- nombre d'appels exponentiel
+- calculs refaits plusieurs fois
+?? code points=2 exige=recursif
+Écris `binome_memo(n, k, memo)`, récursive, qui range chaque résultat dans le dictionnaire `memo` sous la clé `(n, k)` pour ne jamais le recalculer.
+-- depart
+def binome_memo(n, k, memo):
+
+-- solution
+def binome_memo(n, k, memo):
+    if k == 0 or k == n:
+        return 1
+    if (n, k) not in memo:
+        memo[(n, k)] = binome_memo(n - 1, k - 1, memo) + binome_memo(n - 1, k, memo)
+    return memo[(n, k)]
+-- tests
+binome_memo(40, 20, {}) == 137846528820
+binome_memo(3, 3, {}) == 1
+> m = {}
+> r = binome_memo(4, 2, m)
+m[(4, 2)] == 6
+!! ### Partie III : Des chemins et des images
+Sur une grille, un robot part de la case $(0, 0)$ et ne se déplace que vers la droite ou vers le bas.
+?? code points=2
+Écris `chemins(n, p)` qui renvoie le tableau `C` de taille $n \times p$ où `C[i][j]` est le nombre de chemins de $(0, 0)$ à $(i, j)$.
+-- depart
+def chemins(n, p):
+
+-- solution
+def chemins(n, p):
+    C = [[1] * p for i in range(n)]
+    for i in range(1, n):
+        for j in range(1, p):
+            C[i][j] = C[i - 1][j] + C[i][j - 1]
+    return C
+-- tests
+chemins(3, 3) == [[1, 1, 1], [1, 2, 3], [1, 3, 6]]
+chemins(1, 4) == [[1, 1, 1, 1]]
+chemins(8, 8)[7][7] == 3432
+-- indice
+On arrive en $(i, j)$ par le haut ou par la gauche.
+?? code points=3
+Certaines cases sont des murs. `M[i][j]` vaut 1 pour un mur, 0 sinon ; la case $(0, 0)$ est libre. Écris `chemins_murs(M)` qui renvoie le nombre de chemins jusqu'à la case en bas à droite.
+-- depart
+def chemins_murs(M):
+
+-- solution
+def chemins_murs(M):
+    n, p = len(M), len(M[0])
+    C = [[0] * p for i in range(n)]
+    for i in range(n):
+        for j in range(p):
+            if M[i][j] == 1:
+                C[i][j] = 0
+            elif i == 0 and j == 0:
+                C[i][j] = 1
+            else:
+                if i > 0:
+                    C[i][j] = C[i][j] + C[i - 1][j]
+                if j > 0:
+                    C[i][j] = C[i][j] + C[i][j - 1]
+    return C[n - 1][p - 1]
+-- tests
+chemins_murs([[0, 0, 0], [0, 1, 0], [0, 0, 0]]) == 2
+chemins_murs([[0, 0], [0, 0]]) == 2
+chemins_murs([[0, 1], [1, 0]]) == 0
+chemins_murs([[0, 0, 1], [0, 0, 0]]) == 2
+chemins_murs([[0]]) == 1
+?? code points=2
+Écris `sierpinski(n)` qui renvoie une image de `n` lignes et `n` colonnes : le pixel $(i, j)$ vaut 0 (noir) si $j \leq i$ et si le nombre de la ligne $i$, colonne $j$ du triangle est **impair**, 255 sinon.
+-- depart
+def sierpinski(n):
+
+-- solution
+def sierpinski(n):
+    T = complete(pascal(n - 1))
+    M = [[255] * n for i in range(n)]
+    for i in range(n):
+        for j in range(i + 1):
+            if T[i][j] % 2 == 1:
+                M[i][j] = 0
+    return M
+-- tests
+sierpinski(3) == [[0, 255, 255], [0, 0, 255], [0, 255, 0]]
+sierpinski(1) == [[0]]
+sierpinski(4)[3] == [0, 0, 0, 0]
+-- indice
+Ajoute `afficher_image(sierpinski(64))` et exécute : une surprise t'attend.
+?? texte
+Donne la complexité en temps et en mémoire de `sierpinski(n)`.
+-- solution
+$O(n^2)$ en temps : on calcule environ $n^2/2$ coefficients, puis on remplit $n^2$ pixels. $O(n^2)$ en mémoire pour le tableau et l'image.
+-- criteres
+- O(n²) en temps et en mémoire
+%% probleme: 90 | Le jeu de Marienbad | listes, fonctions, recursivite, binaire, dictionnaires
+Plusieurs tas d'allumettes sont posés sur la table. À son tour, un joueur choisit **un** tas et y prend **autant** d'allumettes qu'il veut (au moins une). Celui qui prend la **dernière** allumette **gagne**. Une position est la liste des tailles des tas, par exemple `[1, 3, 5, 7]`.
+!! ### Partie I : Les règles
+?? code
+Écris `finie(T)` qui renvoie `True` s'il ne reste aucune allumette.
+-- depart
+def finie(T):
+
+-- solution
+def finie(T):
+    for x in T:
+        if x > 0:
+            return False
+    return True
+-- tests
+finie([0, 0]) == True
+finie([0, 1, 0]) == False
+finie([]) == True
+?? code
+Écris `valide(T, i, k)` qui renvoie `True` si prendre `k` allumettes dans le tas `i` est un coup autorisé.
+-- depart
+def valide(T, i, k):
+
+-- solution
+def valide(T, i, k):
+    return 0 <= i < len(T) and 1 <= k <= T[i]
+-- tests
+valide([1, 3], 1, 3) == True
+valide([1, 3], 0, 2) == False
+valide([1, 3], 1, 0) == False
+valide([1, 3], 2, 1) == False
+?? code
+Écris `joue(T, i, k)` qui renvoie la **nouvelle** position après ce coup.
+-- depart
+def joue(T, i, k):
+
+-- solution
+def joue(T, i, k):
+    R = T[:]
+    R[i] = R[i] - k
+    return R
+-- tests
+joue([1, 3, 5], 1, 2) == [1, 1, 5]
+> P = [4]
+> r = joue(P, 0, 4)
+P == [4]
+?? code points=2
+Écris `coups(T)` qui renvoie la liste de tous les coups possibles `(i, k)`, par tas croissant puis par nombre d'allumettes croissant.
+-- depart
+def coups(T):
+
+-- solution
+def coups(T):
+    C = []
+    for i in range(len(T)):
+        for k in range(1, T[i] + 1):
+            C.append((i, k))
+    return C
+-- tests
+coups([1, 2]) == [(0, 1), (1, 1), (1, 2)]
+coups([0, 0]) == []
+len(coups([1, 3, 5, 7])) == 16
+!! ### Partie II : Explorer toutes les parties
+Une position est **gagnante** s'il existe un coup qui mène à une position perdante pour l'adversaire. La position vide est perdante : c'est l'autre qui vient de gagner.
+?? code points=3 exige=recursif
+Écris `gagnante(T)`, récursive, qui renvoie `True` si le joueur dont c'est le tour peut gagner à coup sûr.
+-- depart
+def gagnante(T):
+
+-- solution
+def gagnante(T):
+    for i, k in coups(T):
+        if not gagnante(joue(T, i, k)):
+            return True
+    return False
+-- tests
+gagnante([0]) == False
+gagnante([3]) == True
+gagnante([1, 1]) == False
+gagnante([1, 2]) == True
+gagnante([2, 2]) == False
+gagnante([1, 2, 3]) == False
+-- indice
+Essaie tous les coups. Si l'un d'eux laisse une position **non** gagnante à l'adversaire, c'est gagné.
+?? texte
+Que se passe-t-il pour `gagnante([1, 3, 5, 7])` ?
+-- solution
+Le calcul est très long : il explore toutes les parties possibles, et la même position est étudiée un grand nombre de fois par des chemins différents. Le coût est exponentiel.
+-- criteres
+- explosion du nombre d'appels
+- mêmes positions recalculées
+?? code points=2
+`[3, 0, 1]` et `[1, 3]` sont équivalentes. Écris `cle(T)` qui renvoie un **tuple** des tailles non nulles par ordre croissant. Tu peux utiliser `sorted`.
+-- depart
+def cle(T):
+
+-- solution
+def cle(T):
+    return tuple(sorted([x for x in T if x > 0]))
+-- tests
+cle([3, 0, 1]) == (1, 3)
+cle([0]) == ()
+cle([2, 5, 2]) == (2, 2, 5)
+?? code points=3 exige=recursif
+Écris `gagnante_memo(T, memo)` qui mémorise les résultats dans le dictionnaire `memo`, avec `cle(T)` comme clé.
+-- depart
+def gagnante_memo(T, memo):
+
+-- solution
+def gagnante_memo(T, memo):
+    c = cle(T)
+    if c not in memo:
+        r = False
+        for i, k in coups(T):
+            if not gagnante_memo(joue(T, i, k), memo):
+                r = True
+                break
+        memo[c] = r
+    return memo[c]
+-- tests
+gagnante_memo([1, 3, 5, 7], {}) == False
+gagnante_memo([1, 3, 5, 6], {}) == True
+gagnante_memo([0], {}) == False
+> m = {}
+> r = gagnante_memo([1, 1], m)
+m[(1, 1)] == False
+!! ### Partie III : La stratégie
+Pour additionner **au sens de Nim** deux entiers, on les écrit en binaire et on additionne chaque colonne **sans retenue** : $1 + 1 = 0$. Par exemple $5 \oplus 3 = (101)_2 \oplus (011)_2 = (110)_2 = 6$.
+?? court
+Calcule $5 \oplus 7$.
+-- reponse
+2
+-- explication
+$101 \oplus 111 = 010$.
+?? code points=3 interdit=^
+Écris `nim(a, b)` qui calcule cette somme, sans l'opérateur `^`.
+-- depart
+def nim(a, b):
+
+-- solution
+def nim(a, b):
+    r = 0
+    poids = 1
+    while a > 0 or b > 0:
+        if a % 2 != b % 2:
+            r = r + poids
+        a = a // 2
+        b = b // 2
+        poids = 2 * poids
+    return r
+-- tests
+nim(5, 3) == 6
+nim(5, 7) == 2
+nim(9, 9) == 0
+nim(0, 12) == 12
+-- indice
+Compare les derniers bits, puis divise les deux nombres par 2. Le poids du bit double à chaque tour.
+?? code
+Écris `somme_nim(T)` qui calcule la somme de Nim de tous les tas.
+-- depart
+def somme_nim(T):
+
+-- solution
+def somme_nim(T):
+    s = 0
+    for x in T:
+        s = nim(s, x)
+    return s
+-- tests
+somme_nim([1, 3, 5, 7]) == 0
+somme_nim([1, 3, 5, 6]) == 1
+somme_nim([]) == 0
+?? texte
+On admet qu'une position est **perdante** exactement quand sa somme de Nim est nulle. Compare le coût de ce test avec celui de la partie II.
+-- solution
+`somme_nim` parcourt les tas une fois, avec une boucle sur les bits de chaque taille : $O(n\log m)$ pour $n$ tas d'au plus $m$ allumettes. C'est immédiat, alors que la partie II explore un nombre de positions qui explose avec la taille et le nombre de tas.
+-- criteres
+- un seul parcours des tas
+- sans explorer les parties
+?? code points=3
+Écris `coup_gagnant(T)` qui renvoie le premier coup `(i, k)`, dans l'ordre de `coups(T)`, qui mène à une position de somme nulle, ou `None` s'il n'y en a pas.
+-- depart
+def coup_gagnant(T):
+
+-- solution
+def coup_gagnant(T):
+    for i, k in coups(T):
+        if somme_nim(joue(T, i, k)) == 0:
+            return (i, k)
+    return None
+-- tests
+coup_gagnant([1, 3, 5, 6]) == (0, 1)
+coup_gagnant([1, 3, 5, 7]) == None
+coup_gagnant([4]) == (0, 4)
+coup_gagnant([2, 5]) == (1, 3)
+?? code points=3
+Le joueur 0 joue un coup gagnant s'il y en a un, sinon le premier coup de `coups(T)`. Le joueur 1 joue toujours le premier coup de `coups(T)`. Le joueur 0 commence. Écris `vainqueur(T)` qui simule la partie et renvoie 0 ou 1.
+-- depart
+def vainqueur(T):
+
+-- solution
+def vainqueur(T):
+    joueur = 0
+    while not finie(T):
+        c = coups(T)[0]
+        if joueur == 0 and coup_gagnant(T) is not None:
+            c = coup_gagnant(T)
+        T = joue(T, c[0], c[1])
+        joueur = 1 - joueur
+    return 1 - joueur
+-- tests
+vainqueur([4]) == 0
+vainqueur([1, 1]) == 1
+vainqueur([1, 3, 5, 6]) == 0
+vainqueur([2, 5, 1]) == 0
+-- indice
+Le vainqueur est celui qui vient de jouer quand la position devient vide.
+%% probleme: 90 | Casser un code secret | chaines, dictionnaires, algolistes, fonctions
+On chiffre des textes formés uniquement de lettres minuscules sans accent ni espace. `ord(c)` donne le code d'un caractère, `chr(n)` le caractère de code `n`, et `ord("a")` vaut 97.
+-- fourni
+TEXTE = ("le renard entre dans le verger des que le soleil se leve et cherche les restes de "
+         "la veille pres de la cabane entre les herbes hautes et les vieilles pierres seches "
+         "le fermier regarde de sa fenetre cette petite bete rousse qui ne semble guere le "
+         "craindre et repense aux histoires que lui racontait sa grand mere pendant les "
+         "longues soirees de decembre quand le vent de mer secouait les volets de bois").replace(" ", "")
+!! ### Partie I : Le code de César
+Chaque lettre est décalée de `k` rangs dans l'alphabet, en revenant à `a` après `z`.
+?? code
+Écris `rang(c)` qui renvoie le rang d'une lettre : 0 pour `a`, 25 pour `z`.
+-- depart
+def rang(c):
+
+-- solution
+def rang(c):
+    return ord(c) - ord("a")
+-- tests
+rang("a") == 0
+rang("z") == 25
+rang("e") == 4
+?? code
+Écris `decale(c, k)` qui renvoie la lettre `c` décalée de `k` rangs. `k` peut être négatif.
+-- depart
+def decale(c, k):
+
+-- solution
+def decale(c, k):
+    return chr((rang(c) + k) % 26 + ord("a"))
+-- tests
+decale("a", 3) == "d"
+decale("y", 3) == "b"
+decale("b", -3) == "y"
+decale("m", 26) == "m"
+?? code
+Écris `cesar(t, k)` qui chiffre un texte.
+-- depart
+def cesar(t, k):
+
+-- solution
+def cesar(t, k):
+    r = ""
+    for c in t:
+        r = r + decale(c, k)
+    return r
+-- tests
+cesar("zebre", 1) == "afcsf"
+cesar("afcsf", -1) == "zebre"
+cesar("", 5) == ""
+?? court
+Combien y a-t-il de clés différentes qui modifient vraiment le texte ?
+-- reponse
+25
+-- explication
+Les décalages de 1 à 25. Un décalage de 26 ne change rien.
+!! ### Partie II : L'attaque par les fréquences
+En français, la lettre `e` est de loin la plus fréquente.
+?? code
+Écris `effectifs(t)` qui renvoie une liste de 26 entiers : le nombre d'apparitions de chaque lettre.
+-- depart
+def effectifs(t):
+
+-- solution
+def effectifs(t):
+    E = [0] * 26
+    for c in t:
+        E[rang(c)] = E[rang(c)] + 1
+    return E
+-- tests
+effectifs("abba")[:3] == [2, 2, 0]
+effectifs("zoo")[25] == 1
+sum(effectifs(TEXTE)) == len(TEXTE)
+?? code points=2
+Écris `trouve_cle(t)` qui renvoie la clé probable d'un texte chiffré par César, en supposant que la lettre la plus fréquente correspond à `e`.
+-- depart
+def trouve_cle(t):
+
+-- solution
+def trouve_cle(t):
+    E = effectifs(t)
+    m = 0
+    for i in range(26):
+        if E[i] > E[m]:
+            m = i
+    return (m - 4) % 26
+-- tests
+trouve_cle(cesar(TEXTE, 7)) == 7
+trouve_cle(cesar(TEXTE, 24)) == 24
+trouve_cle("bbba") == 23
+-- indice
+Cherche le rang de la lettre la plus fréquente, puis le décalage depuis `e` (rang 4), modulo 26.
+?? texte
+Pourquoi cette attaque peut-elle échouer sur un texte court ?
+-- solution
+Sur peu de lettres, les fréquences observées peuvent être très différentes des fréquences moyennes du français : `e` n'est pas forcément la lettre la plus fréquente.
+-- criteres
+- fréquences peu représentatives sur un petit texte
+!! ### Partie III : Le chiffre de Vigenère
+La clé est un **mot**. La première lettre du texte est décalée du rang de la première lettre de la clé, la deuxième du rang de la deuxième, etc., en répétant la clé. Avec la clé `bac`, les décalages sont 1, 0, 2, 1, 0, 2…
+?? code points=2
+Écris `vigenere(t, cle)` qui chiffre le texte.
+-- depart
+def vigenere(t, cle):
+
+-- solution
+def vigenere(t, cle):
+    r = ""
+    for i in range(len(t)):
+        r = r + decale(t[i], rang(cle[i % len(cle)]))
+    return r
+-- tests
+vigenere("aaaaa", "bac") == "bacba"
+vigenere("zebre", "b") == "afcsf"
+vigenere("bonjour", "cle") == "dzrlzyt"
+-- indice
+`i % len(cle)` donne la position dans la clé.
+?? code points=2
+Écris `dechiffre(t, cle)`.
+-- depart
+def dechiffre(t, cle):
+
+-- solution
+def dechiffre(t, cle):
+    r = ""
+    for i in range(len(t)):
+        r = r + decale(t[i], -rang(cle[i % len(cle)]))
+    return r
+-- tests
+dechiffre("bacba", "bac") == "aaaaa"
+dechiffre(vigenere(TEXTE, "renard"), "renard") == TEXTE
+?? code
+Si la clé a `p` lettres, une lettre sur `p` est chiffrée avec le même décalage. Écris `extrait(t, p, d)` qui renvoie les lettres d'indices `d`, `d + p`, `d + 2p`…
+-- depart
+def extrait(t, p, d):
+
+-- solution
+def extrait(t, p, d):
+    r = ""
+    for i in range(d, len(t), p):
+        r = r + t[i]
+    return r
+-- tests
+extrait("abcdefgh", 3, 0) == "adg"
+extrait("abcdefgh", 3, 2) == "cf"
+extrait("abc", 5, 4) == ""
+?? code points=3
+Écris `casse(t, p)` qui renvoie la clé probable d'un texte chiffré avec une clé de longueur `p`.
+-- depart
+def casse(t, p):
+
+-- solution
+def casse(t, p):
+    cle = ""
+    for d in range(p):
+        cle = cle + chr(trouve_cle(extrait(t, p, d)) + ord("a"))
+    return cle
+-- tests
+casse(vigenere(TEXTE, "cle"), 3) == "cle"
+casse(vigenere(TEXTE, "lune"), 4) == "lune"
+-- indice
+Chaque extrait est un simple code de César : `trouve_cle` donne le rang d'une lettre de la clé.
+!! ### Partie IV : La longueur de la clé
+L'**indice de coïncidence** d'un texte de $n$ lettres est $\sum_{i} \frac{e_i(e_i - 1)}{n(n - 1)}$, où $e_i$ est l'effectif de la lettre $i$. Il vaut environ 0,04 pour des lettres au hasard, 0,08 pour du français, et 0,11 pour notre texte, riche en `e`. Un décalage de César ne le change pas.
+?? code points=2
+Écris `indice(t)` pour un texte d'au moins deux lettres.
+-- depart
+def indice(t):
+
+-- solution
+def indice(t):
+    n = len(t)
+    s = 0
+    for e in effectifs(t):
+        s = s + e * (e - 1)
+    return s / (n * (n - 1))
+-- tests
+indice("aaaa") == 1.0
+indice("abcd") == 0.0
+indice("aabb") == 0.3333333333333333
+indice(TEXTE) > 0.1
+?? code points=3
+Écris `longueur_cle(t, pmax)` qui renvoie le plus petit `p` entre 1 et `pmax` pour lequel la **moyenne** des indices des `p` extraits dépasse 0,09, ou `None`.
+-- depart
+def longueur_cle(t, pmax):
+
+-- solution
+def longueur_cle(t, pmax):
+    for p in range(1, pmax + 1):
+        s = 0
+        for d in range(p):
+            s = s + indice(extrait(t, p, d))
+        if s / p > 0.09:
+            return p
+    return None
+-- tests
+longueur_cle(TEXTE, 5) == 1
+longueur_cle(vigenere(TEXTE, "cle"), 6) == 3
+longueur_cle(vigenere(TEXTE, "lune"), 6) == 4
+?? texte
+Que devient cette attaque si la clé est aléatoire et aussi longue que le texte ?
+-- solution
+Chaque lettre a son propre décalage au hasard : chaque extrait ne contient qu'une lettre, et les fréquences ne donnent plus aucune information. Si la clé n'est utilisée qu'une fois, le chiffrement (masque jetable) est incassable.
+-- criteres
+- un décalage différent pour chaque lettre
+- les fréquences ne renseignent plus
+%% probleme: 110 | Le recadrage intelligent | images, tableaux, algolistes, complexite
+Pour réduire la largeur d'une photo sans l'écraser ni la couper, on retire les pixels **les moins importants**. Une image est une liste de lignes, en niveaux de gris, avec au moins 2 lignes et 2 colonnes.
+!! ### Partie I : L'énergie d'un pixel
+?? code
+Écris `gradient_h(M, i, j)` qui renvoie $|M_{i,j+1} - M_{i,j-1}|$. Si un des deux voisins n'existe pas, on le remplace par le pixel $(i, j)$ lui-même.
+-- depart
+def gradient_h(M, i, j):
+
+-- solution
+def gradient_h(M, i, j):
+    g, d = M[i][j], M[i][j]
+    if j > 0:
+        g = M[i][j - 1]
+    if j < len(M[0]) - 1:
+        d = M[i][j + 1]
+    return abs(d - g)
+-- tests
+gradient_h([[1, 5, 12], [0, 0, 0]], 0, 1) == 11
+gradient_h([[1, 5, 12], [0, 0, 0]], 0, 0) == 4
+gradient_h([[1, 5, 12], [0, 0, 0]], 0, 2) == 7
+?? code
+Écris de même `gradient_v(M, i, j)`, avec les voisins du dessus et du dessous.
+-- depart
+def gradient_v(M, i, j):
+
+-- solution
+def gradient_v(M, i, j):
+    h, b = M[i][j], M[i][j]
+    if i > 0:
+        h = M[i - 1][j]
+    if i < len(M) - 1:
+        b = M[i + 1][j]
+    return abs(b - h)
+-- tests
+gradient_v([[1, 2], [5, 2], [9, 0]], 1, 0) == 8
+gradient_v([[1, 2], [5, 2], [9, 0]], 0, 0) == 4
+gradient_v([[1, 2], [5, 2], [9, 0]], 2, 1) == 2
+?? code
+L'énergie d'un pixel est la somme des deux gradients. Écris `energie(M)` qui renvoie le tableau des énergies.
+-- depart
+def energie(M):
+
+-- solution
+def energie(M):
+    n, p = len(M), len(M[0])
+    return [[gradient_h(M, i, j) + gradient_v(M, i, j) for j in range(p)] for i in range(n)]
+-- tests
+energie([[1, 1], [1, 1]]) == [[0, 0], [0, 0]]
+energie([[0, 10], [0, 10]]) == [[10, 10], [10, 10]]
+energie([[0, 0, 9], [0, 0, 9]]) == [[0, 9, 9], [0, 9, 9]]
+?? texte
+Quels pixels ont une énergie faible ? Pourquoi sont-ils de bons candidats à la suppression ?
+-- solution
+Les pixels des zones unies (ciel, mur), qui ressemblent à leurs voisins. Les retirer se voit peu, alors que les pixels de forte énergie forment les contours des objets.
+-- criteres
+- zones unies
+- leur suppression se voit peu
+!! ### Partie II : Retirer une colonne
+?? code points=2
+Écris `colonne_min(E)` qui renvoie l'indice de la colonne dont la somme des énergies est la plus petite (la première en cas d'égalité).
+-- depart
+def colonne_min(E):
+
+-- solution
+def colonne_min(E):
+    jm, sm = 0, None
+    for j in range(len(E[0])):
+        s = 0
+        for i in range(len(E)):
+            s = s + E[i][j]
+        if sm is None or s < sm:
+            jm, sm = j, s
+    return jm
+-- tests
+colonne_min([[3, 1, 2], [3, 1, 0]]) == 1
+colonne_min([[5, 5], [5, 5]]) == 0
+colonne_min([[9, 8, 1]]) == 2
+?? code
+Écris `retire_colonne(M, j)` qui renvoie une nouvelle image sans la colonne `j`.
+-- depart
+def retire_colonne(M, j):
+
+-- solution
+def retire_colonne(M, j):
+    return [ligne[:j] + ligne[j + 1:] for ligne in M]
+-- tests
+retire_colonne([[1, 2, 3], [4, 5, 6]], 1) == [[1, 3], [4, 6]]
+retire_colonne([[1, 2, 3], [4, 5, 6]], 0) == [[2, 3], [5, 6]]
+retire_colonne([[1, 2, 3], [4, 5, 6]], 2) == [[1, 2], [4, 5]]
+?? texte
+Quel est le défaut de cette méthode ?
+-- solution
+Une colonne entière traverse presque toujours un objet à un endroit : on casse alors les lignes obliques et les contours, ce qui se voit.
+-- criteres
+- la colonne coupe des objets
+!! ### Partie III : Retirer une couture
+Une **couture** est un chemin de haut en bas qui prend un pixel par ligne. On la représente par la liste `c` des colonnes : `c[i]` est la colonne choisie à la ligne `i`. Deux colonnes successives diffèrent d'au plus 1.
+?? code
+Écris `valide(c, p)` qui renvoie `True` si `c` est une couture pour une image de `p` colonnes.
+-- depart
+def valide(c, p):
+
+-- solution
+def valide(c, p):
+    for i in range(len(c)):
+        if c[i] < 0 or c[i] >= p:
+            return False
+        if i > 0 and abs(c[i] - c[i - 1]) > 1:
+            return False
+    return True
+-- tests
+valide([1, 2, 2, 1], 3) == True
+valide([0, 2], 3) == False
+valide([2, 3], 3) == False
+valide([0, -1], 3) == False
+?? code points=2
+Écris `glouton(E)` : on part du pixel de plus faible énergie de la première ligne, puis on va à chaque fois vers le pixel le moins énergétique parmi les trois du dessous (le plus à gauche en cas d'égalité). Renvoie la couture.
+-- depart
+def glouton(E):
+
+-- solution
+def glouton(E):
+    n, p = len(E), len(E[0])
+    j = 0
+    for k in range(p):
+        if E[0][k] < E[0][j]:
+            j = k
+    c = [j]
+    for i in range(1, n):
+        m = None
+        for k in range(j - 1, j + 2):
+            if 0 <= k < p and (m is None or E[i][k] < E[i][m]):
+                m = k
+        j = m
+        c.append(j)
+    return c
+-- tests
+glouton([[3, 1, 2], [5, 4, 0], [1, 9, 9]]) == [1, 2, 1]
+glouton([[0, 5], [1, 1]]) == [0, 0]
+glouton([[2, 1]]) == [1]
+?? court
+Pour `E = [[1, 2, 9], [9, 9, 0]]`, quel est le coût total de la couture du glouton ?
+-- reponse
+10
+-- explication
+Il part de la colonne 0 (énergie 1) et ne peut atteindre que les colonnes 0 et 1, d'énergie 9 : total 10. La couture [1, 2] coûte seulement 2.
+!! On note $S_{i,j}$ le coût minimal d'une couture qui va de la première ligne jusqu'au pixel $(i, j)$. On a $S_{0,j} = E_{0,j}$, et $S_{i,j} = E_{i,j} + \min(S_{i-1,j-1},\ S_{i-1,j},\ S_{i-1,j+1})$ (en ignorant ce qui sort de l'image).
+?? code points=3
+Écris `cumuls(E)` qui renvoie le tableau $S$.
+-- depart
+def cumuls(E):
+
+-- solution
+def cumuls(E):
+    n, p = len(E), len(E[0])
+    S = [ligne[:] for ligne in E]
+    for i in range(1, n):
+        for j in range(p):
+            m = S[i - 1][j]
+            if j > 0 and S[i - 1][j - 1] < m:
+                m = S[i - 1][j - 1]
+            if j < p - 1 and S[i - 1][j + 1] < m:
+                m = S[i - 1][j + 1]
+            S[i][j] = E[i][j] + m
+    return S
+-- tests
+cumuls([[1, 2, 9], [9, 9, 0]]) == [[1, 2, 9], [10, 10, 2]]
+cumuls([[3, 1, 2], [5, 4, 0], [1, 9, 9]]) == [[3, 1, 2], [6, 5, 1], [6, 10, 10]]
+cumuls([[4, 5]]) == [[4, 5]]
+?? code points=3
+Écris `couture(S)` : pars du plus petit $S$ de la dernière ligne, puis **remonte** chaque fois vers le plus petit des trois du dessus (le plus à gauche en cas d'égalité). Renvoie la couture dans l'ordre du haut vers le bas.
+-- depart
+def couture(S):
+
+-- solution
+def couture(S):
+    n, p = len(S), len(S[0])
+    j = 0
+    for k in range(p):
+        if S[n - 1][k] < S[n - 1][j]:
+            j = k
+    c = [j]
+    for i in range(n - 2, -1, -1):
+        m = None
+        for k in range(j - 1, j + 2):
+            if 0 <= k < p and (m is None or S[i][k] < S[i][m]):
+                m = k
+        j = m
+        c.append(j)
+    return c[::-1]
+-- tests
+couture([[1, 2, 9], [10, 10, 2]]) == [1, 2]
+couture([[3, 1, 2], [6, 5, 1], [6, 10, 10]]) == [1, 1, 0]
+couture([[4, 5]]) == [0]
+-- indice
+Même idée que le glouton, mais de bas en haut dans `S`. Pense à retourner la liste.
+?? code points=3
+Écris `retrecit(M, k)` qui retire `k` coutures de coût minimal, l'une après l'autre, en recalculant l'énergie à chaque fois.
+-- depart
+def retrecit(M, k):
+
+-- solution
+def retrecit(M, k):
+    for e in range(k):
+        c = couture(cumuls(energie(M)))
+        M = [M[i][:c[i]] + M[i][c[i] + 1:] for i in range(len(M))]
+    return M
+-- tests
+retrecit([[0, 0, 9, 9], [0, 0, 9, 9]], 1) == [[0, 9, 9], [0, 9, 9]]
+retrecit([[5, 5, 5], [5, 5, 5]], 2) == [[5], [5]]
+retrecit([[1, 2], [3, 4]], 0) == [[1, 2], [3, 4]]
+?? texte points=2
+Donne la complexité de `retrecit` pour une image $n \times p$, puis explique pourquoi on n'essaie pas toutes les coutures possibles.
+-- solution
+Chaque couture demande $O(np)$ pour l'énergie, les cumuls et la copie : $O(knp)$ au total. Il y a environ $p \times 3^{n-1}$ coutures : les essayer toutes est impossible. La programmation dynamique évite cela en gardant le meilleur coût pour chaque pixel.
+-- criteres
+- O(k n p)
+- nombre de coutures exponentiel en n
+%% probleme: 100 | Le labyrinthe | tableaux, parcours, graphes, recursivite
+Un labyrinthe de `n` × `p` **salles** est un tableau `L` de $2n + 1$ lignes et $2p + 1$ colonnes. `L[a][b]` vaut 0 pour un mur, 1 pour un passage. La salle $(i, j)$ est la case $(2i + 1,\ 2j + 1)$ du tableau.
+-- fourni
+from random import randrange
+!! ### Partie I : Creuser
+?? code
+Écris `plein(n, p)` qui renvoie le tableau d'un labyrinthe où tout est mur.
+-- depart
+def plein(n, p):
+
+-- solution
+def plein(n, p):
+    return [[0] * (2 * p + 1) for a in range(2 * n + 1)]
+-- tests
+plein(1, 1) == [[0, 0, 0], [0, 0, 0], [0, 0, 0]]
+len(plein(3, 5)) == 7
+len(plein(3, 5)[0]) == 11
+> A = plein(1, 1)
+> A[0][0] = 1
+A[1][0] == 0
+?? code
+Écris `voisines(i, j, n, p)` qui renvoie la liste des salles voisines de la salle $(i, j)$, dans l'ordre haut, bas, gauche, droite.
+-- depart
+def voisines(i, j, n, p):
+
+-- solution
+def voisines(i, j, n, p):
+    V = []
+    for a, b in [(i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)]:
+        if 0 <= a < n and 0 <= b < p:
+            V.append((a, b))
+    return V
+-- tests
+voisines(0, 0, 2, 2) == [(1, 0), (0, 1)]
+voisines(1, 1, 3, 3) == [(0, 1), (2, 1), (1, 0), (1, 2)]
+voisines(0, 0, 1, 1) == []
+?? code points=2
+Écris `ouvre(L, s, t)` qui creuse en place la salle `s`, la salle voisine `t` et le mur qui les sépare. `s` et `t` sont des couples.
+-- depart
+def ouvre(L, s, t):
+
+-- solution
+def ouvre(L, s, t):
+    L[2 * s[0] + 1][2 * s[1] + 1] = 1
+    L[2 * t[0] + 1][2 * t[1] + 1] = 1
+    L[s[0] + t[0] + 1][s[1] + t[1] + 1] = 1
+-- tests
+> B = plein(1, 2)
+> ouvre(B, (0, 0), (0, 1))
+B == [[0, 0, 0, 0, 0], [0, 1, 1, 1, 0], [0, 0, 0, 0, 0]]
+> C = plein(2, 1)
+> ouvre(C, (1, 0), (0, 0))
+C == [[0, 0, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 0, 0]]
+-- indice
+Le mur est au milieu des deux salles : sa ligne est $\frac{(2i + 1) + (2i' + 1)}{2} = i + i' + 1$.
+!! ### Partie II : Fabriquer un labyrinthe
+On creuse par un parcours en **profondeur** aléatoire : depuis une salle, on choisit au hasard une voisine pas encore creusée, on l'ouvre, et on recommence depuis elle. Bloqué, on revient en arrière.
+?? code
+Écris `intactes(L, i, j)` qui renvoie la liste des salles voisines de $(i, j)$ pas encore creusées.
+-- depart
+def intactes(L, i, j):
+
+-- solution
+def intactes(L, i, j):
+    n, p = len(L) // 2, len(L[0]) // 2
+    return [(a, b) for a, b in voisines(i, j, n, p) if L[2 * a + 1][2 * b + 1] == 0]
+-- tests
+intactes(plein(2, 2), 0, 0) == [(1, 0), (0, 1)]
+> B = plein(2, 2)
+> ouvre(B, (0, 0), (0, 1))
+intactes(B, 0, 0) == [(1, 0)]
+intactes(B, 0, 1) == [(1, 1)]
+?? code points=3 exige=recursif
+Écris `creuse(L, i, j)`, **récursive** : tant que la salle $(i, j)$ a des voisines intactes, elle en choisit une au hasard avec `randrange`, l'ouvre, et lance `creuse` depuis celle-ci.
+-- depart
+def creuse(L, i, j):
+
+-- solution
+def creuse(L, i, j):
+    V = intactes(L, i, j)
+    while len(V) > 0:
+        s = V[randrange(len(V))]
+        ouvre(L, (i, j), s)
+        creuse(L, s[0], s[1])
+        V = intactes(L, i, j)
+-- tests
+> A = plein(1, 3)
+> creuse(A, 0, 0)
+A == [[0] * 7, [0, 1, 1, 1, 1, 1, 0], [0] * 7]
+> B = plein(4, 5)
+> creuse(B, 0, 0)
+sum([sum(ligne) for ligne in B]) == 39
+-- indice
+Après chaque appel récursif, la liste des voisines intactes a changé : recalcule-la.
+?? court
+Dans un labyrinthe de $n \times p$ salles ainsi creusé, combien de murs a-t-on ouverts entre les salles ?
+-- reponse
+np-1
+np - 1
+n*p-1
+n*p - 1
+n×p - 1
+n×p−1
+/^\s*n\s*[*×x.]?\s*p\s*[-−]\s*1\s*$/
+-- explication
+Le graphe des salles est un arbre : connexe, sans cycle, donc avec $np - 1$ arêtes.
+?? texte
+Pourquoi y a-t-il toujours un chemin et un seul entre deux salles ?
+-- solution
+On n'ouvre un mur que vers une salle intacte : le graphe n'a donc jamais de cycle, et il ne peut pas y avoir deux chemins. Le parcours en profondeur atteint toutes les salles : le graphe est connexe, donc un chemin existe toujours.
+-- criteres
+- connexe : toutes les salles sont atteintes
+- sans cycle
+!! ### Partie III : En sortir
+On cherche maintenant un chemin entre deux **cases** du tableau `L`, en passant de case libre en case libre.
+?? code
+Écris `libres(L, a, b)` qui renvoie la liste des cases libres voisines de la case $(a, b)$, dans l'ordre haut, bas, gauche, droite.
+-- depart
+def libres(L, a, b):
+
+-- solution
+def libres(L, a, b):
+    return [(x, y) for x, y in voisines(a, b, len(L), len(L[0])) if L[x][y] == 1]
+-- tests
+libres([[0, 0, 0], [0, 1, 1], [0, 1, 0]], 1, 1) == [(2, 1), (1, 2)]
+libres([[1]], 0, 0) == []
+-- indice
+La fonction `voisines` peut resservir avec les dimensions du tableau.
+?? code points=3
+Écris `resout(L, s, t)` qui renvoie la liste des cases d'un plus court chemin de la case `s` à la case `t`, ou `None`.
+-- depart
+from collections import deque
+
+def resout(L, s, t):
+
+-- solution
+from collections import deque
+
+def resout(L, s, t):
+    pred = {s: None}
+    file = deque([s])
+    while len(file) > 0:
+        c = file.popleft()
+        if c == t:
+            C = []
+            while c is not None:
+                C.append(c)
+                c = pred[c]
+            return C[::-1]
+        for v in libres(L, c[0], c[1]):
+            if v not in pred:
+                pred[v] = c
+                file.append(v)
+    return None
+-- tests
+resout([[1, 0, 1], [1, 1, 1]], (0, 0), (0, 2)) == [(0, 0), (1, 0), (1, 1), (1, 2), (0, 2)]
+resout([[1, 0, 1]], (0, 0), (0, 2)) == None
+resout([[1]], (0, 0), (0, 0)) == [(0, 0)]
+-- indice
+Parcours en largeur, avec un dictionnaire des prédécesseurs pour reconstruire le chemin.
+?? code points=2
+Écris `dessine(L, C)` qui renvoie une chaîne : `#` pour un mur, `o` pour une case du chemin `C`, une espace sinon, avec un retour à la ligne entre les lignes (pas à la fin).
+-- depart
+def dessine(L, C):
+
+-- solution
+def dessine(L, C):
+    lignes = []
+    for a in range(len(L)):
+        t = ""
+        for b in range(len(L[0])):
+            if L[a][b] == 0:
+                t = t + "#"
+            elif (a, b) in C:
+                t = t + "o"
+            else:
+                t = t + " "
+        lignes.append(t)
+    return "\n".join(lignes)
+-- tests
+dessine([[1, 0, 1], [1, 1, 1]], [(0, 0), (1, 0)]) == "o# \no  "
+dessine([[0]], []) == "#"
+?? code points=2
+Une impasse est une salle qui n'a qu'un seul passage ouvert. Écris `impasses(L)` qui compte les impasses d'un labyrinthe creusé.
+-- depart
+def impasses(L):
+
+-- solution
+def impasses(L):
+    nb = 0
+    for a in range(1, len(L), 2):
+        for b in range(1, len(L[0]), 2):
+            if len(libres(L, a, b)) == 1:
+                nb = nb + 1
+    return nb
+-- tests
+> A = plein(1, 3)
+> creuse(A, 0, 0)
+impasses(A) == 2
+impasses([[0, 0, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 0, 0]]) == 2
+?? texte points=2
+Donne la complexité de `resout`. Que deviendrait-elle si on remplaçait le dictionnaire `pred` par une liste pour tester si une case est déjà vue ?
+-- solution
+Chaque case entre au plus une fois dans la file et a au plus 4 voisines : $O(N)$, où $N$ est le nombre de cases. Avec une liste, chaque test d'appartenance coûterait $O(N)$ : on passerait à $O(N^2)$.
+-- criteres
+- linéaire en le nombre de cases
+- quadratique avec une liste
+%% probleme: 100 | Une épidémie | numerique, listes, tableaux, fonctions
+On étudie une population avec deux modèles. $S$, $I$ et $R$ sont les **proportions** de personnes saines, infectées et rétablies (immunisées).
+-- fourni
+from random import random
+!! ### Partie I : Un modèle continu
+$$S' = -b\,S\,I \qquad I' = b\,S\,I - g\,I \qquad R' = g\,I$$
+$b$ mesure la contagion, $g$ la vitesse de guérison. Le temps est en jours.
+?? texte
+Montre que $S + I + R$ reste constant.
+-- solution
+La dérivée de $S + I + R$ est $-bSI + bSI - gI + gI = 0$. La somme est donc constante, égale à 1.
+-- criteres
+- somme des dérivées nulle
+?? code points=2
+Écris `pas(S, I, R, b, g, h)` qui renvoie le triplet des valeurs après un pas `h` de la méthode d'Euler.
+-- depart
+def pas(S, I, R, b, g, h):
+
+-- solution
+def pas(S, I, R, b, g, h):
+    return S - h * b * S * I, I + h * (b * S * I - g * I), R + h * g * I
+-- tests
+proche(pas(0.5, 0.5, 0, 1, 0.5, 1)[0], 0.25, 1e-9)
+proche(pas(0.5, 0.5, 0, 1, 0.5, 1)[1], 0.5, 1e-9)
+proche(pas(0.5, 0.5, 0, 1, 0.5, 1)[2], 0.25, 1e-9)
+proche(pas(0.99, 0.01, 0, 0.5, 0.1, 0.1)[1], 0.010395, 1e-9)
+-- indice
+Les trois nouvelles valeurs utilisent toutes les **anciennes** valeurs.
+?? code points=2
+Écris `simule(b, g, I0, h, n)` qui renvoie la liste des $n + 1$ valeurs de $I$, en partant de $S = 1 - I_0$, $I = I_0$, $R = 0$.
+-- depart
+def simule(b, g, I0, h, n):
+
+-- solution
+def simule(b, g, I0, h, n):
+    S, I, R = 1 - I0, I0, 0
+    L = [I]
+    for k in range(n):
+        S, I, R = pas(S, I, R, b, g, h)
+        L.append(I)
+    return L
+-- tests
+simule(0.5, 0.1, 0.01, 0.1, 0) == [0.01]
+proche(simule(0.5, 0.1, 0.01, 0.1, 1)[1], 0.010395, 1e-9)
+len(simule(0.5, 0.1, 0.01, 0.1, 500)) == 501
+max(simule(0.5, 0.1, 0.01, 0.1, 1000)) > 0.45
+?? code points=2
+Écris `pic(b, g, I0, h, n)` qui renvoie le couple (jour du pic, proportion d'infectés ce jour-là).
+-- depart
+def pic(b, g, I0, h, n):
+
+-- solution
+def pic(b, g, I0, h, n):
+    L = simule(b, g, I0, h, n)
+    m = 0
+    for k in range(len(L)):
+        if L[k] > L[m]:
+            m = k
+    return m * h, L[m]
+-- tests
+pic(0.1, 0.5, 0.2, 0.1, 100) == (0.0, 0.2)
+10 < pic(0.5, 0.1, 0.01, 0.1, 1000)[0] < 20
+proche(pic(0.5, 0.1, 0.01, 0.01, 10000)[1], 0.48, 0.01)
+?? texte
+À quelle condition sur $b$, $g$ et $S$ le nombre d'infectés augmente-t-il ? Interprète pour la vaccination.
+-- solution
+$I' = I(bS - g) > 0$ si et seulement si $S > g/b$. Si la vaccination fait passer la proportion de personnes non immunisées sous $g/b$, l'épidémie ne démarre pas : c'est l'immunité collective. Il faut immuniser au moins $1 - g/b$ de la population.
+-- criteres
+- S > g/b
+- immuniser au moins 1 − g/b
+?? code
+Écris `a_vacciner(b, g)` qui renvoie la proportion minimale de personnes à immuniser (0 si l'épidémie ne peut pas démarrer).
+-- depart
+def a_vacciner(b, g):
+
+-- solution
+def a_vacciner(b, g):
+    if b <= g:
+        return 0
+    return 1 - g / b
+-- tests
+a_vacciner(0.5, 0.125) == 0.75
+a_vacciner(0.1, 0.5) == 0
+!! ### Partie II : Un modèle sur une grille
+Chaque personne occupe une case d'une grille $n \times n$. 0 : saine, 1 : infectée, 2 : rétablie.
+?? code
+Écris `grille(n)` qui renvoie une grille de personnes saines, sauf une infectée au centre, en $(n // 2,\ n // 2)$.
+-- depart
+def grille(n):
+
+-- solution
+def grille(n):
+    G = [[0] * n for i in range(n)]
+    G[n // 2][n // 2] = 1
+    return G
+-- tests
+grille(3) == [[0, 0, 0], [0, 1, 0], [0, 0, 0]]
+grille(1) == [[1]]
+?? code
+Écris `compte(G, e)` qui renvoie le nombre de cases dans l'état `e`.
+-- depart
+def compte(G, e):
+
+-- solution
+def compte(G, e):
+    nb = 0
+    for ligne in G:
+        for x in ligne:
+            if x == e:
+                nb = nb + 1
+    return nb
+-- tests
+compte([[0, 1], [2, 2]], 2) == 2
+compte(grille(5), 0) == 24
+?? code
+Écris `exposee(G, i, j)` qui renvoie `True` si au moins une des cases au-dessus, au-dessous, à gauche ou à droite est infectée.
+-- depart
+def exposee(G, i, j):
+
+-- solution
+def exposee(G, i, j):
+    n = len(G)
+    for a, b in [(i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)]:
+        if 0 <= a < n and 0 <= b < n and G[a][b] == 1:
+            return True
+    return False
+-- tests
+exposee(grille(3), 0, 1) == True
+exposee(grille(3), 0, 0) == False
+exposee([[0, 0], [0, 1]], 0, 1) == True
+exposee([[1]], 0, 0) == False
+?? code points=3
+Écris `etape(G, p)` qui renvoie la grille du jour suivant : une personne infectée devient rétablie ; une personne saine exposée devient infectée avec la probabilité `p`.
+-- depart
+def etape(G, p):
+
+-- solution
+def etape(G, p):
+    n = len(G)
+    R = [ligne[:] for ligne in G]
+    for i in range(n):
+        for j in range(n):
+            if G[i][j] == 1:
+                R[i][j] = 2
+            elif G[i][j] == 0 and exposee(G, i, j) and random() < p:
+                R[i][j] = 1
+    return R
+-- tests
+etape(grille(3), 1) == [[0, 1, 0], [1, 2, 1], [0, 1, 0]]
+etape(grille(3), 0) == [[0, 0, 0], [0, 2, 0], [0, 0, 0]]
+etape([[0, 1, 2]] + [[2, 2, 2]] * 2, 1) == [[1, 2, 2], [2, 2, 2], [2, 2, 2]]
+-- indice
+`random() < p` est vrai avec la probabilité `p`. Lis toujours l'ancienne grille.
+?? code points=2
+Écris `touchees(n, p)` qui simule jusqu'à ce qu'il n'y ait plus de personne infectée, et renvoie la proportion de personnes qui ont été infectées.
+-- depart
+def touchees(n, p):
+
+-- solution
+def touchees(n, p):
+    G = grille(n)
+    while compte(G, 1) > 0:
+        G = etape(G, p)
+    return compte(G, 2) / n ** 2
+-- tests
+touchees(5, 1) == 1.0
+touchees(5, 0) == 0.04
+0 < touchees(9, 0.5) <= 1
+?? code
+Écris `moyenne(n, p, N)` qui renvoie la moyenne de `touchees(n, p)` sur `N` simulations.
+-- depart
+def moyenne(n, p, N):
+
+-- solution
+def moyenne(n, p, N):
+    s = 0
+    for k in range(N):
+        s = s + touchees(n, p)
+    return s / N
+-- tests
+moyenne(5, 1, 3) == 1.0
+moyenne(5, 0.1, 40) < moyenne(5, 0.9, 40)
+?? texte points=2
+On observe que l'épidémie touche presque tout le monde dès que `p` dépasse une valeur voisine de 0,5, et presque personne en dessous. Comment déterminer cette valeur plus précisément par simulation ?
+-- solution
+On calcule `moyenne(n, p, N)` pour de nombreuses valeurs de `p` proches de 0,5, avec une grande grille et beaucoup de simulations, et on trace la courbe : la transition est la zone où elle monte brusquement. On peut aussi procéder par dichotomie sur `p`, en comparant la moyenne à un seuil comme 0,5.
+-- criteres
+- faire varier p et tracer, ou dichotomie
+- grande grille et nombreuses simulations
+%% probleme: 110 | La compression de Huffman | dictionnaires, recursivite, gloutons, chaines, complexite
+Pour compresser un texte, on donne des codes **courts** aux caractères fréquents et des codes longs aux caractères rares. Un code est un dictionnaire `{caractère: chaîne de 0 et de 1}`.
+!! ### Partie I : Coder
+?? code
+Écris `effectifs(t)` qui renvoie le dictionnaire des nombres d'apparitions des caractères de `t`.
+-- depart
+def effectifs(t):
+
+-- solution
+def effectifs(t):
+    d = {}
+    for c in t:
+        if c in d:
+            d[c] = d[c] + 1
+        else:
+            d[c] = 1
+    return d
+-- tests
+effectifs("abaca") == {"a": 3, "b": 1, "c": 1}
+effectifs("") == {}
+?? code
+Écris `encode(t, code)` qui renvoie la chaîne de bits du texte.
+-- depart
+def encode(t, code):
+
+-- solution
+def encode(t, code):
+    r = ""
+    for c in t:
+        r = r + code[c]
+    return r
+-- tests
+encode("abac", {"a": "0", "b": "10", "c": "11"}) == "010011"
+encode("", {"a": "0"}) == ""
+?? court
+En code ASCII, chaque caractère occupe 8 bits. Combien de bits gagne-t-on sur le texte `abac` avec le code précédent ?
+-- reponse
+26
+26 bits
+-- explication
+$4 \times 8 = 32$ bits contre 6.
+?? code points=2
+Pour décoder sans ambiguïté, aucun code ne doit être le **début** d'un autre. Écris `prefixe(code)` qui renvoie `True` si cette condition est vérifiée.
+-- depart
+def prefixe(code):
+
+-- solution
+def prefixe(code):
+    for a in code:
+        for b in code:
+            if a != b and code[b][:len(code[a])] == code[a]:
+                return False
+    return True
+-- tests
+prefixe({"a": "0", "b": "10", "c": "11"}) == True
+prefixe({"a": "0", "b": "01"}) == False
+prefixe({"a": "1"}) == True
+prefixe({"a": "110", "b": "11"}) == False
+-- indice
+Le début de `code[b]`, de même longueur que `code[a]`, est-il égal à `code[a]` ?
+?? texte
+Donne un exemple de chaîne ambiguë avec le code `{"a": "0", "b": "01", "c": "1"}`.
+-- solution
+`"01"` peut se lire `b` ou `ac`.
+-- criteres
+- 01 se lit b ou ac
+!! ### Partie II : L'arbre de Huffman
+Un **arbre** est soit un caractère (une feuille), soit un couple `(gauche, droite)` de deux arbres. On garde une **forêt** : une liste de couples `(poids, arbre)` triée par poids croissant.
+?? code points=2
+Écris `insere(F, x)` qui renvoie une nouvelle forêt triée avec le couple `x` en plus. À poids égal, `x` est placé **après** les autres.
+-- depart
+def insere(F, x):
+
+-- solution
+def insere(F, x):
+    i = 0
+    while i < len(F) and F[i][0] <= x[0]:
+        i = i + 1
+    return F[:i] + [x] + F[i:]
+-- tests
+insere([(1, "b"), (3, "a")], (2, "c")) == [(1, "b"), (2, "c"), (3, "a")]
+insere([(1, "b"), (1, "c")], (1, "d")) == [(1, "b"), (1, "c"), (1, "d")]
+insere([], (4, "a")) == [(4, "a")]
+?? code points=3
+Écris `arbre(t)` pour un texte non vide. On insère chaque caractère avec son effectif dans la forêt. Puis, tant qu'elle contient plus d'un arbre, on retire les deux premiers, `(p1, A1)` et `(p2, A2)`, et on insère `(p1 + p2, (A1, A2))`. On renvoie l'arbre final.
+-- depart
+def arbre(t):
+
+-- solution
+def arbre(t):
+    d = effectifs(t)
+    F = []
+    for c in d:
+        F = insere(F, (d[c], c))
+    while len(F) > 1:
+        p1, A1 = F[0]
+        p2, A2 = F[1]
+        F = insere(F[2:], (p1 + p2, (A1, A2)))
+    return F[0][1]
+-- tests
+arbre("aaa") == "a"
+arbre("aaab") == ("b", "a")
+arbre("aaaabbc") == (("c", "b"), "a")
+?? code exige=recursif
+Écris `feuilles(A)`, récursive, qui renvoie la chaîne des caractères de l'arbre, de gauche à droite. `type(A) == str` indique si `A` est une feuille.
+-- depart
+def feuilles(A):
+
+-- solution
+def feuilles(A):
+    if type(A) == str:
+        return A
+    return feuilles(A[0]) + feuilles(A[1])
+-- tests
+feuilles("a") == "a"
+feuilles((("c", "b"), "a")) == "cba"
+feuilles(("x", ("y", "z"))) == "xyz"
+?? code points=3 exige=recursif
+Le code d'un caractère est le trajet depuis la racine : `0` à gauche, `1` à droite. Écris `codes(A, debut, d)`, récursive, qui remplit le dictionnaire `d` avec les codes des feuilles de `A`, sachant que `debut` est le trajet déjà parcouru.
+-- depart
+def codes(A, debut, d):
+
+-- solution
+def codes(A, debut, d):
+    if type(A) == str:
+        d[A] = debut
+    else:
+        codes(A[0], debut + "0", d)
+        codes(A[1], debut + "1", d)
+-- tests
+> d1 = {}
+> codes((("c", "b"), "a"), "", d1)
+d1 == {"c": "00", "b": "01", "a": "1"}
+> d2 = {}
+> codes("a", "", d2)
+d2 == {"a": ""}
+> d3 = {}
+> codes(("x", "y"), "10", d3)
+d3 == {"x": "100", "y": "101"}
+?? texte
+Pourquoi un code obtenu ainsi vérifie-t-il toujours la condition de la question 4 ?
+-- solution
+Les caractères sont seulement aux feuilles. Si le code de `a` était le début de celui de `b`, la feuille `a` serait sur le trajet de la racine à `b` : elle aurait des descendants, ce qui est impossible pour une feuille.
+-- criteres
+- les caractères sont des feuilles
+- une feuille n'est pas sur le trajet vers une autre
+!! ### Partie III : Décoder et mesurer
+?? code points=3
+Écris `decode(b, A)` qui retrouve le texte : on descend dans l'arbre selon les bits, et à chaque feuille on note le caractère et on repart de la racine. L'arbre a au moins deux feuilles.
+-- depart
+def decode(b, A):
+
+-- solution
+def decode(b, A):
+    r = ""
+    N = A
+    for c in b:
+        N = N[int(c)]
+        if type(N) == str:
+            r = r + N
+            N = A
+    return r
+-- tests
+decode("010011", ("a", ("b", "c"))) == "abac"
+decode("", ("a", "b")) == ""
+> t = "les chaussettes de l'archiduchesse"
+> d = {}
+> codes(arbre(t), "", d)
+decode(encode(t, d), arbre(t)) == t
+-- indice
+`N[int(c)]` donne le sous-arbre de gauche ou de droite.
+?? code points=2
+Écris `taux(t)` qui renvoie le rapport entre la taille codée et la taille en ASCII (8 bits par caractère), pour un texte d'au moins deux caractères différents.
+-- depart
+def taux(t):
+
+-- solution
+def taux(t):
+    d = {}
+    codes(arbre(t), "", d)
+    return len(encode(t, d)) / (8 * len(t))
+-- tests
+taux("ab") == 0.125
+taux("aaaabbc") == 0.17857142857142858
+taux("abcd") == 0.25
+?? texte
+Pour `n` caractères différents, quel est le coût de la construction de l'arbre ?
+-- solution
+Il y a $n$ insertions au départ puis $n - 1$ fusions suivies d'une insertion. Chaque insertion coûte $O(n)$ dans une liste triée : total $O(n^2)$. Avec une file de priorité, on obtiendrait $O(n\log n)$.
+-- criteres
+- O(n²) avec des listes triées
+?? texte
+Que faut-il transmettre en plus des bits pour que le destinataire puisse lire le message ?
+-- solution
+L'arbre, ou le dictionnaire des codes (ou les effectifs, pour reconstruire l'arbre de la même façon). Pour un texte très court, cet ajout peut annuler le gain.
+-- criteres
+- l'arbre ou la table des codes
+%% probleme: 110 | Le réseau ferré | sql, jointures, dictionnaires, graphes, chemins
+Une compagnie gère ses lignes dans une base de données. Une liaison relie deux gares dans **les deux sens**. Les durées sont en minutes, les prix en euros.
+-- base
+CREATE TABLE gares (
+  id INTEGER PRIMARY KEY,
+  nom TEXT,
+  region TEXT
+);
+CREATE TABLE liaisons (
+  id INTEGER PRIMARY KEY,
+  gare1 INTEGER,
+  gare2 INTEGER,
+  duree INTEGER,
+  prix INTEGER,
+  FOREIGN KEY (gare1) REFERENCES gares (id),
+  FOREIGN KEY (gare2) REFERENCES gares (id)
+);
+INSERT INTO gares VALUES (1,'Valmont','Nord'),(2,'Rives','Nord'),(3,'Port-Clair','Ouest'),(4,'Montbrun','Centre'),(5,'Sauvagne','Centre'),(6,'Cap-Doré','Sud'),(7,'Les Pins','Sud'),(8,'Haute-Combe','Est');
+INSERT INTO liaisons VALUES (1,1,2,25,8),(2,1,3,70,22),(3,2,4,40,15),(4,3,4,55,12),(5,4,5,20,6),(6,5,6,90,30),(7,4,6,130,24),(8,6,7,15,4);
+-- fourni
+L = [("Valmont", "Rives", 25), ("Valmont", "Port-Clair", 70), ("Rives", "Montbrun", 40),
+     ("Port-Clair", "Montbrun", 55), ("Montbrun", "Sauvagne", 20), ("Sauvagne", "Cap-Doré", 90),
+     ("Montbrun", "Cap-Doré", 130), ("Cap-Doré", "Les Pins", 15)]
+!! ### Partie I : Interroger la base
+?? sql
+Affiche le nom des gares de la région Sud.
+-- solution
+SELECT nom FROM gares WHERE region = 'Sud'
+?? sql
+Affiche, pour chaque région, son nom et son nombre de gares.
+-- solution
+SELECT region, COUNT(*) FROM gares GROUP BY region
+?? sql points=2
+Affiche, pour chaque liaison, le nom de la gare 1, le nom de la gare 2 et la durée.
+-- solution
+SELECT a.nom, b.nom, l.duree FROM liaisons AS l JOIN gares AS a ON l.gare1 = a.id JOIN gares AS b ON l.gare2 = b.id
+-- indice
+Il faut joindre deux fois la table `gares`, avec deux alias.
+?? sql points=2
+Affiche la durée et le prix de la liaison la moins chère **par minute**, avec son `id`. Attention à la division entière.
+-- solution
+SELECT id, duree, prix FROM liaisons WHERE 1.0 * prix / duree = (SELECT MIN(1.0 * prix / duree) FROM liaisons)
+-- indice
+Multiplie par `1.0` pour obtenir une division à virgule.
+?? sql points=2
+Affiche le nom des gares qui ne sont desservies par aucune liaison.
+-- solution
+SELECT nom FROM gares WHERE id NOT IN (SELECT gare1 FROM liaisons) AND id NOT IN (SELECT gare2 FROM liaisons)
+-- indice
+Une gare peut apparaître dans `gare1` **ou** dans `gare2`.
+!! ### Partie II : Construire le graphe
+Le résultat de la question 3 est maintenant dans la liste Python `L` fournie.
+?? code points=2
+Écris `graphe(L)` qui renvoie le dictionnaire de dictionnaires `G` tel que `G[a][b]` soit la durée de la liaison entre `a` et `b`, dans les deux sens.
+-- depart
+def graphe(L):
+
+-- solution
+def graphe(L):
+    G = {}
+    for a, b, d in L:
+        if a not in G:
+            G[a] = {}
+        if b not in G:
+            G[b] = {}
+        G[a][b] = d
+        G[b][a] = d
+    return G
+-- tests
+graphe([("A", "B", 5), ("B", "C", 3)]) == {"A": {"B": 5}, "B": {"A": 5, "C": 3}, "C": {"B": 3}}
+graphe([]) == {}
+graphe(L)["Montbrun"] == {"Rives": 40, "Port-Clair": 55, "Sauvagne": 20, "Cap-Doré": 130}
+?? code
+Écris `noeuds(G, k)` qui renvoie la liste des gares reliées à au moins `k` autres.
+-- depart
+def noeuds(G, k):
+
+-- solution
+def noeuds(G, k):
+    return [s for s in G if len(G[s]) >= k]
+-- tests
+noeuds(graphe(L), 3) == ["Montbrun", "Cap-Doré"]
+noeuds(graphe(L), 9) == []
+!! ### Partie III : Aller au plus vite
+?? code points=2
+Écris `prochaine(T, vus)` où `T` associe à chaque gare découverte sa durée provisoire et `vus` contient les gares déjà traitées. Elle renvoie la gare non traitée de plus petite durée, ou `None`.
+-- depart
+def prochaine(T, vus):
+
+-- solution
+def prochaine(T, vus):
+    m = None
+    for s in T:
+        if s not in vus and (m is None or T[s] < T[m]):
+            m = s
+    return m
+-- tests
+prochaine({"A": 0, "B": 9, "C": 4}, {"A": True}) == "C"
+prochaine({"A": 0}, {"A": True}) == None
+?? code points=3
+Écris `dijkstra(G, s)` qui renvoie le couple `(T, pred)` : durées minimales depuis `s` et prédécesseur de chaque gare (`None` pour `s`). Seules les gares accessibles y figurent.
+-- depart
+def dijkstra(G, s):
+
+-- solution
+def dijkstra(G, s):
+    T = {s: 0}
+    pred = {s: None}
+    vus = {}
+    x = s
+    while x is not None:
+        vus[x] = True
+        for v in G[x]:
+            d = T[x] + G[x][v]
+            if v not in T or d < T[v]:
+                T[v] = d
+                pred[v] = x
+        x = prochaine(T, vus)
+    return T, pred
+-- tests
+dijkstra({"A": {"B": 4, "C": 1}, "B": {"A": 4, "C": 2}, "C": {"A": 1, "B": 2}}, "A") == ({"A": 0, "B": 3, "C": 1}, {"A": None, "B": "C", "C": "A"})
+dijkstra(graphe(L), "Valmont")[0]["Les Pins"] == 190
+dijkstra({"A": {}}, "A") == ({"A": 0}, {"A": None})
+?? code points=2
+Écris `trajet(G, a, b)` qui renvoie la liste des gares du trajet le plus rapide, ou `None` si `b` est inaccessible.
+-- depart
+def trajet(G, a, b):
+
+-- solution
+def trajet(G, a, b):
+    T, pred = dijkstra(G, a)
+    if b not in T:
+        return None
+    C = [b]
+    while C[-1] != a:
+        C.append(pred[C[-1]])
+    return C[::-1]
+-- tests
+trajet(graphe(L), "Valmont", "Les Pins") == ["Valmont", "Rives", "Montbrun", "Sauvagne", "Cap-Doré", "Les Pins"]
+trajet({"A": {}, "B": {}}, "A", "B") == None
+trajet(graphe(L), "Rives", "Rives") == ["Rives"]
+?? texte points=2
+Chaque arrêt intermédiaire fait perdre 10 minutes. Comment en tenir compte sans changer `dijkstra` ? Le trajet de la question précédente change-t-il ?
+-- solution
+On ajoute 10 minutes à la durée de chaque liaison en construisant le graphe, et on retire 10 au résultat final (il y a un arrêt intermédiaire de moins que de liaisons). Par Sauvagne, le trajet dure 190 + 40 = 230 minutes. En prenant la liaison directe Montbrun – Cap-Doré, il dure 25 + 40 + 130 + 15 = 210, plus 3 arrêts, soit 240. Le trajet ne change donc pas.
+-- criteres
+- ajouter 10 à chaque liaison
+- 230 contre 240 : le trajet reste le même
+?? code points=3
+Un voyageur préfère le trajet avec le **moins de liaisons**. Écris `moins_de_trains(G, a, b)` qui renvoie ce nombre de liaisons, ou `None` si c'est impossible.
+-- depart
+from collections import deque
+
+def moins_de_trains(G, a, b):
+
+-- solution
+from collections import deque
+
+def moins_de_trains(G, a, b):
+    dist = {a: 0}
+    file = deque([a])
+    while len(file) > 0:
+        s = file.popleft()
+        if s == b:
+            return dist[s]
+        for v in G[s]:
+            if v not in dist:
+                dist[v] = dist[s] + 1
+                file.append(v)
+    return None
+-- tests
+moins_de_trains(graphe(L), "Valmont", "Les Pins") == 4
+moins_de_trains(graphe(L), "Rives", "Rives") == 0
+moins_de_trains({"A": {}, "B": {}}, "A", "B") == None
+-- indice
+Parcours en largeur : les durées ne comptent plus.
+?? code points=3
+Une panne supprime une liaison. Écris `fragiles(L)` qui renvoie la liste des liaisons `(a, b)` dont la suppression empêche d'aller de `a` à `b`.
+-- depart
+def fragiles(L):
+
+-- solution
+def fragiles(L):
+    R = []
+    for a, b, d in L:
+        G = graphe(L)
+        del G[a][b]
+        del G[b][a]
+        if moins_de_trains(G, a, b) is None:
+            R.append((a, b))
+    return R
+-- tests
+fragiles(L) == [("Cap-Doré", "Les Pins")]
+fragiles([("A", "B", 1), ("B", "C", 1)]) == [("A", "B"), ("B", "C")]
+fragiles([("A", "B", 1), ("B", "C", 1), ("A", "C", 1)]) == []
+-- indice
+Pour chaque liaison, reconstruis le graphe, retire-la dans les deux sens avec `del`, puis cherche un chemin.
+?? texte
+Donne la complexité de `fragiles` pour $n$ gares et $m$ liaisons.
+-- solution
+Pour chacune des $m$ liaisons, on reconstruit le graphe en $O(m)$ et on fait un parcours en $O(n + m)$ : au total $O(m(n + m))$.
+-- criteres
+- O(m(n + m))

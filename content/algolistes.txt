@@ -1,0 +1,737 @@
+%% module: algolistes
+titre: Algorithmes sur les listes
+court: Maximum, recherche, dichotomie, statistiques
+objectif: Connaître par cœur les algorithmes de base du programme et leur coût.
+avant: listes, while, fonctions
+%% cours
+## Les classiques à savoir écrire
+Ces algorithmes sont au programme et tombent tous les ans, seuls ou cachés dans une question. Tu dois pouvoir les écrire sans réfléchir.
+
+### Maximum et indice du maximum
+```python run
+def indice_max(L):
+    im = 0                        # position du meilleur vu jusqu'ici
+    for i in range(1, len(L)):
+        if L[i] > L[im]:
+            im = i
+    return im
+
+L = [4, 9, 2, 9]
+print(indice_max(L), L[indice_max(L)])
+```
+
+Garder l'**indice** suffit : la valeur se retrouve avec `L[im]`. Avec `>`, on obtient la première occurrence ; avec `>=`, la dernière.
+
+:::piege Initialiser à 0
+`m = 0` donne un résultat faux pour `[-5, -2]`. On part toujours du **premier élément** de la liste, jamais d'une valeur inventée.
+:::
+
+### Second maximum
+On garde deux valeurs, `m1 > m2`, et on les met à jour **ensemble** :
+
+```python run
+def deux_max(L):
+    m1, m2 = max(L[0], L[1]), min(L[0], L[1])
+    for x in L[2:]:
+        if x > m1:
+            m1, m2 = x, m1        # l'ancien premier devient second
+        elif x > m2:
+            m2 = x
+    return m1, m2
+
+print(deux_max([4, 9, 2, 7]))
+```
+
+?? qcm
+Dans le code ci-dessus, pourquoi écrire `m1, m2 = x, m1` plutôt que `m1 = x` puis `m2 = m1` ?
+- [ ] c'est plus rapide
+- [x] sinon `m2` recevrait la nouvelle valeur de `m1`
+- [ ] les deux écritures sont équivalentes
+-- explication
+Après `m1 = x`, l'ancien maximum est perdu.
+??fin
+
+## Recherche séquentielle
+On regarde les éléments un par un et on s'arrête dès qu'on a trouvé.
+
+```python run
+def recherche(L, x):
+    for i in range(len(L)):
+        if L[i] == x:
+            return i
+    return -1
+
+print(recherche([4, 8, 15], 15), recherche([4, 8, 15], 7))
+```
+
+Dans le pire des cas (élément absent ou en dernière position), on fait $n$ comparaisons : le coût est **linéaire**, noté $O(n)$.
+
+## Recherche dichotomique
+Si la liste est **triée**, on fait beaucoup mieux : on compare avec l'élément du **milieu**, et on élimine la moitié de la liste à chaque tour.
+
+```python run
+def dichotomie(L, x):
+    g, d = 0, len(L) - 1          # on cherche entre les indices g et d compris
+    while g <= d:
+        m = (g + d) // 2
+        if L[m] == x:
+            return m
+        elif L[m] < x:
+            g = m + 1             # x est à droite de m
+        else:
+            d = m - 1             # x est à gauche de m
+    return -1
+
+print(dichotomie([-10, -8, -5, 0, 4, 5, 8, 12], 5))
+```
+
+La taille de la zone de recherche est divisée par 2 à chaque tour : il faut environ $\log_2(n)$ tours. Pour un million d'éléments, **20 comparaisons** suffisent au lieu d'un million.
+
+:::retenir Pourquoi ça marche
+- **Variant** : `d - g` est un entier qui diminue strictement à chaque tour (grâce aux `+ 1` et `- 1`), donc la boucle s'arrête.
+- **Invariant** : si `x` est dans la liste, alors il est entre les indices `g` et `d`.
+:::
+
+:::piege
+- La liste doit être triée. Sinon le résultat n'a aucun sens.
+- Avec `g = m` au lieu de `g = m + 1`, la boucle peut être infinie.
+- La condition est `g <= d` : avec `g < d`, on oublie le cas où il reste un seul élément.
+:::
+
+## Moyenne, variance, médiane
+$$\bar{x} = \frac{1}{n}\sum x_i \qquad V = \frac{1}{n}\sum (x_i - \bar{x})^2 \qquad \sigma = \sqrt{V}$$
+
+La **médiane** partage la liste **triée** en deux moitiés. Si $n$ est impair, c'est l'élément du milieu. Si $n$ est pair, on prend la moyenne des deux éléments du milieu. Contrairement à la moyenne, elle est peu sensible aux valeurs extrêmes.
+
+```python run
+def mediane(T):                   # T est déjà triée
+    n = len(T)
+    if n % 2 == 1:
+        return T[n // 2]
+    return (T[n // 2 - 1] + T[n // 2]) / 2
+
+print(mediane([1, 5, 5, 6, 12, 89, 2390]), mediane([1, 5, 5, 6, 12, 89]))
+```
+
+## Comparer tous les couples
+Certains problèmes demandent d'examiner toutes les **paires** d'éléments : les deux valeurs les plus proches, un doublon… On utilise deux boucles, avec `j > i` pour ne pas compter deux fois la même paire. Il y a $\frac{n(n-1)}{2}$ paires : coût en $O(n^2)$.
+%% fiche
+- Indice du max : `im = 0`, puis `if L[i] > L[im]: im = i`. Jamais `m = 0`.
+- Deux max : `m1, m2 = x, m1`.
+- Recherche séquentielle : `return` dès qu'on trouve, $O(n)$.
+- Dichotomie : liste **triée**, `while g <= d`, `m = (g + d) // 2`, `g = m + 1` ou `d = m - 1`, $O(\log n)$.
+- Variance : $\frac{1}{n}\sum (x_i - \bar{x})^2$, avec la moyenne calculée une seule fois.
+- Médiane : sur la liste triée. Indices `n // 2`, et `n // 2 - 1` si $n$ est pair.
+- Toutes les paires : `for i …: for j in range(i + 1, n)`, $O(n^2)$.
+%% exo: 1 | Maximum | TP
+?? code interdit=max
+Écris `maximum(L)` qui renvoie le plus grand élément d'une liste non vide.
+-- depart
+def maximum(L):
+
+-- solution
+def maximum(L):
+    m = L[0]
+    for x in L:
+        if x > m:
+            m = x
+    return m
+-- tests
+maximum([4, 9, 2]) == 9
+maximum([-5, -2, -8]) == -2
+maximum([7]) == 7
+?? code interdit=max
+Écris `indice_max(L)` qui renvoie l'indice de sa **dernière** occurrence.
+-- depart
+def indice_max(L):
+
+-- solution
+def indice_max(L):
+    im = 0
+    for i in range(len(L)):
+        if L[i] >= L[im]:
+            im = i
+    return im
+-- tests
+indice_max([4, 9, 2, 9, 1]) == 3
+indice_max([5]) == 0
+indice_max([-1, -1]) == 1
+-- indice
+Avec `>=`, un élément égal remplace le précédent.
+?? code interdit=max,abs
+Écris `max_abs(L)` qui renvoie la plus grande valeur absolue.
+-- depart
+def max_abs(L):
+
+-- solution
+def max_abs(L):
+    m = 0
+    for x in L:
+        if x < 0:
+            x = -x
+        if x > m:
+            m = x
+    return m
+-- tests
+max_abs([3, -8, 5]) == 8
+max_abs([0]) == 0
+max_abs([-1, 1]) == 1
+%% exo: 1 | Recherche séquentielle | TP
+?? code interdit=index
+Écris `recherche(L, x)` qui renvoie l'indice de la première occurrence de `x`, ou `-1`.
+-- depart
+def recherche(L, x):
+
+-- solution
+def recherche(L, x):
+    for i in range(len(L)):
+        if L[i] == x:
+            return i
+    return -1
+-- tests
+recherche([4, 8, 15, 8], 8) == 1
+recherche([4, 8], 5) == -1
+recherche([], 1) == -1
+?? code interdit=count
+Écris `apparition(L, a)` qui renvoie le nombre de fois où `a` apparaît.
+-- depart
+def apparition(L, a):
+
+-- solution
+def apparition(L, a):
+    nb = 0
+    for x in L:
+        if x == a:
+            nb = nb + 1
+    return nb
+-- tests
+apparition([1, 2, 1, 1], 1) == 3
+apparition([], 1) == 0
+?? court
+Dans le pire des cas, combien de comparaisons fait `recherche` sur une liste de 500 éléments ?
+-- reponse
+500
+-- explication
+Si `x` est absent ou en dernière position, tous les éléments sont examinés.
+%% exo: 1 | Dichotomie à la main | TP
+On cherche dans `[-10, -8, -7, -5, 0, 4, 5, 8, 12, 20, 50]` (11 éléments), avec `m = (g + d) // 2`.
+?? court
+Quelle est la première valeur comparée ?
+-- reponse
+4
+-- explication
+$g = 0$, $d = 10$, donc $m = 5$ et `L[5]` vaut 4.
+?? court
+On cherche 8. Quelle est la deuxième valeur comparée ?
+-- reponse
+12
+-- explication
+8 > 4, donc $g = 6$ et $d = 10$ : $m = 8$, et `L[8]` vaut 12.
+?? qcm
+Que faut-il absolument pour utiliser la dichotomie ?
+- [ ] une liste de nombres positifs
+- [x] une liste triée
+- [ ] une liste sans doublon
+-- explication
+Sans tri, éliminer une moitié n'aurait aucun sens.
+%% exo: 2 | Tous les indices du maximum | TP
+?? code points=2 interdit=max
+Écris `maxi(L)` qui renvoie le couple (maximum, liste de tous ses indices), en **une seule** boucle. La liste est non vide.
+-- depart
+def maxi(L):
+
+-- solution
+def maxi(L):
+    m = L[0]
+    I = [0]
+    for i in range(1, len(L)):
+        if L[i] > m:
+            m = L[i]
+            I = [i]
+        elif L[i] == m:
+            I.append(i)
+    return m, I
+-- tests
+maxi([4, 9, 2, 9]) == (9, [1, 3])
+maxi([5]) == (5, [0])
+maxi([1, 1, 2]) == (2, [2])
+maxi([-3, -3]) == (-3, [0, 1])
+-- indice
+Quand tu trouves strictement mieux, la liste d'indices repart de zéro.
+?? code points=2 interdit=max,sorted,sort
+Écris `second(L)` qui renvoie la deuxième plus grande valeur d'une liste d'au moins deux éléments **tous différents**, en une seule boucle.
+-- depart
+def second(L):
+
+-- solution
+def second(L):
+    if L[0] > L[1]:
+        m1, m2 = L[0], L[1]
+    else:
+        m1, m2 = L[1], L[0]
+    for i in range(2, len(L)):
+        if L[i] > m1:
+            m1, m2 = L[i], m1
+        elif L[i] > m2:
+            m2 = L[i]
+    return m2
+-- tests
+second([4, 9, 2, 7]) == 7
+second([1, 2]) == 1
+second([9, 8, 7]) == 8
+second([-5, -1, -3]) == -3
+%% exo: 2 | Moyenne et variance | TP
+?? code interdit=sum
+Écris `moyenne(L)`.
+-- depart
+def moyenne(L):
+
+-- solution
+def moyenne(L):
+    s = 0
+    for x in L:
+        s = s + x
+    return s / len(L)
+-- tests
+moyenne([1, 2, 3, 4, 5]) == 3.0
+moyenne([7]) == 7.0
+?? code interdit=sum
+Écris `variance(L)` avec la formule $\frac{1}{n}\sum(x_i - \bar{x})^2$, en n'appelant `moyenne` qu'une fois.
+-- depart
+def variance(L):
+
+-- solution
+def variance(L):
+    m = moyenne(L)
+    s = 0
+    for x in L:
+        s = s + (x - m) ** 2
+    return s / len(L)
+-- tests
+variance([1, 2, 3, 4, 5]) == 2.0
+variance([7, 7]) == 0.0
+?? texte
+Un élève écrit `s = s + (x - moyenne(L)) ** 2` dans la boucle. Pourquoi est-ce maladroit ?
+-- solution
+La moyenne est recalculée à chaque tour alors qu'elle ne change pas. Chaque calcul coûte $n$ opérations, donc le total passe de l'ordre de $n$ à l'ordre de $n^2$.
+-- criteres
+- la moyenne est recalculée n fois
+- coût en n² au lieu de n
+%% exo: 2 | Médiane | TP
+?? court
+Quelle est la médiane de `[12, 5, 6, 89, 5, 2390, 1]` ?
+-- reponse
+6
+-- explication
+Triée : 1, 5, 5, **6**, 12, 89, 2390.
+?? code
+Écris `mediane(T)` pour une liste **déjà triée** et non vide.
+-- depart
+def mediane(T):
+
+-- solution
+def mediane(T):
+    n = len(T)
+    if n % 2 == 1:
+        return T[n // 2]
+    return (T[n // 2 - 1] + T[n // 2]) / 2
+-- tests
+mediane([1, 5, 5, 6, 12, 89, 2390]) == 6
+mediane([1, 5, 5, 6, 12, 89]) == 5.5
+mediane([4]) == 4
+mediane([1, 2]) == 1.5
+?? texte
+Vingt personnes ont 5 € et une a 10 000 €. Compare la moyenne et la médiane. Laquelle décrit le mieux le groupe ?
+-- solution
+Moyenne : $(20 \times 5 + 10000)/21 \approx 481$ €. Médiane : 5 €. La médiane décrit mieux le groupe, car elle n'est pas faussée par la valeur extrême.
+-- criteres
+- moyenne proche de 481
+- médiane égale à 5
+- la médiane est peu sensible aux valeurs extrêmes
+%% exo: 3 | Recherche dichotomique | TP
+?? code points=3
+Écris `dichotomie(L, x)` qui renvoie un indice de `x` dans la liste croissante `L`, ou `-1`.
+-- depart
+def dichotomie(L, x):
+
+-- solution
+def dichotomie(L, x):
+    g, d = 0, len(L) - 1
+    while g <= d:
+        m = (g + d) // 2
+        if L[m] == x:
+            return m
+        elif L[m] < x:
+            g = m + 1
+        else:
+            d = m - 1
+    return -1
+-- tests
+dichotomie([-10, -8, -7, -5, 0, 4, 5, 8, 12, 20, 50], 5) == 6
+dichotomie([-10, -8, -7, -5, 0, 4, 5, 8, 12, 20, 50], 9) == -1
+dichotomie([], 3) == -1
+dichotomie([7], 7) == 0
+dichotomie([1, 2, 3, 4], 4) == 3
+dichotomie([1, 2, 3, 4], 1) == 0
+dichotomie([1, 2, 3, 4], 0) == -1
+?? code
+Que changer si la liste est triée dans l'ordre **décroissant** ? Écris `dichotomie_dec(L, x)`.
+-- depart
+def dichotomie_dec(L, x):
+
+-- solution
+def dichotomie_dec(L, x):
+    g, d = 0, len(L) - 1
+    while g <= d:
+        m = (g + d) // 2
+        if L[m] == x:
+            return m
+        elif L[m] > x:
+            g = m + 1
+        else:
+            d = m - 1
+    return -1
+-- tests
+dichotomie_dec([50, 20, 8, 3], 20) == 1
+dichotomie_dec([50, 20, 8, 3], 3) == 3
+dichotomie_dec([50, 20, 8, 3], 4) == -1
+?? court
+Au maximum, combien de tours de boucle pour une liste de 1000 éléments ?
+-- reponse
+10
+-- explication
+La zone passe par 1000, 500, 250, 125, 62, 31, 15, 7, 3, 1 : dix tours, car $2^{10} = 1024$.
+?? texte
+Donne un variant de la boucle et justifie la terminaison.
+-- solution
+`d - g` est un entier. Dans la boucle il est positif, et à chaque tour soit `g` augmente strictement, soit `d` diminue strictement, donc `d - g` diminue strictement. La boucle termine.
+-- criteres
+- la quantité d - g
+- elle diminue strictement et reste positive dans la boucle
+%% exo: 3 | Les deux plus proches
+?? code points=2
+Écris `ecart_min(L)` qui renvoie le plus petit écart $|L_i - L_j|$ entre deux éléments de positions différentes (au moins deux éléments).
+-- depart
+def ecart_min(L):
+
+-- solution
+def ecart_min(L):
+    m = abs(L[0] - L[1])
+    for i in range(len(L)):
+        for j in range(i + 1, len(L)):
+            e = abs(L[i] - L[j])
+            if e < m:
+                m = e
+    return m
+-- tests
+ecart_min([10, 3, 7, 18]) == 3
+ecart_min([4, 4]) == 0
+ecart_min([1, 100]) == 99
+-- indice
+Deux boucles, avec `j` qui commence à `i + 1`.
+?? code points=2
+Si la liste est triée, écris `ecart_min_tri(T)` avec une seule boucle.
+-- depart
+def ecart_min_tri(T):
+
+-- solution
+def ecart_min_tri(T):
+    m = T[1] - T[0]
+    for i in range(1, len(T) - 1):
+        if T[i + 1] - T[i] < m:
+            m = T[i + 1] - T[i]
+    return m
+-- tests
+ecart_min_tri([3, 7, 10, 18]) == 3
+ecart_min_tri([1, 100]) == 99
+ecart_min_tri([1, 5, 5]) == 0
+?? texte
+Pourquoi suffit-il alors de regarder les voisins ?
+-- solution
+Dans une liste triée, si $i < j$ et qu'ils ne sont pas voisins, l'écart $T_j - T_i$ est au moins égal à $T_{i+1} - T_i$ : l'écart minimal est donc atteint entre deux éléments consécutifs.
+-- criteres
+- l'écart entre éléments non voisins est au moins égal à celui de voisins intermédiaires
+%% exo: 3 | Notes d'une classe | TP
+?? code
+`notes` contient des nombres et parfois la chaîne `"nn"` (non noté). Écris `moyenne_nn(notes)` qui ignore les `"nn"` et renvoie `None` si personne n'est noté.
+-- depart
+def moyenne_nn(notes):
+
+-- solution
+def moyenne_nn(notes):
+    s = 0
+    n = 0
+    for x in notes:
+        if x != "nn":
+            s = s + x
+            n = n + 1
+    if n == 0:
+        return None
+    return s / n
+-- tests
+moyenne_nn([12, "nn", 8]) == 10.0
+moyenne_nn(["nn"]) == None
+moyenne_nn([15]) == 15.0
+?? code
+Écris `moyenne_ponderee(N, C)` où `C` contient les coefficients. Une note `"nn"` n'est pas comptée, son coefficient non plus. On suppose au moins une note.
+-- depart
+def moyenne_ponderee(N, C):
+
+-- solution
+def moyenne_ponderee(N, C):
+    s = 0
+    c = 0
+    for i in range(len(N)):
+        if N[i] != "nn":
+            s = s + N[i] * C[i]
+            c = c + C[i]
+    return s / c
+-- tests
+moyenne_ponderee([10, 16], [1, 2]) == 14.0
+moyenne_ponderee([10, "nn", 16], [1, 5, 2]) == 14.0
+%% exo: 4 | Première occurrence par dichotomie
+La liste est croissante mais peut contenir des doublons.
+?? code points=4
+Écris `premiere(L, x)` qui renvoie l'indice de la **première** occurrence de `x`, ou `-1`, en gardant un coût logarithmique.
+-- depart
+def premiere(L, x):
+
+-- solution
+def premiere(L, x):
+    g, d = 0, len(L) - 1
+    trouve = -1
+    while g <= d:
+        m = (g + d) // 2
+        if L[m] == x:
+            trouve = m
+            d = m - 1
+        elif L[m] < x:
+            g = m + 1
+        else:
+            d = m - 1
+    return trouve
+-- tests
+premiere([1, 3, 3, 3, 7], 3) == 1
+premiere([3, 3, 3], 3) == 0
+premiere([1, 2, 4], 3) == -1
+premiere([], 1) == -1
+premiere([1, 1, 2, 2, 2, 2, 2, 2], 2) == 2
+-- indice
+Quand tu trouves `x`, note sa position et continue à chercher **à gauche**.
+?? texte
+Un élève utilise la dichotomie normale puis recule tant que l'élément précédent vaut `x`. Quel est le problème ?
+-- solution
+C'est correct, mais si la liste contient beaucoup de fois `x`, le recul peut prendre de l'ordre de $n$ étapes : on perd le coût logarithmique.
+-- criteres
+- le recul peut coûter n étapes dans le pire des cas
+%% exo: 4 | Somme maximale d'une tranche
+On cherche la plus grande somme d'éléments **consécutifs** d'une liste non vide.
+?? code points=3
+Écris `tranche_naive(L)` qui essaie tous les débuts, en faisant grandir la somme au fur et à mesure (deux boucles seulement).
+-- depart
+def tranche_naive(L):
+
+-- solution
+def tranche_naive(L):
+    m = L[0]
+    for i in range(len(L)):
+        s = 0
+        for j in range(i, len(L)):
+            s = s + L[j]
+            if s > m:
+                m = s
+    return m
+-- tests
+tranche_naive([3, -5, 4, -1, 6, -9, 2]) == 9
+tranche_naive([-4, -2, -7]) == -2
+tranche_naive([5]) == 5
+?? code points=4
+L'algorithme de Kadane fait mieux : la meilleure somme qui **se termine** en position `i` vaut `L[i]`, plus la meilleure qui se termine en `i - 1` si elle est positive. Écris `kadane(L)` avec une seule boucle.
+-- depart
+def kadane(L):
+
+-- solution
+def kadane(L):
+    fin = L[0]
+    m = L[0]
+    for i in range(1, len(L)):
+        if fin > 0:
+            fin = fin + L[i]
+        else:
+            fin = L[i]
+        if fin > m:
+            m = fin
+    return m
+-- tests
+kadane([3, -5, 4, -1, 6, -9, 2]) == 9
+kadane([-4, -2, -7]) == -2
+kadane([5]) == 5
+kadane([1, 2, 3]) == 6
+?? court
+Quel est l'ordre de grandeur du coût de chaque version ? Réponds sous la forme « …, … » (naïve, puis Kadane).
+-- reponse
+n², n
+n^2, n
+O(n²), O(n)
+O(n^2), O(n)
+/n\s*(\^|\*\*)?\s*[2²].*(,|et|puis|;).*n/
+-- explication
+Deux boucles imbriquées : de l'ordre de $n^2$. Une seule boucle : de l'ordre de $n$.
+%% exo: 5 | Pic d'une liste
+Une liste est **unimodale** si elle est strictement croissante puis strictement décroissante, comme `[1, 4, 9, 7, 2]`. Elle a au moins 3 éléments et le pic n'est pas au bord.
+?? code points=2
+Écris `pic_lineaire(L)` qui renvoie l'indice du pic, en s'arrêtant dès que possible.
+-- depart
+def pic_lineaire(L):
+
+-- solution
+def pic_lineaire(L):
+    i = 0
+    while L[i] < L[i + 1]:
+        i = i + 1
+    return i
+-- tests
+pic_lineaire([1, 4, 9, 7, 2]) == 2
+pic_lineaire([1, 2, 0]) == 1
+pic_lineaire([1, 2, 3, 4, 0]) == 3
+?? code points=4
+Écris `pic(L)` avec un coût logarithmique.
+-- depart
+def pic(L):
+
+-- solution
+def pic(L):
+    g, d = 0, len(L) - 1
+    while g < d:
+        m = (g + d) // 2
+        if L[m] < L[m + 1]:
+            g = m + 1
+        else:
+            d = m
+    return g
+-- tests
+pic([1, 4, 9, 7, 2]) == 2
+pic([1, 2, 0]) == 1
+pic([1, 2, 3, 4, 0]) == 3
+pic([1, 9, 8, 7, 6, 5]) == 1
+-- indice
+Compare `L[m]` et `L[m + 1]` : s'ils montent, le pic est strictement à droite de `m`. Sinon il est en `m` ou à gauche.
+?? texte points=2
+Dans cette version on utilise `d = m` et non `d = m - 1`. Pourquoi ? Et pourquoi la boucle termine-t-elle quand même ?
+-- solution
+Si `L[m] > L[m + 1]`, le pic peut être `m` lui-même : on ne doit pas l'éliminer. La boucle termine car sa condition est `g < d` : alors `m < d`, donc `d = m` diminue strictement `d`.
+-- criteres
+- m peut être le pic
+- m est strictement inférieur à d, donc d diminue
+%% exo: 5 | Deux listes de rendez-vous
+?? code points=3
+`A` et `B` sont triées dans l'ordre croissant, sans doublon. Écris `intersection(A, B)` qui renvoie la liste triée des éléments communs, en parcourant chaque liste une seule fois.
+-- depart
+def intersection(A, B):
+
+-- solution
+def intersection(A, B):
+    R = []
+    i, j = 0, 0
+    while i < len(A) and j < len(B):
+        if A[i] == B[j]:
+            R.append(A[i])
+            i = i + 1
+            j = j + 1
+        elif A[i] < B[j]:
+            i = i + 1
+        else:
+            j = j + 1
+    return R
+-- tests
+intersection([1, 3, 5, 8], [2, 3, 8, 9]) == [3, 8]
+intersection([], [1]) == []
+intersection([1, 2], [3, 4]) == []
+intersection([4], [4]) == [4]
+-- indice
+Avance dans la liste qui a le plus petit élément courant.
+?? texte points=2
+Compare, pour deux listes de longueur $n$, le coût de trois méthodes : recherche séquentielle de chaque élément, recherche dichotomique de chaque élément, et ta version.
+-- solution
+- Séquentielle : $n$ recherches en $O(n)$, donc $O(n^2)$.
+- Dichotomique : $n$ recherches en $O(\log n)$, donc $O(n \log n)$.
+- Parcours simultané : au plus $2n$ étapes, donc $O(n)$.
+-- criteres
+- O(n²)
+- O(n log n)
+- O(n)
+%% ds: 35 | Mini-DS : algorithmes sur les listes | algolistes, listes
+?? code points=3
+Écris `min_indice(L, a)` qui renvoie l'indice du plus petit élément de `L` parmi les indices **supérieurs ou égaux** à `a`.
+-- depart
+def min_indice(L, a):
+
+-- solution
+def min_indice(L, a):
+    im = a
+    for i in range(a + 1, len(L)):
+        if L[i] < L[im]:
+            im = i
+    return im
+-- tests
+min_indice([1, 8, 3, 5], 1) == 2
+min_indice([4, 2], 0) == 1
+min_indice([4, 2, 9], 2) == 2
+?? code points=5
+Écris `place(T, x)` qui renvoie l'indice où insérer `x` dans la liste croissante `T` pour qu'elle reste triée (le plus petit indice possible), avec un coût logarithmique.
+-- depart
+def place(T, x):
+
+-- solution
+def place(T, x):
+    g, d = 0, len(T)
+    while g < d:
+        m = (g + d) // 2
+        if T[m] < x:
+            g = m + 1
+        else:
+            d = m
+    return g
+-- tests
+place([1, 4, 8], 5) == 2
+place([1, 4, 8], 0) == 0
+place([1, 4, 8], 9) == 3
+place([1, 4, 4, 8], 4) == 1
+place([], 3) == 0
+-- indice
+La réponse est comprise entre 0 et `len(T)`. Garde l'intervalle `[g, d]` des réponses possibles.
+?? texte points=3
+Donne un invariant de la boucle précédente.
+-- solution
+« Tous les éléments d'indice strictement inférieur à `g` sont strictement inférieurs à `x`, et tous ceux d'indice supérieur ou égal à `d` sont supérieurs ou égaux à `x`. » À la sortie `g = d`, donc c'est la position d'insertion.
+-- criteres
+- avant g : éléments < x
+- à partir de d : éléments ≥ x
+?? code points=5
+Une station relève les hauteurs d'eau `H` heure par heure. Écris `crue(H, s)` qui renvoie la durée (nombre d'heures consécutives) de la plus longue période où la hauteur reste strictement supérieure à `s`.
+-- depart
+def crue(H, s):
+
+-- solution
+def crue(H, s):
+    m = 0
+    c = 0
+    for h in H:
+        if h > s:
+            c = c + 1
+            if c > m:
+                m = c
+        else:
+            c = 0
+    return m
+-- tests
+crue([1, 5, 6, 2, 7, 8, 9, 3], 4) == 3
+crue([1, 2], 4) == 0
+crue([5, 5], 4) == 2
+crue([], 4) == 0
+?? court points=2
+Combien de tours au maximum fait une dichotomie sur un million d'éléments ?
+-- reponse
+20
+-- explication
+$2^{20} = 1\,048\,576 > 10^6$.

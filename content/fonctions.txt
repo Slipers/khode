@@ -1,0 +1,786 @@
+%% module: fonctions
+titre: Fonctions
+court: def, return, variables locales, spécification
+objectif: Découper un programme en fonctions réutilisables, documentées et testées.
+avant: conditions, for, while
+%% cours
+## Définir puis appeler
+Une fonction est un morceau de code qui porte un nom. Elle reçoit des **paramètres** et **renvoie** un résultat avec `return`.
+
+```python run
+def aire(r):
+    """aire d'un disque de rayon r"""
+    return 3.14159 * r ** 2
+
+a = aire(2)               # appel : r vaut 2
+print(a, aire(10))
+```
+
+Définir une fonction n'exécute rien : le corps n'est lancé qu'à l'**appel**. Les valeurs données à l'appel s'appellent des **arguments**.
+
+## return ou print ?
+- `return` **donne** une valeur au programme, qui peut la ranger ou s'en servir dans un calcul.
+- `print` **affiche** seulement du texte à l'écran. La valeur est perdue pour la suite.
+
+```python run
+def carre_affiche(x):
+    print(x ** 2)
+
+def carre(x):
+    return x ** 2
+
+y = carre(3) + 1          # marche
+print(y)
+z = carre_affiche(3)      # affiche 9, mais z vaut None
+print(z)
+```
+
+Une fonction sans `return` renvoie `None`. On l'appelle parfois une **procédure**.
+
+:::concours
+« Écrire une fonction qui **renvoie**… » veut dire `return`. Mettre un `print` à la place fait perdre les points de la question. C'est l'erreur la plus fréquente.
+:::
+
+?? sortie
+-- code
+def f(x):
+    x = x + 1
+
+print(f(3))
+-- explication
+Il n'y a pas de `return`, donc `f(3)` vaut `None`.
+??fin
+
+## return arrête la fonction
+Dès que Python rencontre `return`, il quitte la fonction, même au milieu d'une boucle. C'est pratique pour une recherche :
+
+```python run
+def contient(L, x):
+    for e in L:
+        if e == x:
+            return True
+    return False          # atteint seulement si on n'a rien trouvé
+
+print(contient([3, 5, 8], 5), contient([3, 5, 8], 6))
+```
+
+:::piege Le else de trop
+Si tu écris `else: return False` **dans** la boucle, la fonction répond dès le premier élément. Le `return False` doit être après la boucle.
+:::
+
+## Plusieurs résultats
+Une fonction peut renvoyer plusieurs valeurs d'un coup, séparées par des virgules. C'est un **tuple**.
+
+```python run
+def division(a, b):
+    return a // b, a % b
+
+q, r = division(17, 5)
+print(q, r)
+```
+
+## Variables locales et globales
+Les variables créées dans une fonction sont **locales** : elles disparaissent à la fin de l'appel et ne modifient pas celles du programme.
+
+```python run
+x = 10
+
+def f(a):
+    x = a * 2             # un autre x, local à f
+    return x
+
+print(f(3))
+print(x)                  # toujours 10
+```
+
+Une fonction peut **lire** une variable globale, mais on l'évite : mieux vaut passer tout ce dont elle a besoin en paramètres.
+
+:::piege Les listes, elles, sont modifiées
+Si on passe une liste à une fonction et que la fonction fait `L[0] = 99` ou `L.append(1)`, la liste d'origine est modifiée : on dit que la fonction agit **en place**. Voir le module Listes.
+:::
+
+## Spécifier, documenter, tester
+Une fonction propre annonce ce qu'elle fait : sa **spécification**. Elle se place dans une chaîne au début, la **docstring**.
+
+```python run
+def moyenne(L: list) -> float:
+    """
+    entrée : liste non vide de nombres
+    sortie : moyenne de ces nombres
+    """
+    assert len(L) > 0, "la liste est vide"
+    s = 0
+    for x in L:
+        s = s + x
+    return s / len(L)
+
+assert moyenne([10, 14]) == 12
+print("tests réussis")
+```
+
+- `L: list` et `-> float` sont des **annotations** : elles informent le lecteur, Python ne les vérifie pas.
+- La condition sur les entrées s'appelle la **précondition**, celle sur le résultat la **postcondition**.
+- `assert condition, message` arrête le programme si la condition est fausse. On s'en sert pour vérifier une précondition ou pour tester.
+
+:::retenir Choisir ses tests
+Un cas normal, les **cas limites** (liste vide, un seul élément, 0, bornes), et un cas pour chaque branche du code.
+:::
+
+## Construire avec des fonctions
+Une fonction peut en appeler d'autres. Aux concours, les questions se suivent : la fonction de la question 1 sert souvent à la question 3. **Utilise-la**, même si tu n'as pas réussi à l'écrire.
+%% fiche
+- `def f(a, b):` puis `return resultat`. Sans `return` : `None`.
+- `return` donne la valeur et **quitte** la fonction. `print` ne fait qu'afficher.
+- Recherche : `return True` dans la boucle, `return False` après.
+- `return a, b` renvoie un tuple : `x, y = f(…)`.
+- Variables d'une fonction : locales.
+- Docstring, annotations `x: int -> float`, `assert` pour les préconditions et les tests.
+- Réutiliser les fonctions des questions précédentes.
+%% exo: 1 | Lire une fonction | TP
+?? sortie
+-- code
+def truc(a, b):
+    if a > b:
+        return a
+    return b
+
+print(truc(4, 7), truc(9, 2))
+-- explication
+La fonction renvoie le plus grand des deux nombres.
+?? sortie
+-- code
+def f(x):
+    print("calcul")
+    return x + 1
+
+y = f(§x:2|5§)
+print(y * 2)
+-- explication
+L'appel affiche « calcul », puis `y` reçoit la valeur renvoyée.
+?? sortie
+-- code
+def f(x):
+    return x
+    print("fini")
+
+print(f(4))
+-- explication
+Le `print` placé après `return` n'est jamais exécuté.
+?? qcm
+Que vaut `z` après `z = print("bonjour")` ?
+- [ ] `"bonjour"`
+- [x] `None`
+- [ ] erreur
+-- explication
+`print` affiche mais ne renvoie rien.
+%% exo: 1 | Premières fonctions | TP
+?? code
+Écris `carre(x)` qui renvoie le carré de `x`.
+-- depart
+def carre(x):
+
+-- solution
+def carre(x):
+    return x ** 2
+-- tests
+carre(3) == 9
+carre(-2) == 4
+carre(0.5) == 0.25
+?? code
+Écris `pair(n)` qui renvoie `True` si l'entier `n` est pair, `False` sinon.
+-- depart
+def pair(n):
+
+-- solution
+def pair(n):
+    return n % 2 == 0
+-- tests
+pair(4) == True
+pair(7) == False
+pair(0) == True
+?? code
+Écris `divise(d, n)` qui renvoie `True` si `d` divise `n`.
+-- depart
+def divise(d, n):
+
+-- solution
+def divise(d, n):
+    return n % d == 0
+-- tests
+divise(3, 12) == True
+divise(5, 12) == False
+divise(12, 3) == False
+divise(7, 0) == True
+%% exo: 1 | return ou print ? | TP
+?? texte
+Explique la différence entre `return x` et `print(x)` à la fin d'une fonction.
+-- solution
+`return x` transmet la valeur au programme qui a appelé la fonction : on peut la ranger dans une variable ou l'utiliser dans un calcul. `print(x)` se contente de l'afficher, et la fonction renvoie `None`.
+-- criteres
+- return transmet une valeur réutilisable
+- print ne fait qu'afficher (la fonction vaut None)
+?? code
+Cette fonction plante quand on calcule `double(3) + 1`. Corrige-la.
+-- depart
+def double(x):
+    print(2 * x)
+-- solution
+def double(x):
+    return 2 * x
+-- tests
+double(3) + 1 == 7
+double(0) == 0
+?? code
+Écris `celsius(f)` qui convertit une température de degrés Fahrenheit en degrés Celsius : $C = \frac{5}{9}(F - 32)$.
+-- depart
+def celsius(f):
+
+-- solution
+def celsius(f):
+    return 5 / 9 * (f - 32)
+-- tests
+celsius(32) == 0.0
+celsius(212) == 100.0
+celsius(50) == 10.0
+%% exo: 2 | Sommes et produits en fonctions | TP
+?? code
+Ce code devrait renvoyer $\sum_{i=1}^{n} \frac{1}{i^2}$. Il y a deux erreurs.
+-- depart
+def somme(n):
+    for i in range(1, n):
+        s = s + 1 / i ** 2
+    return s
+-- solution
+def somme(n):
+    s = 0
+    for i in range(1, n + 1):
+        s = s + 1 / i ** 2
+    return s
+-- tests
+somme(1) == 1.0
+somme(2) == 1.25
+somme(100) == 1.6349839001848923
+-- indice
+Que vaut `s` au tout premier tour ?
+?? code
+Écris `produit(L)` qui renvoie le produit des éléments de la liste `L` (1 si elle est vide).
+-- depart
+def produit(L):
+
+-- solution
+def produit(L):
+    p = 1
+    for x in L:
+        p = p * x
+    return p
+-- tests
+produit([2, 3, 4]) == 24
+produit([]) == 1
+produit([5, 0, 8]) == 0
+?? code
+Écris `factorielle(n)` qui renvoie $n!$ (avec $0! = 1$), sans module.
+-- depart
+def factorielle(n):
+
+-- solution
+def factorielle(n):
+    f = 1
+    for k in range(2, n + 1):
+        f = f * k
+    return f
+-- tests
+factorielle(5) == 120
+factorielle(0) == 1
+factorielle(1) == 1
+%% exo: 2 | Chercher et s'arrêter
+?? code
+Écris `contient_negatif(L)` qui renvoie `True` si la liste contient au moins un nombre strictement négatif.
+-- depart
+def contient_negatif(L):
+
+-- solution
+def contient_negatif(L):
+    for x in L:
+        if x < 0:
+            return True
+    return False
+-- tests
+contient_negatif([3, -1, 4]) == True
+contient_negatif([3, 1, 4]) == False
+contient_negatif([]) == False
+contient_negatif([1, 2, -3]) == True
+contient_negatif([0]) == False
+?? code
+Écris `tous_pairs(L)` qui renvoie `True` si **tous** les éléments sont pairs (une liste vide convient).
+-- depart
+def tous_pairs(L):
+
+-- solution
+def tous_pairs(L):
+    for x in L:
+        if x % 2 != 0:
+            return False
+    return True
+-- tests
+tous_pairs([2, 4, 6]) == True
+tous_pairs([2, 3, 4]) == False
+tous_pairs([]) == True
+tous_pairs([2, 4, 5]) == False
+-- indice
+C'est l'inverse : on peut conclure `False` dès qu'on trouve un élément impair.
+?? texte
+Un élève met `else: return False` dans la boucle de la première question. Que répond sa fonction pour `[3, -1, 4]`, et pourquoi ?
+-- solution
+Elle renvoie `False` : au premier élément, 3 n'est pas négatif, donc le `else` s'exécute et la fonction s'arrête sans regarder la suite.
+-- criteres
+- elle renvoie False
+- la fonction s'arrête dès le premier élément
+%% exo: 2 | Local ou global
+?? sortie
+-- code
+x = 5
+
+def f():
+    x = 8
+    return x
+
+f()
+print(x)
+-- explication
+Le `x` de la fonction est local : le `x` global n'est pas modifié.
+?? sortie
+-- code
+def ajoute(L):
+    L.append(4)
+
+M = [1, 2, 3]
+ajoute(M)
+print(M)
+-- explication
+La fonction a reçu la **même** liste, et `append` la modifie en place.
+?? sortie
+-- code
+def triple(n):
+    n = n * 3
+    return n
+
+n = 2
+triple(n)
+print(n)
+-- explication
+La valeur renvoyée n'est rangée nulle part. Il aurait fallu écrire `n = triple(n)`.
+%% exo: 3 | Carrés parfaits | TP
+?? code
+Écris `carre_parfait(n)` qui renvoie `True` si l'entier $n \geq 0$ est le carré d'un entier, sans utiliser de racine carrée ni de flottants.
+-- depart
+def carre_parfait(n):
+
+-- solution
+def carre_parfait(n):
+    k = 0
+    while k * k < n:
+        k = k + 1
+    return k * k == n
+-- tests
+carre_parfait(49) == True
+carre_parfait(50) == False
+carre_parfait(0) == True
+carre_parfait(1) == True
+carre_parfait(2) == False
+-- indice
+Avance `k` tant que $k^2 < n$, puis regarde sur quoi tu t'arrêtes.
+?? code
+Écris `arrondi_carre(n)` qui renvoie le plus grand carré parfait inférieur ou égal à `n`.
+-- depart
+def arrondi_carre(n):
+
+-- solution
+def arrondi_carre(n):
+    k = 0
+    while (k + 1) ** 2 <= n:
+        k = k + 1
+    return k * k
+-- tests
+arrondi_carre(50) == 49
+arrondi_carre(49) == 49
+arrondi_carre(0) == 0
+arrondi_carre(3) == 1
+arrondi_carre(99) == 81
+%% exo: 3 | Suite et limite | TP
+$u_0 = 1$ et $u_{n+1} = \frac{4}{5}u_n + 1$. Cette suite converge vers 5.
+?? code
+Écris `u(n)` qui renvoie $u_n$.
+-- depart
+def u(n):
+
+-- solution
+def u(n):
+    x = 1
+    for i in range(n):
+        x = 4 * x / 5 + 1
+    return x
+-- tests
+u(0) == 1
+u(1) == 1.8
+u(20) == 4.953883139815727
+-- indice
+Évite d'appeler ta variable `u` : c'est déjà le nom de la fonction.
+?? code
+Écris `rang(eps)` qui renvoie le plus petit $n$ tel que $|u_n - 5| < \varepsilon$. N'appelle pas `u(n)` dans la boucle : fais évoluer un seul terme.
+-- depart
+def rang(eps):
+
+-- solution
+def rang(eps):
+    x = 1
+    n = 0
+    while abs(x - 5) >= eps:
+        x = 4 * x / 5 + 1
+        n = n + 1
+    return n
+-- tests
+rang(10) == 0
+rang(1) == 7
+rang(0.01) == 27
+rang(1e-6) == 69
+-- indice
+Deux variables avancent ensemble : le terme et le rang.
+?? texte
+Pourquoi vaut-il mieux ne pas appeler `u(n)` à chaque tour ?
+-- solution
+Chaque appel `u(n)` recommence le calcul depuis $u_0$ et coûte $n$ opérations. Au total, on ferait de l'ordre de $n^2$ opérations au lieu de $n$.
+-- criteres
+- u(n) repart de zéro à chaque appel
+- le coût passe de n à n² environ
+%% exo: 3 | Plusieurs résultats
+?? code
+Écris `min_max(L)` qui renvoie le couple (minimum, maximum) d'une liste non vide, avec une seule boucle et sans `min` ni `max`.
+-- depart
+def min_max(L):
+
+-- solution
+def min_max(L):
+    mini = L[0]
+    maxi = L[0]
+    for x in L:
+        if x < mini:
+            mini = x
+        if x > maxi:
+            maxi = x
+    return mini, maxi
+-- tests
+min_max([4, -2, 9, 3]) == (-2, 9)
+min_max([5]) == (5, 5)
+min_max([-3, -1, -8]) == (-8, -1)
+-- indice
+Pars de `L[0]`, pas de 0 : avec une liste de nombres négatifs, 0 serait un faux maximum.
+?? code
+En utilisant `min_max`, écris `etendue(L)` qui renvoie la différence entre le maximum et le minimum.
+-- depart
+def etendue(L):
+
+-- solution
+def etendue(L):
+    a, b = min_max(L)
+    return b - a
+-- tests
+etendue([4, -2, 9, 3]) == 11
+etendue([5]) == 0
+%% exo: 4 | Coefficients binomiaux | TP
+$\displaystyle\binom{n}{p} = \frac{n!}{p!\,(n-p)!}$ si $0 \leq p \leq n$, et 0 sinon. Une fonction `factorielle(n)` est fournie.
+-- fourni
+def factorielle(n):
+    f = 1
+    for k in range(2, n + 1):
+        f = f * k
+    return f
+?? code
+Écris `binomial(n, p)` avec la formule. Le résultat doit être un entier.
+-- depart
+def binomial(n, p):
+
+-- solution
+def binomial(n, p):
+    if p < 0 or p > n:
+        return 0
+    return factorielle(n) // (factorielle(p) * factorielle(n - p))
+-- tests
+binomial(5, 2) == 10
+binomial(5, 0) == 1
+binomial(5, 5) == 1
+binomial(4, 6) == 0
+binomial(30, 15) == 155117520
+-- indice
+La division tombe juste : utilise `//` pour garder un entier exact.
+?? code points=3
+On peut éviter les factorielles : $\displaystyle\binom{n}{p} = \prod_{k=1}^{p} \frac{n-p+k}{k}$. Écris `binomial2(n, p)` avec une seule boucle, en ne gardant que des entiers.
+-- depart
+def binomial2(n, p):
+
+-- solution
+def binomial2(n, p):
+    if p < 0 or p > n:
+        return 0
+    b = 1
+    for k in range(1, p + 1):
+        b = b * (n - p + k) // k
+    return b
+-- tests
+binomial2(5, 2) == 10
+binomial2(5, 0) == 1
+binomial2(4, 6) == 0
+binomial2(30, 15) == 155117520
+binomial2(100, 3) == 161700
+-- indice
+Multiplie d'abord, divise ensuite : après `k` tours, `b` vaut $\binom{n-p+k}{k}$, qui est entier.
+?? texte
+Quel est l'intérêt de la deuxième version pour de grandes valeurs de $n$ ?
+-- solution
+Elle fait seulement $p$ tours de boucle au lieu de calculer trois factorielles, et elle ne manipule que des nombres de la taille du résultat, alors que $n!$ devient gigantesque.
+-- criteres
+- moins de multiplications
+- pas de nombres intermédiaires énormes
+%% exo: 4 | Spécifier et tester
+?? code points=2
+Écris `racine(a, b, c)` qui renvoie la liste des racines réelles **distinctes** de $ax^2 + bx + c$, dans l'ordre croissant. Vérifie avec un `assert` que `a` est non nul.
+-- depart
+from math import sqrt
+
+def racine(a, b, c):
+
+-- solution
+from math import sqrt
+
+def racine(a, b, c):
+    """
+    entrées : a, b, c nombres, a non nul
+    sortie : liste croissante des racines réelles de ax² + bx + c
+    """
+    assert a != 0, "a doit être non nul"
+    d = b ** 2 - 4 * a * c
+    if d < 0:
+        return []
+    if d == 0:
+        return [-b / (2 * a)]
+    x1 = (-b - sqrt(d)) / (2 * a)
+    x2 = (-b + sqrt(d)) / (2 * a)
+    if x1 < x2:
+        return [x1, x2]
+    return [x2, x1]
+-- tests
+racine(1, -3, 2) == [1.0, 2.0]
+racine(1, 2, 1) == [-1.0]
+racine(1, 0, 1) == []
+racine(-1, 3, -2) == [1.0, 2.0]
+leve(racine, 0, 1, 2) == "AssertionError"
+-- indice
+Si `a` est négatif, les deux racines sortent dans l'ordre inverse.
+?? texte
+Propose un jeu de tests pour cette fonction, en justifiant chaque cas.
+-- solution
+- Δ > 0 : `racine(1, -3, 2)` donne `[1, 2]`.
+- Δ = 0 : `racine(1, 2, 1)` donne `[-1]`.
+- Δ < 0 : `racine(1, 0, 1)` donne `[]`.
+- a < 0 : `racine(-1, 3, -2)` vérifie l'ordre croissant.
+- a = 0 : doit déclencher l'assertion.
+-- criteres
+- les trois signes du discriminant
+- le cas a négatif ou a nul
+%% exo: 5 | Complément à deux | TP
+Sur $n$ bits, on code un entier négatif en **complément à deux** : on écrit sa valeur absolue en binaire, on échange les 0 et les 1, puis on ajoute 1.
+?? code points=2
+Écris `binaire(x, n)` qui renvoie la chaîne de `n` caractères de l'écriture binaire de l'entier $x \geq 0$ (complétée par des 0 à gauche).
+-- depart
+def binaire(x, n):
+
+-- solution
+def binaire(x, n):
+    b = ""
+    for i in range(n):
+        b = str(x % 2) + b
+        x = x // 2
+    return b
+-- tests
+binaire(5, 8) == "00000101"
+binaire(0, 4) == "0000"
+binaire(15, 4) == "1111"
+?? code
+Écris `inverse(b)` qui échange les `"0"` et les `"1"` d'une chaîne.
+-- depart
+def inverse(b):
+
+-- solution
+def inverse(b):
+    r = ""
+    for c in b:
+        if c == "0":
+            r = r + "1"
+        else:
+            r = r + "0"
+    return r
+-- tests
+inverse("00000101") == "11111010"
+inverse("1") == "0"
+inverse("") == ""
+?? code points=3
+Écris `ajoute_un(b)` qui ajoute 1 au nombre binaire `b`, en gardant la même longueur (la dernière retenue est perdue).
+-- depart
+def ajoute_un(b):
+
+-- solution
+def ajoute_un(b):
+    r = ""
+    retenue = 1
+    for i in range(len(b) - 1, -1, -1):
+        s = int(b[i]) + retenue
+        r = str(s % 2) + r
+        retenue = s // 2
+    return r
+-- tests
+ajoute_un("11111010") == "11111011"
+ajoute_un("0111") == "1000"
+ajoute_un("1111") == "0000"
+ajoute_un("0") == "1"
+-- indice
+Parcours la chaîne de droite à gauche avec une retenue qui vaut 1 au départ.
+?? code points=2
+En réutilisant ces fonctions, écris `code(x, n)` qui renvoie le codage de l'entier relatif `x` sur `n` bits.
+-- depart
+def code(x, n):
+
+-- solution
+def code(x, n):
+    if x >= 0:
+        return binaire(x, n)
+    return ajoute_un(inverse(binaire(-x, n)))
+-- tests
+code(5, 8) == "00000101"
+code(-5, 8) == "11111011"
+code(-1, 4) == "1111"
+code(-8, 4) == "1000"
+code(0, 4) == "0000"
+%% exo: 5 | Mini-bibliothèque d'arithmétique
+?? code
+Écris `pgcd(a, b)` avec l'algorithme d'Euclide.
+-- depart
+def pgcd(a, b):
+
+-- solution
+def pgcd(a, b):
+    while b != 0:
+        a, b = b, a % b
+    return a
+-- tests
+pgcd(84, 36) == 12
+pgcd(17, 5) == 1
+pgcd(0, 7) == 7
+?? code
+En utilisant `pgcd`, écris `ppcm(a, b)` pour $a, b \geq 1$ (on rappelle que $\text{pgcd} \times \text{ppcm} = ab$).
+-- depart
+def ppcm(a, b):
+
+-- solution
+def ppcm(a, b):
+    return a * b // pgcd(a, b)
+-- tests
+ppcm(4, 6) == 12
+ppcm(7, 3) == 21
+ppcm(5, 5) == 5
+?? code points=2
+Écris `simplifie(a, b)` qui renvoie le couple (numérateur, dénominateur) de la fraction $\frac{a}{b}$ simplifiée, avec un dénominateur positif.
+-- depart
+def simplifie(a, b):
+
+-- solution
+def simplifie(a, b):
+    if b < 0:
+        a, b = -a, -b
+    d = pgcd(abs(a), b)
+    return a // d, b // d
+-- tests
+simplifie(84, 36) == (7, 3)
+simplifie(-4, 6) == (-2, 3)
+simplifie(4, -6) == (-2, 3)
+simplifie(0, 5) == (0, 1)
+?? code points=3
+Écris `somme_fractions(F)` où `F` est une liste de couples `(a, b)`. Elle renvoie la somme des fractions $\frac{a}{b}$, simplifiée.
+-- depart
+def somme_fractions(F):
+
+-- solution
+def somme_fractions(F):
+    n, d = 0, 1
+    for a, b in F:
+        n, d = simplifie(n * b + a * d, d * b)
+    return n, d
+-- tests
+somme_fractions([(1, 2), (1, 3)]) == (5, 6)
+somme_fractions([(1, 2), (1, 3), (1, 6)]) == (1, 1)
+somme_fractions([]) == (0, 1)
+somme_fractions([(1, 2), (-1, 2)]) == (0, 1)
+%% ds: 30 | Mini-DS : fonctions | fonctions
+?? sortie points=2
+-- code
+def f(a, b):
+    if a < b:
+        return b - a
+    print("inversion")
+    return f(b, a)
+
+print(f(7, 3))
+-- explication
+7 < 3 est faux : on affiche « inversion », puis `f(3, 7)` renvoie 4.
+?? code points=4
+Écris `nb_diviseurs(n)` qui renvoie le nombre de diviseurs positifs de l'entier $n \geq 1$.
+-- depart
+def nb_diviseurs(n):
+
+-- solution
+def nb_diviseurs(n):
+    nb = 0
+    for d in range(1, n + 1):
+        if n % d == 0:
+            nb = nb + 1
+    return nb
+-- tests
+nb_diviseurs(12) == 6
+nb_diviseurs(1) == 1
+nb_diviseurs(13) == 2
+nb_diviseurs(36) == 9
+?? code points=3
+En déduire `premier(n)` qui renvoie `True` si `n` est premier.
+-- depart
+def premier(n):
+
+-- solution
+def premier(n):
+    return nb_diviseurs(n) == 2
+-- tests
+premier(13) == True
+premier(12) == False
+premier(1) == False
+premier(2) == True
+?? code points=5
+Écris `jumeaux(N)` qui renvoie la liste des couples `(p, p + 2)` de nombres premiers avec $p + 2 \leq N$.
+-- depart
+def jumeaux(N):
+
+-- solution
+def jumeaux(N):
+    L = []
+    for p in range(2, N - 1):
+        if premier(p) and premier(p + 2):
+            L.append((p, p + 2))
+    return L
+-- tests
+jumeaux(20) == [(3, 5), (5, 7), (11, 13), (17, 19)]
+jumeaux(4) == []
+jumeaux(5) == [(3, 5)]
+?? texte points=4
+Écris la spécification (docstring) de `jumeaux` : entrée, précondition, sortie. Pourquoi est-ce utile ?
+-- solution
+Entrée : `N`, un entier positif. Sortie : la liste, dans l'ordre croissant, des couples `(p, p + 2)` de nombres premiers avec `p + 2 <= N` (liste vide s'il n'y en a pas). Elle permet d'utiliser la fonction sans lire son code et de savoir quoi tester.
+-- criteres
+- type et contrainte de l'entrée
+- description précise de la sortie
+- utilité : comprendre ou utiliser sans lire le code

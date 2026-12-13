@@ -1,0 +1,723 @@
+%% module: images
+titre: Images et numpy
+court: Tableaux numpy, filtres, transformations
+objectif: Manipuler une image comme une matrice de nombres.
+avant: tableaux, fonctions
+%% cours
+## Une image est une matrice
+Une image est une grille de **pixels**. En **niveaux de gris**, chaque pixel est un entier entre 0 (noir) et 255 (blanc) : il tient sur 8 bits, soit un octet.
+
+```python run
+image = [[0, 60, 120],
+         [60, 120, 180],
+         [120, 180, 255]]
+print(image[0][0], "noir,", image[2][2], "blanc")
+afficher_image(image, "3 lignes, 3 colonnes")
+```
+
+`image[i][j]` est le pixel de la **ligne** `i` (en partant du haut) et de la **colonne** `j` (en partant de la gauche).
+
+:::retenir
+Ici, `afficher_image(M)` dessine une matrice de pixels. Au lycée ou au concours, on verra plutôt `plt.imshow(M, cmap="gray")`.
+:::
+
+## Les couleurs
+Chaque pixel devient une liste de trois valeurs : **rouge, vert, bleu** (RVB, ou RGB en anglais), de 0 à 255.
+
+| Couleur | R | V | B |
+|---|---|---|---|
+| rouge | 255 | 0 | 0 |
+| jaune | 255 | 255 | 0 |
+| blanc | 255 | 255 | 255 |
+| gris | 128 | 128 | 128 |
+
+```python run
+def degrade(n):
+    M = []
+    for i in range(n):
+        ligne = []
+        for j in range(n):
+            ligne.append([255 * i // n, 80, 255 * j // n])
+        M.append(ligne)
+    return M
+
+afficher_image(degrade(64), "rouge vers le bas, bleu vers la droite")
+```
+
+On ajoute les lumières : rouge et vert donnent du jaune. Une image couleur prend trois octets par pixel.
+
+?? court
+Combien d'octets occupe une image couleur de 1000 × 800 pixels, sans compression ?
+-- reponse
+2400000
+2 400 000
+2.4 Mo
+2,4 Mo
+/^\s*2[\s.,]?400[\s.,]?000/
+-- explication
+$1000 \times 800 \times 3 = 2{,}4 \times 10^6$ octets, soit 2,4 Mo.
+??fin
+
+## Transformer une image
+Presque tous les exercices suivent le même plan :
+
+1. créer une **nouvelle** image de la bonne taille, remplie de 0 ;
+2. avec deux boucles, calculer chaque pixel de la nouvelle image à partir de l'ancienne ;
+3. renvoyer la nouvelle image.
+
+```python run
+def negatif(M):
+    n, p = len(M), len(M[0])
+    R = [[0] * p for i in range(n)]
+    for i in range(n):
+        for j in range(p):
+            R[i][j] = 255 - M[i][j]
+    return R
+
+M = [[(i * j) % 256 for j in range(64)] for i in range(64)]
+afficher_image(M, "original")
+afficher_image(negatif(M), "négatif")
+```
+
+:::piege
+Ne modifie pas l'image pendant que tu la lis : si le calcul d'un pixel utilise ses voisins, ils seraient déjà changés.
+:::
+
+## Utiliser les voisins : la convolution
+Un **filtre** remplace chaque pixel par une combinaison des pixels qui l'entourent. Les coefficients forment un petit tableau, le **noyau**. Le nouveau pixel est la somme des voisins multipliés par les coefficients du noyau.
+
+- **Flou** : moyenne des 9 pixels du carré 3 × 3 (noyau rempli de 1/9).
+- **Contours** : différence entre le pixel et ses voisins. Le résultat est proche de 0 dans une zone unie, et grand sur un bord.
+
+Les pixels du **bord** n'ont pas tous leurs voisins. Le plus simple est de les laisser inchangés ou à 0 : lis bien l'énoncé.
+
+## Les tableaux numpy
+Le module `numpy` fournit des tableaux rapides. Tous les éléments ont le même **type**, et la taille est fixée à la création.
+
+```python run
+import numpy as np
+
+M = np.array([[1, 2, 3], [4, 5, 6]])
+print(M.shape)            # (lignes, colonnes)
+print(M[1, 2])            # une seule paire de crochets
+print(M[0, :])            # première ligne
+print(M[:, 1])            # deuxième colonne
+print(np.zeros((2, 3)))   # tableau de 0
+```
+
+Les calculs s'appliquent à **tous** les éléments d'un coup, sans boucle :
+
+```python run
+import numpy as np
+
+M = np.array([[10, 20], [30, 40]])
+print(255 - M)            # négatif
+print(M * 2 + 1)
+print(M > 15)             # tableau de booléens
+print(M.sum(), M.mean(), M.max())
+```
+
+:::piege + n'a pas le même sens
+Avec des listes, `[1, 2] + [3, 4]` donne `[1, 2, 3, 4]`. Avec des tableaux numpy, on additionne terme à terme : `[4, 6]`.
+:::
+
+## Deux pièges de numpy
+**1. Une tranche est une vue, pas une copie.** Modifier `M[0, :]` par une autre variable modifie `M`. Pour une copie : `M.copy()`.
+
+```python run
+import numpy as np
+
+M = np.array([1, 2, 3, 4])
+v = M[:2]
+v[0] = 99
+print(M)                  # M a changé !
+```
+
+**2. Les dépassements.** Les images lues dans un fichier ont le type `uint8` (entiers de 0 à 255). Au-delà de 255, on repart de 0.
+
+```python run
+import numpy as np
+
+p = np.array([200, 250], dtype=np.uint8)
+print(p + p)              # calculé modulo 256
+```
+
+C'est pour cela qu'éclaircir une image sans précaution crée des taches noires.
+%% fiche
+- Gris : un entier de 0 (noir) à 255 (blanc). Couleur : `[R, V, B]`.
+- `M[i][j]` : ligne `i` depuis le haut, colonne `j` depuis la gauche.
+- Créer une image vide : `[[0] * p for i in range(n)]`.
+- Plan : nouvelle image, deux boucles, `return`.
+- Filtre (convolution) : somme des voisins × noyau. Flou : moyenne 3 × 3.
+- `np.array(L)`, `np.zeros((n, p))`, `M.shape`, `M[i, j]`, `M[i, :]`, `M[:, j]`.
+- Opérations terme à terme : `255 - M`, `M * 2`, `M > 100`.
+- Une tranche numpy est une **vue** : `M.copy()` pour une copie.
+- `uint8` : calculs modulo 256.
+%% exo: 1 | Lire des pixels
+?? qcm
+En niveaux de gris, un pixel de valeur 250 est :
+- [x] presque blanc
+- [ ] presque noir
+- [ ] gris moyen
+-- explication
+0 est noir, 255 est blanc.
+?? qcm
+Quelle couleur donne le pixel `[0, 255, 0]` ?
+- [ ] rouge
+- [x] vert
+- [ ] bleu
+- [ ] noir
+-- explication
+L'ordre est rouge, vert, bleu.
+?? sortie
+-- code
+M = [[10, 20, 30],
+     [40, 50, 60]]
+print(M[§i:0|1§][§j:1|2§], len(M), len(M[0]))
+-- explication
+D'abord la ligne, puis la colonne. `len(M)` est le nombre de lignes (hauteur), `len(M[0])` le nombre de colonnes (largeur).
+%% exo: 1 | Fabriquer des images
+?? code
+Écris `unie(n, p, g)` qui renvoie une image de `n` lignes et `p` colonnes dont tous les pixels valent `g`.
+-- depart
+def unie(n, p, g):
+
+-- solution
+def unie(n, p, g):
+    return [[g] * p for i in range(n)]
+-- tests
+unie(2, 3, 7) == [[7, 7, 7], [7, 7, 7]]
+unie(1, 1, 0) == [[0]]
+> A = unie(2, 2, 0)
+> A[0][0] = 5
+A == [[5, 0], [0, 0]]
+-- indice
+`[[g] * p] * n` crée des lignes liées entre elles.
+?? code
+Écris `damier(n)` qui renvoie une image `n` × `n` où le pixel $(i, j)$ vaut 255 si $i + j$ est pair, 0 sinon.
+-- depart
+def damier(n):
+
+-- solution
+def damier(n):
+    M = [[0] * n for i in range(n)]
+    for i in range(n):
+        for j in range(n):
+            if (i + j) % 2 == 0:
+                M[i][j] = 255
+    return M
+-- tests
+damier(2) == [[255, 0], [0, 255]]
+damier(3) == [[255, 0, 255], [0, 255, 0], [255, 0, 255]]
+-- indice
+Ajoute `afficher_image(damier(8))` à la fin et exécute pour voir ton image.
+%% exo: 1 | Négatif et seuil | TP
+?? code
+Écris `negatif(M)` qui renvoie le négatif d'une image en niveaux de gris : le blanc devient noir et inversement.
+-- depart
+def negatif(M):
+
+-- solution
+def negatif(M):
+    n, p = len(M), len(M[0])
+    R = [[0] * p for i in range(n)]
+    for i in range(n):
+        for j in range(p):
+            R[i][j] = 255 - M[i][j]
+    return R
+-- tests
+negatif([[0, 255], [100, 50]]) == [[255, 0], [155, 205]]
+> A = [[1, 2]]
+> r = negatif(A)
+A == [[1, 2]]
+-- indice
+0 doit donner 255, et 255 doit donner 0.
+?? code
+Écris `noir_blanc(M, s)` qui renvoie une image où chaque pixel vaut 255 s'il était supérieur ou égal au seuil `s`, 0 sinon.
+-- depart
+def noir_blanc(M, s):
+
+-- solution
+def noir_blanc(M, s):
+    n, p = len(M), len(M[0])
+    R = [[0] * p for i in range(n)]
+    for i in range(n):
+        for j in range(p):
+            if M[i][j] >= s:
+                R[i][j] = 255
+    return R
+-- tests
+noir_blanc([[0, 127, 128, 255]], 128) == [[0, 0, 255, 255]]
+noir_blanc([[10], [20]], 15) == [[0], [255]]
+%% exo: 2 | Découvrir numpy
+?? sortie
+-- code
+import numpy as np
+M = np.array([[1, 2, 3], [4, 5, 6]])
+print(M.shape, M[§i:0|1§, 2], M[:, 0].sum())
+-- explication
+`shape` donne (lignes, colonnes). `M[:, 0]` est la première colonne : 1 et 4.
+?? sortie
+-- code
+import numpy as np
+a = np.array([1, 2, 3])
+print((a * 2 + 1).tolist(), [1, 2, 3] * 2)
+-- explication
+Avec numpy, `*` agit sur chaque élément. Avec une liste, il la répète.
+?? sortie
+-- code
+import numpy as np
+a = np.array([5, 6, 7])
+b = a[1:]
+b[0] = 0
+print(a.tolist())
+-- explication
+`b` est une vue sur `a` : les deux partagent la même mémoire.
+?? code interdit=for,while,comprehension
+Écris `contraste(M)` qui reçoit un tableau numpy et renvoie la différence entre le plus grand et le plus petit pixel, sans boucle.
+-- depart
+import numpy as np
+
+def contraste(M):
+
+-- solution
+import numpy as np
+
+def contraste(M):
+    return M.max() - M.min()
+-- tests
+contraste(np.array([[10, 200], [50, 40]])) == 190
+contraste(np.array([[7]])) == 0
+%% exo: 2 | Miroirs et rotation | TP
+?? code
+Écris `miroir(M)` qui renvoie l'image symétrique par rapport à l'axe **vertical** (la gauche passe à droite).
+-- depart
+def miroir(M):
+
+-- solution
+def miroir(M):
+    n, p = len(M), len(M[0])
+    R = [[0] * p for i in range(n)]
+    for i in range(n):
+        for j in range(p):
+            R[i][j] = M[i][p - 1 - j]
+    return R
+-- tests
+miroir([[1, 2, 3], [4, 5, 6]]) == [[3, 2, 1], [6, 5, 4]]
+miroir([[1], [2]]) == [[1], [2]]
+-- indice
+La colonne `j` reçoit la colonne `p - 1 - j`.
+?? code points=2
+Écris `rotation(M)` qui tourne l'image d'un quart de tour vers la **droite**. Attention aux dimensions.
+-- depart
+def rotation(M):
+
+-- solution
+def rotation(M):
+    n, p = len(M), len(M[0])
+    R = [[0] * n for i in range(p)]
+    for i in range(p):
+        for j in range(n):
+            R[i][j] = M[n - 1 - j][i]
+    return R
+-- tests
+rotation([[1, 2, 3], [4, 5, 6]]) == [[4, 1], [5, 2], [6, 3]]
+rotation([[1, 2], [3, 4]]) == [[3, 1], [4, 2]]
+rotation([[7]]) == [[7]]
+-- indice
+L'image obtenue a `p` lignes et `n` colonnes. Sa première ligne est la première colonne de `M`, lue de bas en haut.
+?? court
+Combien de rotations faut-il appliquer pour retrouver l'image de départ ?
+-- reponse
+4
+-- explication
+Quatre quarts de tour font un tour complet.
+%% exo: 2 | Luminosité | TP
+?? code
+Écris `eclaircir(M, k)` qui ajoute `k` à chaque pixel, en plafonnant le résultat à 255.
+-- depart
+def eclaircir(M, k):
+
+-- solution
+def eclaircir(M, k):
+    n, p = len(M), len(M[0])
+    R = [[0] * p for i in range(n)]
+    for i in range(n):
+        for j in range(p):
+            v = M[i][j] + k
+            if v > 255:
+                v = 255
+            R[i][j] = v
+    return R
+-- tests
+eclaircir([[0, 100, 240]], 50) == [[50, 150, 255]]
+eclaircir([[205, 206]], 50) == [[255, 255]]
+?? texte
+Que se passerait-il sans plafond avec une image numpy de type `uint8` ?
+-- solution
+Les calculs se font modulo 256 : 240 + 50 = 290 devient 34. Les zones les plus claires deviendraient presque noires.
+-- criteres
+- calcul modulo 256
+- les pixels clairs deviennent sombres
+?? code points=2
+La fonction $f(x) = 128 + \sqrt{128(x - 128)}$ si $x \geq 128$, et $128 - \sqrt{128(128 - x)}$ sinon, augmente le contraste. Écris `contraste(M)` qui l'applique à chaque pixel (résultat converti en entier avec `int`).
+-- depart
+from math import sqrt
+
+def contraste(M):
+
+-- solution
+from math import sqrt
+
+def f(x):
+    if x >= 128:
+        return int(128 + sqrt(128 * (x - 128)))
+    return int(128 - sqrt(128 * (128 - x)))
+
+
+def contraste(M):
+    return [[f(x) for x in ligne] for ligne in M]
+-- tests
+contraste([[0, 128]]) == [[0, 128]]
+contraste([[160, 96]]) == [[192, 64]]
+contraste([[255]]) == [[255]]
+-- indice
+Écris d'abord une fonction auxiliaire `f(x)`.
+%% exo: 3 | De la couleur au gris | TP
+`M[i][j]` est une liste `[r, v, b]`.
+?? code points=2
+Écris `en_gris(M)` qui renvoie l'image en niveaux de gris, avec la luminosité $0{,}21r + 0{,}71v + 0{,}07b$ convertie en entier avec `int`.
+-- depart
+def en_gris(M):
+
+-- solution
+def en_gris(M):
+    n, p = len(M), len(M[0])
+    R = [[0] * p for i in range(n)]
+    for i in range(n):
+        for j in range(p):
+            r, v, b = M[i][j]
+            R[i][j] = int(0.21 * r + 0.71 * v + 0.07 * b)
+    return R
+-- tests
+en_gris([[[100, 0, 0], [0, 100, 0]]]) == [[21, 71]]
+en_gris([[[0, 0, 0]], [[255, 255, 255]]]) == [[0], [252]]
+-- indice
+`r, v, b = M[i][j]` récupère les trois composantes d'un coup.
+?? texte
+Pourquoi le vert compte-t-il plus que les autres couleurs ?
+-- solution
+L'œil humain est bien plus sensible au vert qu'au rouge, et très peu au bleu. Ces coefficients respectent la luminosité perçue.
+-- criteres
+- sensibilité de l'œil au vert
+?? code points=2
+Écris `composante(M, k)` qui renvoie une image couleur où seule la composante `k` (0, 1 ou 2) est gardée, les deux autres valant 0.
+-- depart
+def composante(M, k):
+
+-- solution
+def composante(M, k):
+    n, p = len(M), len(M[0])
+    R = [[[0, 0, 0] for j in range(p)] for i in range(n)]
+    for i in range(n):
+        for j in range(p):
+            R[i][j][k] = M[i][j][k]
+    return R
+-- tests
+composante([[[1, 2, 3], [4, 5, 6]]], 0) == [[[1, 0, 0], [4, 0, 0]]]
+composante([[[1, 2, 3], [4, 5, 6]]], 2) == [[[0, 0, 3], [0, 0, 6]]]
+%% exo: 3 | Changer de taille | TP
+?? code points=2
+Écris `reduit(M)` qui divise les dimensions par 2 : chaque pixel du résultat est la moyenne entière (`//`) d'un carré 2 × 2 de `M`. Les dimensions de `M` sont paires.
+-- depart
+def reduit(M):
+
+-- solution
+def reduit(M):
+    n, p = len(M) // 2, len(M[0]) // 2
+    R = [[0] * p for i in range(n)]
+    for i in range(n):
+        for j in range(p):
+            s = M[2 * i][2 * j] + M[2 * i + 1][2 * j] + M[2 * i][2 * j + 1] + M[2 * i + 1][2 * j + 1]
+            R[i][j] = s // 4
+    return R
+-- tests
+reduit([[0, 4], [8, 8]]) == [[5]]
+reduit([[1, 1, 2, 2], [1, 1, 2, 2]]) == [[1, 2]]
+-- indice
+Le pixel $(i, j)$ du résultat vient des lignes $2i$ et $2i+1$, colonnes $2j$ et $2j+1$.
+?? code points=2
+Écris `agrandit(M, k)` qui multiplie les dimensions par `k` en répétant chaque pixel dans un carré `k` × `k`.
+-- depart
+def agrandit(M, k):
+
+-- solution
+def agrandit(M, k):
+    n, p = len(M) * k, len(M[0]) * k
+    R = [[0] * p for i in range(n)]
+    for i in range(n):
+        for j in range(p):
+            R[i][j] = M[i // k][j // k]
+    return R
+-- tests
+agrandit([[1, 2]], 2) == [[1, 1, 2, 2], [1, 1, 2, 2]]
+agrandit([[1], [2]], 3) == [[1, 1, 1], [1, 1, 1], [1, 1, 1], [2, 2, 2], [2, 2, 2], [2, 2, 2]]
+agrandit([[5]], 1) == [[5]]
+-- indice
+De quel pixel de `M` vient le pixel $(i, j)$ du résultat ? Pense à la division entière.
+%% exo: 4 | Flouter | TP
+?? code points=2
+Écris `moyenne(M, i, j)` qui renvoie la moyenne entière (`//`) des 9 pixels du carré 3 × 3 centré en $(i, j)$, supposé loin du bord.
+-- depart
+def moyenne(M, i, j):
+
+-- solution
+def moyenne(M, i, j):
+    s = 0
+    for a in range(i - 1, i + 2):
+        for b in range(j - 1, j + 2):
+            s = s + M[a][b]
+    return s // 9
+-- tests
+moyenne([[0, 0, 0], [0, 90, 0], [0, 0, 0]], 1, 1) == 10
+moyenne([[1, 2, 3], [4, 5, 6], [7, 8, 9]], 1, 1) == 5
+?? code points=2
+Écris `flou(M)` qui renvoie l'image floutée. Les pixels du bord sont recopiés sans changement.
+-- depart
+def flou(M):
+
+-- solution
+def flou(M):
+    n, p = len(M), len(M[0])
+    R = [ligne[:] for ligne in M]
+    for i in range(1, n - 1):
+        for j in range(1, p - 1):
+            R[i][j] = moyenne(M, i, j)
+    return R
+-- tests
+flou([[0, 0, 0], [0, 90, 0], [0, 0, 0]]) == [[0, 0, 0], [0, 10, 0], [0, 0, 0]]
+flou([[9, 9, 9, 9], [9, 0, 0, 9], [9, 9, 9, 9]]) == [[9, 9, 9, 9], [9, 7, 7, 9], [9, 9, 9, 9]]
+flou([[1, 2]]) == [[1, 2]]
+-- indice
+Copie d'abord `M` ligne par ligne, et lis toujours dans `M`, jamais dans la copie.
+?? texte
+Pour un flou plus fort, on utilise un carré $k \times k$. Donne la complexité pour une image $n \times p$.
+-- solution
+Il y a $n \times p$ pixels, et chacun demande $k^2$ lectures : $O(npk^2)$.
+-- criteres
+- O(n p k²)
+%% exo: 4 | Détecter les contours | TP
+?? code points=3
+Écris `contours(M)` : le pixel $(i, j)$ du résultat vaut $|M_{i,j+1} - M_{i,j}| + |M_{i+1,j} - M_{i,j}|$, plafonné à 255. La dernière ligne et la dernière colonne restent à 0.
+-- depart
+def contours(M):
+
+-- solution
+def contours(M):
+    n, p = len(M), len(M[0])
+    R = [[0] * p for i in range(n)]
+    for i in range(n - 1):
+        for j in range(p - 1):
+            v = abs(M[i][j + 1] - M[i][j]) + abs(M[i + 1][j] - M[i][j])
+            if v > 255:
+                v = 255
+            R[i][j] = v
+    return R
+-- tests
+contours([[0, 0, 100], [0, 0, 100], [0, 0, 100]]) == [[0, 100, 0], [0, 100, 0], [0, 0, 0]]
+contours([[0, 200], [200, 200]]) == [[255, 0], [0, 0]]
+contours([[5, 5], [5, 5]]) == [[0, 0], [0, 0]]
+?? texte
+Que donne cette fonction dans une zone de couleur unie ? Et sur un bord ?
+-- solution
+Dans une zone unie, les différences sont nulles : le pixel est noir. Sur un bord, la valeur change brusquement : la différence est grande et le pixel est clair. On obtient les contours en blanc sur fond noir.
+-- criteres
+- zone unie : 0
+- bord : grande valeur
+?? code points=3
+Généralise : écris `convolution(M, K)` où `K` est un noyau 3 × 3. Chaque pixel intérieur devient la somme des 9 voisins multipliés par les coefficients de `K`. Les bords valent 0. Pas de plafond.
+-- depart
+def convolution(M, K):
+
+-- solution
+def convolution(M, K):
+    n, p = len(M), len(M[0])
+    R = [[0] * p for i in range(n)]
+    for i in range(1, n - 1):
+        for j in range(1, p - 1):
+            s = 0
+            for a in range(3):
+                for b in range(3):
+                    s = s + K[a][b] * M[i - 1 + a][j - 1 + b]
+            R[i][j] = s
+    return R
+-- tests
+convolution([[1, 2, 3], [4, 5, 6], [7, 8, 9]], [[0, 0, 0], [0, 1, 0], [0, 0, 0]]) == [[0, 0, 0], [0, 5, 0], [0, 0, 0]]
+convolution([[1, 1, 1], [1, 5, 1], [1, 1, 1]], [[-1, -1, -1], [-1, 8, -1], [-1, -1, -1]]) == [[0, 0, 0], [0, 32, 0], [0, 0, 0]]
+convolution([[1, 2, 3], [4, 5, 6], [7, 8, 9]], [[1, 0, 0], [0, 0, 0], [0, 0, 2]]) == [[0, 0, 0], [0, 19, 0], [0, 0, 0]]
+-- indice
+Le coefficient `K[a][b]` multiplie le pixel $(i - 1 + a,\ j - 1 + b)$.
+%% exo: 5 | Pixelliser | TP
+?? code points=4
+Écris `pixellise(M, k)` qui découpe l'image en carrés `k` × `k` et remplace chaque carré par sa moyenne entière (`//`). Les carrés du bord droit et du bas peuvent être incomplets : on prend la moyenne des pixels présents.
+-- depart
+def pixellise(M, k):
+
+-- solution
+def pixellise(M, k):
+    n, p = len(M), len(M[0])
+    R = [[0] * p for i in range(n)]
+    for i0 in range(0, n, k):
+        for j0 in range(0, p, k):
+            i1 = min(i0 + k, n)
+            j1 = min(j0 + k, p)
+            s = 0
+            for i in range(i0, i1):
+                for j in range(j0, j1):
+                    s = s + M[i][j]
+            m = s // ((i1 - i0) * (j1 - j0))
+            for i in range(i0, i1):
+                for j in range(j0, j1):
+                    R[i][j] = m
+    return R
+-- tests
+pixellise([[0, 4], [8, 8]], 2) == [[5, 5], [5, 5]]
+pixellise([[1, 3, 10], [5, 7, 20]], 2) == [[4, 4, 15], [4, 4, 15]]
+pixellise([[1, 2], [3, 4]], 1) == [[1, 2], [3, 4]]
+pixellise([[0, 10], [20, 30]], 5) == [[15, 15], [15, 15]]
+-- indice
+Deux boucles de pas `k` parcourent les coins des carrés. `min(i0 + k, n)` évite de sortir de l'image.
+?? court
+Donne la complexité pour une image $n \times p$, en fonction de $n$, $p$ et $k$.
+-- reponse
+O(np)
+O(n*p)
+O(n p)
+n*p
+np
+/^\s*O?\s*\(?\s*n\s*[*×x ]?\s*p\s*\)?\s*$/
+-- explication
+Chaque pixel est lu une fois et écrit une fois : le coût ne dépend pas de $k$.
+%% exo: 5 | Pot de peinture
+L'outil « pot de peinture » colorie toute une zone de même couleur à partir d'un pixel. C'est un parcours de graphe, où deux pixels voisins (haut, bas, gauche, droite) sont reliés s'ils ont la même valeur.
+?? code points=4
+Écris `remplit(M, i, j, c)` qui modifie `M` en place : toute la zone contenant $(i, j)$ prend la valeur `c`. Utilise une pile.
+-- depart
+def remplit(M, i, j, c):
+
+-- solution
+def remplit(M, i, j, c):
+    ancienne = M[i][j]
+    if ancienne == c:
+        return None
+    n, p = len(M), len(M[0])
+    M[i][j] = c
+    pile = [(i, j)]
+    while len(pile) > 0:
+        a, b = pile.pop()
+        for x, y in [(a - 1, b), (a + 1, b), (a, b - 1), (a, b + 1)]:
+            if 0 <= x < n and 0 <= y < p and M[x][y] == ancienne:
+                M[x][y] = c
+                pile.append((x, y))
+-- tests
+> A = [[0, 0, 9], [0, 9, 0], [9, 0, 0]]
+> remplit(A, 0, 0, 5)
+A == [[5, 5, 9], [5, 9, 0], [9, 0, 0]]
+> remplit(A, 0, 2, 1)
+A == [[5, 5, 1], [5, 9, 0], [9, 0, 0]]
+> B = [[3, 3], [3, 3]]
+> remplit(B, 1, 1, 3)
+B == [[3, 3], [3, 3]]
+-- indice
+Changer la valeur du pixel sert en même temps à le marquer comme visité.
+?? texte
+Que se passe-t-il si la nouvelle couleur est déjà celle de la zone et qu'on ne traite pas ce cas à part ?
+-- solution
+Le marquage ne marche plus : après coloriage, le pixel a toujours l'ancienne valeur. Il est donc sans cesse remis dans la pile, et la boucle est infinie.
+-- criteres
+- les pixels ne sont plus marqués
+- boucle infinie
+%% ds: 35 | Mini-DS : images | images
+On travaille sur des images en niveaux de gris, représentées par des listes de listes.
+?? court points=2
+Quelle place occupe, en octets, une image en niveaux de gris de 600 lignes et 400 colonnes ?
+-- reponse
+240000
+240 000
+240 ko
+/^\s*240\s?000/
+-- explication
+Un octet par pixel : $600 \times 400$.
+?? code points=3
+Écris `recadre(M, i1, i2, j1, j2)` qui renvoie la partie de l'image comprise entre les lignes `i1` et `i2` **exclue**, et les colonnes `j1` et `j2` **exclue**.
+-- depart
+def recadre(M, i1, i2, j1, j2):
+
+-- solution
+def recadre(M, i1, i2, j1, j2):
+    return [M[i][j1:j2] for i in range(i1, i2)]
+-- tests
+recadre([[1, 2, 3], [4, 5, 6], [7, 8, 9]], 0, 2, 1, 3) == [[2, 3], [5, 6]]
+recadre([[1, 2], [3, 4]], 1, 2, 0, 1) == [[3]]
+?? code points=4
+Écris `histogramme(M)` qui renvoie une liste `H` de longueur 256 où `H[g]` est le nombre de pixels de valeur `g`, en un seul parcours de l'image.
+-- depart
+def histogramme(M):
+
+-- solution
+def histogramme(M):
+    H = [0] * 256
+    for ligne in M:
+        for g in ligne:
+            H[g] = H[g] + 1
+    return H
+-- tests
+histogramme([[0, 0, 255], [3, 0, 3]])[0] == 3
+histogramme([[0, 0, 255], [3, 0, 3]])[3] == 2
+histogramme([[0, 0, 255], [3, 0, 3]])[255] == 1
+len(histogramme([[1]])) == 256
+?? code points=5
+Pour étaler le contraste, on envoie le plus petit pixel $m$ sur 0 et le plus grand $M'$ sur 255 : $g \mapsto \frac{255(g - m)}{M' - m}$, en division entière. Écris `etale(M)`. Une image unie est renvoyée sans changement (copie).
+-- depart
+def etale(M):
+
+-- solution
+def etale(M):
+    petit, grand = M[0][0], M[0][0]
+    for ligne in M:
+        for g in ligne:
+            if g < petit:
+                petit = g
+            if g > grand:
+                grand = g
+    if petit == grand:
+        return [ligne[:] for ligne in M]
+    return [[255 * (g - petit) // (grand - petit) for g in ligne] for ligne in M]
+-- tests
+etale([[100, 150], [125, 200]]) == [[0, 127], [63, 255]]
+etale([[7, 7]]) == [[7, 7]]
+etale([[0, 255]]) == [[0, 255]]
+?? code points=5
+Pour détecter un mouvement, on compare deux images de même taille. Écris `mouvement(A, B, s, k)` qui renvoie `True` si au moins `k` pixels diffèrent de plus de `s` en valeur absolue.
+-- depart
+def mouvement(A, B, s, k):
+
+-- solution
+def mouvement(A, B, s, k):
+    nb = 0
+    for i in range(len(A)):
+        for j in range(len(A[0])):
+            if abs(A[i][j] - B[i][j]) > s:
+                nb = nb + 1
+    return nb >= k
+-- tests
+mouvement([[0, 0], [0, 0]], [[50, 50], [5, 0]], 20, 2) == True
+mouvement([[0, 0], [0, 0]], [[50, 50], [5, 0]], 20, 3) == False
+mouvement([[100]], [[0]], 50, 1) == True
+mouvement([[100]], [[80]], 20, 1) == False
+?? texte points=3
+Pourquoi utilise-t-on un seuil `s` au lieu de tester si les pixels sont différents ?
+-- solution
+Deux photos d'une scène immobile ne sont jamais parfaitement identiques : le capteur a du bruit et la lumière varie légèrement. Le seuil évite de prendre ces petites variations pour un mouvement.
+-- criteres
+- bruit du capteur ou variations de lumière

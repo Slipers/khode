@@ -1,0 +1,642 @@
+%% module: chemins
+titre: Plus courts chemins
+court: Dijkstra, A*, reconstruction du trajet
+objectif: Trouver le trajet de poids minimal dans un graphe pondéré.
+avant: parcours
+%% cours
+## Pourquoi le parcours en largeur ne suffit plus
+Le parcours en largeur minimise le **nombre d'arêtes**. Quand les arêtes ont un **poids** (distance, durée, coût), le trajet avec le moins d'étapes n'est pas forcément le plus court.
+
+```graphe
+A @ 0 1
+B @ 1.5 0
+C @ 1.5 2
+D @ 3.2 0
+E @ 3.2 2
+A - B 4
+A - C 1
+C - B 2
+B - D 1
+C - E 8
+D - E 3
+```
+
+De A à B, l'arête directe coûte 4, mais passer par C coûte $1 + 2 = 3$.
+
+## L'algorithme de Dijkstra
+Il calcule les distances minimales entre un départ et tous les sommets. Les poids doivent être **positifs**. C'est un algorithme **glouton**.
+
+1. Le départ a la distance 0, tous les autres $+\infty$.
+2. Parmi les sommets **pas encore traités**, on choisit celui de plus petite distance, `s`. Sa distance est alors **définitive**.
+3. Pour chaque voisin `v` de `s`, on regarde si passer par `s` améliore sa distance : si `dist[s] + poids < dist[v]`, on met à jour.
+4. On recommence jusqu'à ce que tous les sommets soient traités.
+
+L'étape 3 s'appelle le **relâchement** d'une arête.
+
+### Le tableau à savoir remplir
+| Sommet traité | A | B | C | D | E |
+|---|---|---|---|---|---|
+| départ | **0** | ∞ | ∞ | ∞ | ∞ |
+| A | | 4 | **1** | ∞ | ∞ |
+| C | | **3** | | ∞ | 9 |
+| B | | | | **4** | 9 |
+| D | | | | | **7** |
+
+En gras : la plus petite distance parmi les sommets non traités, choisie à la ligne suivante.
+
+?? court
+Dans ce tableau, par quel sommet passe-t-on juste avant E dans le plus court chemin ?
+-- reponse
+D
+-- explication
+La distance 7 est obtenue en traitant D : 4 + 3. Par C, ce serait 1 + 8 = 9.
+??fin
+
+## Le code
+```python run
+def dijkstra(G, depart):
+    dist = {s: float("inf") for s in G}
+    dist[depart] = 0
+    traites = {}
+    while len(traites) < len(G):
+        # sommet non traité le plus proche
+        s = None
+        for x in G:
+            if x not in traites and (s is None or dist[x] < dist[s]):
+                s = x
+        traites[s] = True
+        # relâchement des arêtes qui partent de s
+        for v in G[s]:
+            if dist[s] + G[s][v] < dist[v]:
+                dist[v] = dist[s] + G[s][v]
+    return dist
+
+G = {"A": {"B": 4, "C": 1},
+     "B": {"A": 4, "C": 2, "D": 1},
+     "C": {"A": 1, "B": 2, "E": 8},
+     "D": {"B": 1, "E": 3},
+     "E": {"C": 8, "D": 3}}
+print(dijkstra(G, "A"))
+```
+
+Coût de cette version : $n$ tours, et dans chacun une recherche de minimum en $O(n)$ : $O(n^2)$. Avec une **file de priorité**, on descend à $O((n + m)\log n)$.
+
+## Retrouver le trajet
+On ajoute un dictionnaire `pred`. Chaque fois qu'on améliore `dist[v]` en passant par `s`, on note `pred[v] = s`. À la fin, on **remonte** depuis l'arrivée.
+
+```python
+chemin = [arrivee]
+while chemin[-1] != depart:
+    chemin.append(pred[chemin[-1]])
+chemin.reverse()
+```
+
+## Pourquoi c'est juste
+Quand on choisit `s`, sa distance est minimale parmi les non traités. Un autre trajet vers `s` devrait sortir des sommets traités par un sommet `x` avec `dist[x] >= dist[s]`, puis parcourir encore des arêtes de poids positif : il ne peut pas être plus court.
+
+:::piege Poids négatifs
+Si un poids est négatif, cet argument s'effondre et Dijkstra peut donner un résultat **faux**.
+:::
+
+## A* : guider la recherche
+Si on ne veut aller qu'à **une** destination, Dijkstra perd du temps à explorer dans toutes les directions. L'algorithme **A\*** choisit le sommet qui minimise
+
+$$\text{dist}[s] + h(s)$$
+
+où $h(s)$ est une **heuristique** : une estimation de la distance qui reste jusqu'au but. Sur une carte, on prend la distance à vol d'oiseau.
+
+:::retenir
+Si l'heuristique ne **surestime** jamais la distance réelle (on dit qu'elle est **admissible**), A* trouve un plus court chemin. Avec $h = 0$, A* redevient Dijkstra.
+:::
+%% fiche
+- Largeur : minimise le nombre d'arêtes. Dijkstra : minimise la somme des poids **positifs**.
+- Départ à 0, les autres à `float("inf")`.
+- Répéter : choisir le non traité de distance minimale, puis relâcher : `if dist[s] + p < dist[v]: dist[v] = dist[s] + p`.
+- La distance d'un sommet traité est définitive.
+- Trajet : `pred[v] = s` à chaque amélioration, puis remonter depuis l'arrivée.
+- Coût $O(n^2)$, ou $O((n + m)\log n)$ avec une file de priorité.
+- A* : minimise `dist[s] + h(s)`, avec `h` qui ne surestime jamais.
+%% exo: 1 | Dijkstra à la main
+```graphe
+A @ 0 1
+B @ 1.5 0
+C @ 1.5 2
+D @ 3 1
+A - B 7
+A - C 2
+C - B 3
+B - D 1
+C - D 8
+```
+On part de A.
+?? court
+Quelle est la distance minimale de A à B ?
+-- reponse
+5
+-- explication
+Par C : 2 + 3 = 5, mieux que l'arête directe de poids 7.
+?? court
+Quelle est la distance minimale de A à D ?
+-- reponse
+6
+-- explication
+A – C – B – D : 2 + 3 + 1 = 6.
+?? court
+Dans quel ordre les sommets sont-ils traités ? (lettres à la suite)
+-- reponse
+ACBD
+/^\s*A\W*C\W*B\W*D\s*$/
+-- explication
+Distances définitives : A (0), C (2), B (5), D (6).
+%% exo: 1 | Comprendre l'algorithme
+?? qcm
+À quelle condition Dijkstra est-il correct ?
+- [ ] le graphe est non orienté
+- [x] les poids sont positifs
+- [ ] le graphe est un arbre
+-- explication
+Avec un poids négatif, un sommet déjà traité pourrait encore être amélioré.
+?? qcm
+Quel sommet choisit-on à chaque étape ?
+- [ ] celui qui a le plus de voisins
+- [x] le plus proche du départ parmi ceux qui ne sont pas traités
+- [ ] le voisin le plus proche du sommet courant
+-- explication
+C'est un choix glouton sur la distance **au départ**, pas sur la dernière arête.
+?? qcm
+Si tous les poids valent 1, Dijkstra donne les mêmes distances que :
+- [x] le parcours en largeur
+- [ ] le parcours en profondeur
+-- explication
+La somme des poids est alors le nombre d'arêtes.
+%% exo: 1 | Le minimum parmi les non traités | TP
+Les sommets sont numérotés. `dist` est la liste des distances et `explo[i]` vaut `True` si le sommet `i` est déjà traité.
+?? code points=2
+Écris `mini(dist, explo)` qui renvoie l'indice de la plus petite distance parmi les sommets **non traités** (au moins un existe).
+-- depart
+def mini(dist, explo):
+
+-- solution
+def mini(dist, explo):
+    im = None
+    for i in range(len(dist)):
+        if not explo[i] and (im is None or dist[i] < dist[im]):
+            im = i
+    return im
+-- tests
+mini([0, 171, 557, 332, 303], [True, False, False, False, False]) == 1
+mini([0, 171, 557, 332, 303], [True, True, False, False, False]) == 4
+mini([5], [False]) == 0
+mini([1, 9, 2], [True, False, True]) == 1
+-- indice
+Ne pars pas de l'indice 0 : il est peut-être déjà traité. Utilise `None` au départ.
+%% exo: 2 | Trajet Montpellier – Lille | TP
+Les villes sont numérotées : 0 Montpellier, 1 Marseille, 2 Poitiers, 3 Clermont-Ferrand, 4 Lyon, 5 Paris, 6 Strasbourg, 7 Lille. `adj[i][j]` est la distance, ou 0 s'il n'y a pas de route directe.
+-- fourni
+adj = [[0, 171, 557, 332, 303, 0, 0, 0],
+       [171, 0, 0, 0, 315, 0, 809, 0],
+       [557, 0, 0, 319, 0, 338, 0, 0],
+       [332, 0, 319, 0, 166, 424, 0, 0],
+       [303, 315, 0, 166, 0, 465, 494, 0],
+       [0, 0, 338, 424, 465, 0, 0, 185],
+       [0, 809, 0, 0, 494, 0, 0, 522],
+       [0, 0, 0, 0, 0, 185, 522, 0]]
+
+def mini(dist, explo):
+    im = None
+    for i in range(len(dist)):
+        if not explo[i] and (im is None or dist[i] < dist[im]):
+            im = i
+    return im
+?? code points=2
+Écris `iteration(dist, explo, adj)` qui effectue **une** étape en place : choisit le sommet avec `mini`, le marque, puis met à jour les distances de ses voisins.
+-- depart
+def iteration(dist, explo, adj):
+
+-- solution
+def iteration(dist, explo, adj):
+    s = mini(dist, explo)
+    explo[s] = True
+    for v in range(len(adj)):
+        if adj[s][v] > 0 and dist[s] + adj[s][v] < dist[v]:
+            dist[v] = dist[s] + adj[s][v]
+-- tests
+> nf = float("inf")
+> d = [0] + [nf] * 7
+> e = [False] * 8
+> iteration(d, e, adj)
+d == [0, 171, 557, 332, 303, nf, nf, nf]
+> iteration(d, e, adj)
+d == [0, 171, 557, 332, 303, nf, 980, nf]
+> iteration(d, e, adj)
+d == [0, 171, 557, 332, 303, 768, 797, nf]
+e == [True, True, False, False, True, False, False, False]
+-- indice
+Un 0 dans la matrice veut dire « pas de route » : il ne faut pas en tenir compte.
+?? code points=2
+En déduire `dijkstra(adj, depart)` qui renvoie la liste des distances.
+-- depart
+def dijkstra(adj, depart):
+
+-- solution
+def dijkstra(adj, depart):
+    n = len(adj)
+    dist = [float("inf")] * n
+    dist[depart] = 0
+    explo = [False] * n
+    for k in range(n):
+        iteration(dist, explo, adj)
+    return dist
+-- tests
+dijkstra(adj, 0) == [0, 171, 557, 332, 303, 756, 797, 941]
+dijkstra([[0]], 0) == [0]
+?? court
+Quelle est la distance minimale entre Montpellier et Lille, en km ?
+-- reponse
+941
+941 km
+/941/
+-- explication
+Par Clermont-Ferrand et Paris : 332 + 424 + 185.
+%% exo: 2 | Dijkstra avec des dictionnaires
+`G[s]` est un dictionnaire `{voisin: poids}`.
+?? code points=2
+Écris `plus_proche(dist, traites)` où `dist` est un dictionnaire et `traites` un dictionnaire des sommets traités. Elle renvoie le sommet non traité de distance minimale, ou `None` s'ils sont tous traités.
+-- depart
+def plus_proche(dist, traites):
+
+-- solution
+def plus_proche(dist, traites):
+    s = None
+    for x in dist:
+        if x not in traites and (s is None or dist[x] < dist[s]):
+            s = x
+    return s
+-- tests
+plus_proche({"A": 0, "B": 4, "C": 1}, {"A": True}) == "C"
+plus_proche({"A": 0}, {"A": True}) == None
+?? code points=3
+Écris `dijkstra(G, depart)` qui renvoie le dictionnaire des distances. Un sommet inaccessible garde la distance `float("inf")`.
+-- depart
+def dijkstra(G, depart):
+
+-- solution
+def dijkstra(G, depart):
+    dist = {s: float("inf") for s in G}
+    dist[depart] = 0
+    traites = {}
+    s = depart
+    while s is not None:
+        traites[s] = True
+        for v in G[s]:
+            if dist[s] + G[s][v] < dist[v]:
+                dist[v] = dist[s] + G[s][v]
+        s = plus_proche(dist, traites)
+    return dist
+-- tests
+> H = {"A": {"B": 4, "C": 1}, "B": {"A": 4, "C": 2, "D": 1}, "C": {"A": 1, "B": 2, "E": 8}, "D": {"B": 1, "E": 3}, "E": {"C": 8, "D": 3}}
+dijkstra(H, "A") == {"A": 0, "B": 3, "C": 1, "D": 4, "E": 7}
+dijkstra({"A": {}, "B": {}}, "A") == {"A": 0, "B": float("inf")}
+%% exo: 3 | Retrouver le trajet
+?? code points=3
+Écris `dijkstra_pred(G, depart)` qui renvoie le couple `(dist, pred)`. `pred[v]` est le sommet qui précède `v`, et `None` pour le départ et les sommets inaccessibles.
+-- depart
+def dijkstra_pred(G, depart):
+
+-- solution
+def dijkstra_pred(G, depart):
+    dist = {s: float("inf") for s in G}
+    pred = {s: None for s in G}
+    dist[depart] = 0
+    traites = {}
+    while len(traites) < len(G):
+        s = None
+        for x in G:
+            if x not in traites and (s is None or dist[x] < dist[s]):
+                s = x
+        traites[s] = True
+        for v in G[s]:
+            if dist[s] + G[s][v] < dist[v]:
+                dist[v] = dist[s] + G[s][v]
+                pred[v] = s
+    return dist, pred
+-- tests
+> H = {"A": {"B": 4, "C": 1}, "B": {"A": 4, "C": 2, "D": 1}, "C": {"A": 1, "B": 2, "E": 8}, "D": {"B": 1, "E": 3}, "E": {"C": 8, "D": 3}}
+dijkstra_pred(H, "A") == ({"A": 0, "B": 3, "C": 1, "D": 4, "E": 7}, {"A": None, "B": "C", "C": "A", "D": "B", "E": "D"})
+dijkstra_pred({"A": {}}, "A") == ({"A": 0}, {"A": None})
+?? code points=2
+Écris `trajet(G, a, b)` qui renvoie la liste des sommets du plus court chemin, ou `None` si `b` est inaccessible.
+-- depart
+def trajet(G, a, b):
+
+-- solution
+def trajet(G, a, b):
+    dist, pred = dijkstra_pred(G, a)
+    if dist[b] == float("inf"):
+        return None
+    L = [b]
+    while L[-1] != a:
+        L.append(pred[L[-1]])
+    return L[::-1]
+-- tests
+> H = {"A": {"B": 4, "C": 1}, "B": {"A": 4, "C": 2, "D": 1}, "C": {"A": 1, "B": 2, "E": 8}, "D": {"B": 1, "E": 3}, "E": {"C": 8, "D": 3}}
+trajet(H, "A", "E") == ["A", "C", "B", "D", "E"]
+trajet(H, "B", "B") == ["B"]
+trajet({"A": {}, "B": {}}, "A", "B") == None
+%% exo: 3 | Quand ça ne marche plus
+```graphe
+A @ 0 1
+B @ 1.6 0
+C @ 1.6 2
+A > B 2
+A > C 5
+C > B -4
+```
+?? court
+Quelle est la vraie distance minimale de A à B dans ce graphe orienté ?
+-- reponse
+1
+-- explication
+Par C : 5 − 4 = 1.
+?? court
+Quelle distance Dijkstra attribue-t-il **définitivement** à B ?
+-- reponse
+2
+-- explication
+B est traité avant C, car 2 < 5. Sa distance est alors considérée comme définitive.
+?? texte
+Explique quelle étape du raisonnement de Dijkstra est fausse ici.
+-- solution
+On suppose qu'un détour par un sommet plus lointain ne peut que rallonger le trajet. C'est vrai si les poids sont positifs, mais l'arête de poids −4 fait baisser la longueur après coup.
+-- criteres
+- un détour ne peut raccourcir le trajet que si un poids est négatif
+- la distance de B est figée trop tôt
+%% exo: 4 | Floyd-Warshall
+Pour obtenir **toutes** les distances, on part de la matrice `D` des distances directes (`inf` sans lien, 0 sur la diagonale). Pour chaque sommet `k`, on autorise `k` comme étape : $D_{i,j} \leftarrow \min(D_{i,j},\ D_{i,k} + D_{k,j})$.
+?? code points=3
+Écris `floyd(D)` qui renvoie une **nouvelle** matrice des distances minimales.
+-- depart
+def floyd(D):
+
+-- solution
+def floyd(D):
+    n = len(D)
+    R = [ligne[:] for ligne in D]
+    for k in range(n):
+        for i in range(n):
+            for j in range(n):
+                if R[i][k] + R[k][j] < R[i][j]:
+                    R[i][j] = R[i][k] + R[k][j]
+    return R
+-- tests
+> INF = float("inf")
+floyd([[0, 4, 1], [4, 0, 2], [1, 2, 0]]) == [[0, 3, 1], [3, 0, 2], [1, 2, 0]]
+floyd([[0, 1, INF], [INF, 0, 1], [INF, INF, 0]]) == [[0, 1, 2], [INF, 0, 1], [INF, INF, 0]]
+> A = [[0, 9], [9, 0]]
+> r = floyd(A)
+A == [[0, 9], [9, 0]]
+-- indice
+La boucle sur `k` doit être la plus **extérieure**.
+?? court
+Quel est le coût de cet algorithme pour $n$ sommets ?
+-- reponse
+n³
+n^3
+O(n³)
+O(n^3)
+n**3
+-- explication
+Trois boucles imbriquées de $n$ tours.
+?? texte
+Compare avec $n$ exécutions de Dijkstra en $O(n^2)$. Quel avantage garde Floyd-Warshall ?
+-- solution
+Les deux coûtent $O(n^3)$. Floyd-Warshall est beaucoup plus simple à écrire, et il accepte les poids négatifs (s'il n'y a pas de cycle de poids négatif).
+-- criteres
+- même ordre de grandeur n³
+- plus simple, ou accepte des poids négatifs
+%% exo: 4 | A* sur une grille
+Sur une grille, on se déplace dans les quatre directions, chaque pas coûte 1. Les cases sont des couples `(i, j)`.
+-- fourni
+def voisines(M, c):
+    """cases libres (M[i][j] == 0) voisines de c"""
+    i, j = c
+    V = []
+    for a, b in [(i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)]:
+        if 0 <= a < len(M) and 0 <= b < len(M[0]) and M[a][b] == 0:
+            V.append((a, b))
+    return V
+?? code
+Écris `manhattan(c, b)` qui renvoie $|i_c - i_b| + |j_c - j_b|$.
+-- depart
+def manhattan(c, b):
+
+-- solution
+def manhattan(c, b):
+    return abs(c[0] - b[0]) + abs(c[1] - b[1])
+-- tests
+manhattan((0, 0), (2, 3)) == 5
+manhattan((4, 1), (4, 1)) == 0
+manhattan((3, 5), (1, 6)) == 3
+?? texte
+Pourquoi cette heuristique est-elle admissible ?
+-- solution
+Chaque pas ne change qu'une coordonnée, d'une unité : il faut au moins $|i_c - i_b| + |j_c - j_b|$ pas, même sans mur. L'estimation ne dépasse donc jamais la vraie distance.
+-- criteres
+- elle ne surestime jamais la distance réelle
+?? code points=4
+Écris `a_etoile(M, a, b)` qui renvoie le nombre minimal de pas de `a` à `b`, ou `None`. `dist` contient les cases découvertes. À chaque étape, on choisit parmi les cases découvertes et non traitées celle qui minimise `dist[c] + manhattan(c, b)`, et on s'arrête quand c'est `b`.
+-- depart
+def a_etoile(M, a, b):
+
+-- solution
+def a_etoile(M, a, b):
+    dist = {a: 0}
+    traites = {}
+    while len(traites) < len(dist):
+        s = None
+        for c in dist:
+            if c not in traites:
+                if s is None or dist[c] + manhattan(c, b) < dist[s] + manhattan(s, b):
+                    s = c
+        if s == b:
+            return dist[s]
+        traites[s] = True
+        for v in voisines(M, s):
+            if v not in dist or dist[s] + 1 < dist[v]:
+                dist[v] = dist[s] + 1
+    return None
+-- tests
+a_etoile([[0, 0, 0], [1, 1, 0], [0, 0, 0]], (0, 0), (2, 0)) == 6
+a_etoile([[0, 1], [1, 0]], (0, 0), (1, 1)) == None
+a_etoile([[0]], (0, 0), (0, 0)) == 0
+a_etoile([[0, 0], [0, 0]], (0, 0), (1, 1)) == 2
+-- indice
+Même structure que Dijkstra, avec `+ manhattan(c, b)` dans le choix du sommet.
+%% exo: 5 | File de priorité
+Le module `heapq` gère un **tas** : `heappush(T, x)` ajoute, `heappop(T)` retire et renvoie le plus petit élément, chacun en $O(\log n)$. On y met des couples `(distance, sommet)`.
+?? sortie
+-- code
+from heapq import heappush, heappop
+T = []
+for c in [(5, "b"), (2, "d"), (9, "a"), (3, "c")]:
+    heappush(T, c)
+print(heappop(T), heappop(T))
+-- explication
+On récupère les couples par distance croissante.
+?? code points=4
+Écris `dijkstra_tas(G, depart)`. Quand une distance s'améliore, on ajoute le nouveau couple sans retirer l'ancien ; quand on retire un sommet déjà traité, on l'ignore. Renvoie le dictionnaire des distances des sommets **accessibles**.
+-- depart
+from heapq import heappush, heappop
+
+def dijkstra_tas(G, depart):
+
+-- solution
+from heapq import heappush, heappop
+
+def dijkstra_tas(G, depart):
+    final = {}
+    T = [(0, depart)]
+    while len(T) > 0:
+        d, s = heappop(T)
+        if s not in final:
+            final[s] = d
+            for v in G[s]:
+                if v not in final:
+                    heappush(T, (d + G[s][v], v))
+    return final
+-- tests
+> H = {"A": {"B": 4, "C": 1}, "B": {"A": 4, "C": 2, "D": 1}, "C": {"A": 1, "B": 2, "E": 8}, "D": {"B": 1, "E": 3}, "E": {"C": 8, "D": 3}}
+dijkstra_tas(H, "A") == {"A": 0, "C": 1, "B": 3, "D": 4, "E": 7}
+dijkstra_tas({"A": {}, "B": {}}, "A") == {"A": 0}
+-- indice
+La première fois qu'un sommet sort du tas, sa distance est définitive.
+?? texte points=2
+Donne le coût pour $n$ sommets et $m$ arêtes, et dis quand cette version est meilleure que celle en $O(n^2)$.
+-- solution
+Chaque arête provoque au plus deux ajouts dans le tas, en $O(\log m)$ : total $O(m \log m)$, soit $O(m\log n)$. C'est mieux que $O(n^2)$ quand le graphe est creux ($m$ proche de $n$), comme un réseau routier. Pour un graphe dense ($m \approx n^2$), la version simple est préférable.
+-- criteres
+- O(m log n)
+- avantageux pour un graphe creux
+%% exo: 5 | Le trajet le plus fiable
+Chaque liaison d'un réseau fonctionne avec une **probabilité** $p$ entre 0 et 1. La fiabilité d'un trajet est le **produit** des probabilités. On cherche le trajet le plus fiable.
+?? texte
+Que faut-il changer dans Dijkstra : valeur du départ, valeur des autres sommets, choix du sommet, mise à jour ?
+-- solution
+Départ : 1. Autres : 0. On choisit le sommet non traité de **plus grande** fiabilité. Mise à jour : si `f[s] * p > f[v]`, alors `f[v] = f[s] * p`. Le raisonnement reste valable car multiplier par un nombre inférieur ou égal à 1 ne peut pas augmenter la fiabilité.
+-- criteres
+- départ 1 et autres 0
+- maximum au lieu du minimum
+- produit au lieu de la somme
+?? code points=4
+Écris `fiabilite(G, a, b)` qui renvoie la fiabilité du meilleur trajet de `a` à `b` (0 si `b` est inaccessible).
+-- depart
+def fiabilite(G, a, b):
+
+-- solution
+def fiabilite(G, a, b):
+    f = {s: 0 for s in G}
+    f[a] = 1
+    traites = {}
+    while len(traites) < len(G):
+        s = None
+        for x in G:
+            if x not in traites and (s is None or f[x] > f[s]):
+                s = x
+        traites[s] = True
+        for v in G[s]:
+            if f[s] * G[s][v] > f[v]:
+                f[v] = f[s] * G[s][v]
+    return f[b]
+-- tests
+fiabilite({"A": {"B": 0.5, "C": 0.9}, "B": {"A": 0.5, "C": 0.8}, "C": {"A": 0.9, "B": 0.8}}, "A", "B") == 0.7200000000000001
+fiabilite({"A": {}, "B": {}}, "A", "B") == 0
+fiabilite({"A": {}}, "A", "A") == 1
+%% ds: 40 | Mini-DS : plus courts chemins | chemins, graphes
+Un livreur part du dépôt `"D"`. Les durées sont en minutes.
+```graphe
+D @ 0 1
+A @ 1.5 0
+B @ 1.5 2
+C @ 3 1
+E @ 4.5 1
+D - A 10
+D - B 3
+B - A 4
+A - C 2
+B - C 9
+C - E 5
+```
+?? code points=2
+Range dans `G` ce graphe sous forme de dictionnaire de dictionnaires.
+-- solution
+G = {"D": {"A": 10, "B": 3},
+     "A": {"D": 10, "B": 4, "C": 2},
+     "B": {"D": 3, "A": 4, "C": 9},
+     "C": {"A": 2, "B": 9, "E": 5},
+     "E": {"C": 5}}
+-- tests
+G["D"] == {"A": 10, "B": 3}
+G["A"] == {"D": 10, "B": 4, "C": 2}
+G["B"] == {"D": 3, "A": 4, "C": 9}
+G["C"] == {"A": 2, "B": 9, "E": 5}
+G["E"] == {"C": 5}
+?? court points=3
+Déroule Dijkstra depuis D. Dans quel ordre les sommets sont-ils traités ?
+-- reponse
+DBACE
+/^\s*D\W*B\W*A\W*C\W*E\s*$/
+-- explication
+Distances définitives : D 0, B 3, A 7, C 9, E 14.
+?? court points=2
+Quel est le trajet le plus court de D à E ?
+-- reponse
+DBACE
+/^\s*D\W*B\W*A\W*C\W*E\s*$/
+-- explication
+3 + 4 + 2 + 5 = 14 minutes.
+?? code points=6
+Écris `tournee(G, depart, clients)` qui renvoie la durée totale d'une tournée **gloutonne** : depuis la position courante, on va toujours chez le client non livré le plus proche (en durée minimale), puis on termine sans revenir au dépôt. Une fonction `dijkstra(G, s)` est fournie.
+-- fourni
+def dijkstra(G, depart):
+    dist = {s: float("inf") for s in G}
+    dist[depart] = 0
+    traites = {}
+    while len(traites) < len(G):
+        s = None
+        for x in G:
+            if x not in traites and (s is None or dist[x] < dist[s]):
+                s = x
+        traites[s] = True
+        for v in G[s]:
+            if dist[s] + G[s][v] < dist[v]:
+                dist[v] = dist[s] + G[s][v]
+    return dist
+-- depart
+def tournee(G, depart, clients):
+
+-- solution
+def tournee(G, depart, clients):
+    reste = clients[:]
+    position = depart
+    total = 0
+    while len(reste) > 0:
+        dist = dijkstra(G, position)
+        m = 0
+        for i in range(len(reste)):
+            if dist[reste[i]] < dist[reste[m]]:
+                m = i
+        position = reste.pop(m)
+        total = total + dist[position]
+    return total
+-- tests
+> K = {"D": {"A": 10, "B": 3}, "A": {"D": 10, "B": 4, "C": 2}, "B": {"D": 3, "A": 4, "C": 9}, "C": {"A": 2, "B": 9, "E": 5}, "E": {"C": 5}}
+tournee(K, "D", ["E", "A"]) == 14
+tournee(K, "D", ["C", "B"]) == 9
+tournee(K, "D", []) == 0
+?? texte points=3
+Cette tournée est-elle toujours optimale ? Justifie.
+-- solution
+Non : c'est un choix glouton. Aller d'abord au plus proche peut obliger à un long retour. Exemple sur une route droite : départ 0, clients en 1, −1,5 et 4. Le glouton va en 1, puis −1,5 (2,5), puis 4 (5,5) : 9. L'ordre −1,5, 1, 4 donne 1,5 + 2,5 + 3 = 7.
+-- criteres
+- non, choix glouton
+- un contre-exemple ou une explication claire

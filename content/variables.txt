@@ -1,0 +1,595 @@
+%% module: variables
+titre: Variables, types et calculs
+court: Affecter, calculer, convertir, échanger
+objectif: Ranger des valeurs dans des variables et prévoir exactement ce que Python calcule.
+avant: vocabulaire
+%% cours
+## Affecter une variable
+L'affectation se lit de droite à gauche : Python **évalue** l'expression à droite du `=`, puis range le résultat sous le nom à gauche.
+
+```python run
+a = 5
+b = a + 2
+a = 10
+print(a, b)
+```
+
+`b` vaut toujours 7 : il a reçu le résultat du calcul, pas la formule. Changer `a` ensuite ne change pas `b`.
+
+**Règles pour les noms** : des lettres, des chiffres et `_`, sans commencer par un chiffre, sans espace ni tiret. Les majuscules comptent : `Note` et `note` sont deux variables. Évite les noms déjà pris par Python (`list`, `max`, `sum`, `print`).
+
+Les raccourcis `+=`, `-=`, `*=`, `/=` modifient une variable à partir d'elle-même :
+
+```python run
+x = 46
+x /= 23      # x = x / 23
+x += x       # x = x + x
+print(x)
+```
+
+?? sortie
+-- code
+a = 4
+b = a
+a = a + 1
+print(a, b)
+-- explication
+`b = a` copie la valeur 4. La ligne suivante ne change que `a`.
+??fin
+
+## Les nombres : int et float
+Les **entiers** (`int`) sont exacts et peuvent être aussi grands qu'on veut. Les **flottants** (`float`) représentent les réels, avec environ 16 chiffres significatifs.
+
+| Opération | Symbole | Exemple | Résultat |
+|---|---|---|---|
+| addition, soustraction, produit | `+ - *` | `7 * 3` | `21` |
+| division réelle | `/` | `20 / 4` | `5.0` |
+| quotient euclidien | `//` | `20 // 3` | `6` |
+| reste euclidien (modulo) | `%` | `20 % 3` | `2` |
+| puissance | `**` | `2 ** 10` | `1024` |
+
+:::piege
+- `/` donne **toujours** un flottant, même si la division tombe juste.
+- Le séparateur décimal est le point. `20,0 / 3` n'est pas un nombre : c'est le tuple `(20, 0.0)`.
+- `2 ^ 3` ne vaut pas 8 : `^` est une autre opération (ou exclusif, bit à bit). La puissance s'écrit `**`.
+:::
+
+Les priorités sont celles des maths : d'abord `**`, puis `*`, `/`, `//` et `%`, enfin `+` et `-`. En cas de doute, mets des parenthèses.
+
+```python run
+print(7 + 3 * 4, (7 + 3) * 4)
+print(-3 ** 2, (-3) ** 2)
+print(20 / 3, 20 // 3, 20 % 3)
+```
+
+:::plus Le modulo, un outil à tout faire
+- `n % 2 == 0` teste si `n` est pair ; `n % d == 0` teste si `d` divise `n`.
+- `n % 10` donne le chiffre des unités, et `n // 10` enlève ce chiffre.
+- `(h + 5) % 24` fait tourner les heures : après 23 vient 0.
+:::
+
+## Les limites des flottants
+Un ordinateur stocke les réels avec un nombre fini de chiffres. Des erreurs minuscules apparaissent donc :
+
+```python run
+print(0.1 + 0.2)
+print(0.1 + 0.2 == 0.3)
+print(abs(0.1 + 0.2 - 0.3) < 1e-9)
+```
+
+:::retenir
+On ne teste **jamais** l'égalité de deux flottants avec `==`. On vérifie que leur écart est très petit : `abs(x - y) < 1e-9`.
+:::
+
+`1e-9` est l'écriture scientifique de $10^{-9}$. Un flottant trop grand (au-delà d'environ $10^{308}$) provoque une erreur `OverflowError` ou donne `inf`, alors qu'un entier n'a pas de limite.
+
+## Fonctions mathématiques
+Les fonctions usuelles sont dans la bibliothèque `math`. On l'importe une fois, en haut du programme.
+
+```python run
+from math import sqrt, pi, cos, log, exp, floor
+
+print(sqrt(2))
+print(cos(pi))      # angles en radians
+print(log(exp(1)))  # log est le logarithme népérien ln
+print(floor(3.7), int(3.7), round(3.7))
+print(floor(-3.7), int(-3.7), round(-3.7))
+```
+
+`floor` donne la partie entière (l'entier juste en dessous), `int` enlève la partie décimale (il va vers 0), et `round` arrondit au plus proche. Pour un nombre négatif, `floor` et `int` sont donc différents.
+
+On peut écrire `import math` puis `math.sqrt(2)`, ou `import math as m` puis `m.sqrt(2)`.
+
+?? court
+Que vaut `int(-2.9)` ?
+-- reponse
+-2
+-- explication
+`int` coupe ce qui est après la virgule. C'est `floor(-2.9)` qui vaut -3.
+??fin
+
+## Textes, affichage et conversions
+Une chaîne de caractères (`str`) s'écrit entre guillemets. `print` affiche plusieurs valeurs séparées par des virgules, avec un espace entre elles.
+
+```python run
+nom = "Emmy"
+age = 18
+print("Je m'appelle", nom, "et j'ai", age, "ans.")
+print(f"Dans 5 ans, j'aurai {age + 5} ans.")  # f-chaîne : {…} est calculé
+print(3 * "ha")
+```
+
+Pour passer d'un type à l'autre : `int("42")`, `float("3.5")`, `str(42)`. La fonction `type(x)` donne le type de `x`.
+
+`input("message")` demande une réponse à l'utilisateur et renvoie **toujours une chaîne**. Pour un nombre, il faut convertir : `n = int(input("n ? "))`.
+
+## Échanger deux variables
+Pour échanger `a` et `b`, deux affectations ne suffisent pas : la première écrase une valeur.
+
+```python run
+a, b = 1, 2
+a = b
+b = a
+print(a, b)   # raté : le 1 est perdu
+```
+
+La méthode classique passe par une variable temporaire. Python permet aussi l'**affectation multiple**, où tout le côté droit est évalué avant de ranger :
+
+```python run
+a, b = 1, 2
+temp = a
+a = b
+b = temp
+print(a, b)
+
+a, b = b, a   # la même chose en une ligne
+print(a, b)
+```
+
+:::concours
+`a, b = b, a` est accepté partout. Mais un énoncé peut demander l'échange avec une variable intermédiaire : sache écrire les deux.
+:::
+%% fiche
+- `x = expr` : on évalue à droite, on range à gauche. `=` affecte, `==` compare.
+- `/` donne un flottant ; `//` le quotient ; `%` le reste ; `**` la puissance.
+- `n % 2 == 0` : pair. `n % 10` : chiffre des unités. `n // 10` : on l'enlève.
+- Jamais de `==` entre flottants : `abs(x - y) < 1e-9`.
+- `from math import sqrt, pi, cos, log, exp` : `log` est $\ln$, les angles sont en radians.
+- `int("42")`, `float("3.5")`, `str(42)`. `input()` renvoie une chaîne.
+- Échange : `a, b = b, a`, ou avec une variable `temp`.
+%% exo: 1 | Prévoir les calculs | TP
+Sans exécuter, écris ce que Python affiche. Attention au type : `5` et `5.0` s'affichent différemment.
+?? sortie
+-- code
+print(7 + 3 * §a:4|2|5§)
+print((7 + 3) * §a§)
+-- explication
+La multiplication est prioritaire sur l'addition.
+?? sortie
+-- code
+print(§n:20|23|17§ // 3)
+print(§n§ % 3)
+-- explication
+`//` donne le quotient et `%` le reste de la division euclidienne par 3.
+?? sortie
+-- code
+print(§p:20 / 4|30 / 5|12 / 3§)
+print(2 ** 3)
+-- explication
+`/` renvoie toujours un flottant, d'où le `.0`. `2 ** 3` est un calcul entre entiers : il reste entier.
+%% exo: 1 | Premières affectations
+?? code
+Crée une variable `rayon` qui vaut 5, puis une variable `aire` qui contient l'aire du disque de ce rayon. Importe `pi` depuis `math`.
+-- depart
+from math import pi
+
+rayon = 5
+
+-- solution
+from math import pi
+
+rayon = 5
+aire = pi * rayon ** 2
+-- tests
+avec(rayon=5).aire == 78.53981633974483
+avec(rayon=1).aire == 3.141592653589793
+avec(rayon=10).aire == 314.1592653589793
+-- indice
+L'aire d'un disque est $\pi r^2$. La puissance s'écrit `**`.
+-- explication
+Les tests relancent ton code avec d'autres rayons : il faut utiliser la variable `rayon`, pas la valeur 5.
+?? code
+Une durée est donnée en secondes dans la variable `duree`. Range dans `minutes` le nombre de minutes entières, et dans `secondes` les secondes qui restent.
+-- depart
+duree = 200
+
+-- solution
+duree = 200
+minutes = duree // 60
+secondes = duree % 60
+-- tests
+avec(duree=200).minutes == 3
+avec(duree=200).secondes == 20
+avec(duree=59).minutes == 0
+avec(duree=59).secondes == 59
+avec(duree=3600).minutes == 60
+avec(duree=3600).secondes == 0
+-- indice
+200 = 3 × 60 + 20 : un quotient et un reste.
+%% exo: 1 | Textes et nombres | TP
+?? sortie
+-- code
+print("§d:2|5|7§" + "4")
+print(3 * "§d§")
+print(len("§d§4"))
+-- explication
+Entre guillemets, ce sont des chaînes : `+` concatène, `*` répète.
+?? qcm
+Que se passe-t-il avec `print(5 / "2")` ?
+- [ ] Python affiche `2.5`
+- [ ] Python affiche `52`
+- [x] Python s'arrête sur une erreur `TypeError`
+-- explication
+On ne peut pas diviser un nombre par une chaîne. Il faudrait écrire `5 / int("2")`.
+?? code
+`prenom` et `note` contiennent un prénom et un entier. Range dans `phrase` le texte `Ada a eu 17/20`, avec les bonnes valeurs.
+-- depart
+prenom = "Ada"
+note = 17
+
+-- solution
+prenom = "Ada"
+note = 17
+phrase = prenom + " a eu " + str(note) + "/20"
+-- tests
+avec(prenom="Ada", note=17).phrase == "Ada a eu 17/20"
+avec(prenom="Alan", note=9).phrase == "Alan a eu 9/20"
+-- indice
+`str(note)` transforme l'entier en texte. N'oublie pas les espaces à l'intérieur des guillemets.
+-- explication
+Avec une f-chaîne, c'est encore plus court : `phrase = f"{prenom} a eu {note}/20"`.
+%% exo: 2 | Échange mystère | TP
+On exécute trois instructions à la suite :
+```python
+a = a + b
+b = a - b
+a = a - b
+```
+?? court
+Au départ, `a` vaut 2 et `b` vaut 7. Que vaut `a` à la fin ?
+-- reponse
+7
+-- explication
+Après la ligne 1, `a` vaut 9. Après la ligne 2, `b` vaut 9 - 7 = 2. Après la ligne 3, `a` vaut 9 - 2 = 7.
+?? texte
+Que font ces trois lignes, quelles que soient les valeurs de départ ? Justifie avec $a_0$ et $b_0$.
+-- solution
+Elles échangent les valeurs de `a` et `b`. Après la ligne 1, $a = a_0 + b_0$. Après la ligne 2, $b = a_0 + b_0 - b_0 = a_0$. Après la ligne 3, $a = a_0 + b_0 - a_0 = b_0$.
+-- criteres
+- les valeurs de a et b sont échangées
+- justification par le calcul avec les valeurs initiales
+?? code
+Écris le même échange avec une variable temporaire, sans calcul et sans affectation multiple.
+-- depart
+a = 2
+b = 7
+
+-- solution
+a = 2
+b = 7
+temp = a
+a = b
+b = temp
+-- tests
+avec(a=2, b=7).a == 7
+avec(a=2, b=7).b == 2
+avec(a="x", b="y").a == "y"
+avec(a="x", b="y").b == "x"
+-- indice
+Il faut mettre `a` de côté avant de l'écraser.
+-- explication
+Cette version marche aussi avec du texte. La version par additions ne marche qu'avec des nombres, et peut être fausse avec des flottants.
+%% exo: 2 | Les chiffres d'un nombre
+?? code
+`n` est un entier à trois chiffres. Range dans `unites`, `dizaines` et `centaines` ses trois chiffres. N'utilise pas `str`.
+-- depart
+n = 472
+
+-- solution
+n = 472
+unites = n % 10
+dizaines = n // 10 % 10
+centaines = n // 100
+-- tests
+avec(n=472).unites == 2
+avec(n=472).dizaines == 7
+avec(n=472).centaines == 4
+avec(n=905).unites == 5
+avec(n=905).dizaines == 0
+avec(n=905).centaines == 9
+-- indice
+`n % 10` donne le dernier chiffre, et `n // 10` l'enlève. `472 // 10` vaut 47.
+?? code
+À partir de `n`, range dans `miroir` le nombre écrit à l'envers : 472 devient 274.
+-- depart
+n = 472
+
+-- solution
+n = 472
+miroir = n % 10 * 100 + n // 10 % 10 * 10 + n // 100
+-- tests
+avec(n=472).miroir == 274
+avec(n=123).miroir == 321
+avec(n=505).miroir == 505
+avec(n=120).miroir == 21
+-- indice
+Le chiffre des unités devient celui des centaines : on le multiplie par 100.
+%% exo: 2 | Arrondir | TP
+Les fonctions `floor` et `ceil` viennent de `math` : partie entière par défaut et par excès.
+?? sortie
+-- code
+from math import floor, ceil
+print(floor(§x:2.6|4.2|7.9§), ceil(§x§), int(§x§))
+-- explication
+Pour un positif, `floor` et `int` donnent l'entier du dessous, `ceil` celui du dessus.
+?? sortie
+-- code
+from math import floor, ceil
+print(floor(-§x:2.6|4.2|7.9§), ceil(-§x§), int(-§x§))
+-- explication
+Pour un négatif, `floor` descend encore, alors que `int` se rapproche de 0.
+?? code
+Un minibus transporte 8 personnes. Range dans `bus` le nombre de minibus nécessaires pour `n` personnes.
+-- depart
+n = 20
+
+-- solution
+n = 20
+bus = (n + 7) // 8
+-- tests
+avec(n=20).bus == 3
+avec(n=8).bus == 1
+avec(n=9).bus == 2
+avec(n=0).bus == 0
+avec(n=64).bus == 8
+-- indice
+20 / 8 = 2,5 : il faut arrondir à l'entier du dessus.
+-- explication
+`ceil(n / 8)` marche aussi. La version `(n + 7) // 8` reste en entiers, donc exacte même pour de très grands nombres.
+%% exo: 3 | Une fonction par morceaux | TP
+?? code
+Range dans `a` la valeur de $\ln(e^3 + \cos 2) - 1$. Importe ce qu'il faut depuis `math`.
+-- depart
+from math import
+
+-- solution
+from math import log, exp, cos
+a = log(exp(3) + cos(2)) - 1
+-- tests
+a == 1.9790636246320021
+-- indice
+En Python, $\ln$ s'écrit `log` et $e^x$ s'écrit `exp(x)`.
+?? code
+Calcule `b`, qui vaut $\dfrac{1 + \sqrt{x}}{2\pi x}$, à partir de la variable `x`.
+-- depart
+from math import sqrt, pi
+x = 4.0
+
+-- solution
+from math import sqrt, pi
+x = 4.0
+b = (1 + sqrt(x)) / (2 * pi * x)
+-- tests
+avec(x=4.0).b == 0.11936620731892152
+avec(x=1.0).b == 0.3183098861837907
+avec(x=9.0).b == 0.0707355302630646
+-- indice
+Il faut des parenthèses autour du numérateur **et** autour du dénominateur.
+-- explication
+Sans les parenthèses du bas, `/ 2 * pi * x` divise par 2 puis multiplie par $\pi x$. C'est l'erreur la plus fréquente.
+%% exo: 3 | Flottants et surprises | TP
+?? qcm
+Que vaut `0.1 + 0.2 == 0.3` ?
+- [ ] `True`
+- [x] `False`
+- [ ] Une erreur
+-- explication
+En binaire, 0,1 et 0,2 ne sont pas représentables exactement. La somme vaut 0.30000000000000004.
+?? code
+Range dans `egaux` le booléen qui dit si `x` et `y` sont égaux à $10^{-9}$ près.
+-- depart
+x = 0.1 + 0.2
+y = 0.3
+
+-- solution
+x = 0.1 + 0.2
+y = 0.3
+egaux = abs(x - y) < 1e-9
+-- tests
+avec(x=0.1 + 0.2, y=0.3).egaux == True
+avec(x=0.3, y=0.1 + 0.2).egaux == True
+avec(x=1.0, y=1.1).egaux == False
+avec(x=1.1, y=1.0).egaux == False
+-- indice
+L'écart entre les deux est `abs(x - y)`. Sans `abs`, un écart négatif passerait le test.
+?? qcm
+`2 ** 1024` fonctionne, mais `2.0 ** 1024` provoque une erreur. Pourquoi ?
+- [ ] Parce que 2.0 est arrondi à 1.999…
+- [x] Parce qu'un flottant est limité à environ $10^{308}$, alors qu'un entier n'a pas de limite
+- [ ] Parce que `**` n'accepte pas les flottants
+-- explication
+$2^{1024} \approx 1{,}8 \times 10^{308}$ dépasse tout juste le plus grand flottant possible. On parle de dépassement, ou *overflow*.
+%% exo: 4 | Le calendrier
+Les jours sont numérotés de 0 (lundi) à 6 (dimanche), et les heures de 0 à 23.
+?? code
+Nous sommes le jour `j`. Range dans `futur` le numéro du jour qu'il sera dans `n` jours.
+-- depart
+j = 5
+n = 10
+
+-- solution
+j = 5
+n = 10
+futur = (j + n) % 7
+-- tests
+avec(j=5, n=10).futur == 1
+avec(j=0, n=7).futur == 0
+avec(j=6, n=1).futur == 0
+avec(j=3, n=365).futur == 4
+-- indice
+Après 6, on revient à 0. Quel opérateur fait tourner les nombres ainsi ?
+?? code
+Nous sommes le jour `j`, à `h` heures. Range dans `j2` et `h2` le jour et l'heure dans `d` heures.
+-- depart
+j = 6
+h = 22
+d = 5
+
+-- solution
+j = 6
+h = 22
+d = 5
+total = h + d
+h2 = total % 24
+j2 = (j + total // 24) % 7
+-- tests
+avec(j=6, h=22, d=5).j2 == 0
+avec(j=6, h=22, d=5).h2 == 3
+avec(j=0, h=0, d=24).j2 == 1
+avec(j=0, h=0, d=24).h2 == 0
+avec(j=2, h=10, d=3).j2 == 2
+avec(j=2, h=10, d=3).h2 == 13
+avec(j=4, h=23, d=100).j2 == 2
+avec(j=4, h=23, d=100).h2 == 3
+-- indice
+`(h + d) // 24` donne le nombre de jours entiers passés.
+%% exo: 5 | Temps et pesanteur
+Une bille est lâchée sans vitesse d'une hauteur $h$ (en mètres), avec $g = 9{,}81\ \text{m·s}^{-2}$. On néglige les frottements.
+?? code
+Range dans `t` la durée de chute $\sqrt{2h/g}$, et dans `v` la vitesse à l'arrivée en km/h.
+-- depart
+from math import sqrt
+g = 9.81
+h = 10.0
+
+-- solution
+from math import sqrt
+g = 9.81
+h = 10.0
+t = sqrt(2 * h / g)
+v = g * t * 3.6
+-- tests
+avec(h=10.0).t == 1.4278431229270645
+avec(h=10.0).v == 50.425707729212295
+avec(h=324.0).t == 8.127425537743155
+avec(h=324.0).v == 287.0281602909373
+-- indice
+À l'arrivée, $v = gt$ en m/s. Pour passer en km/h, on multiplie par 3,6.
+?? code
+Range dans `affichage_t` la durée arrondie au centième, sous la forme d'une chaîne comme `"1.43 s"`. `t` est connue.
+-- depart
+t = 1.4278431229270645
+
+-- solution
+t = 1.4278431229270645
+affichage_t = str(round(t, 2)) + " s"
+-- tests
+avec(t=1.4278431229270645).affichage_t == "1.43 s"
+avec(t=8.127399).affichage_t == "8.13 s"
+-- indice
+`round(t, 2)` arrondit à 2 décimales, puis `str` transforme en texte.
+%% exo: 5 | Rendre la monnaie
+?? code
+Une caisse rend `m` euros (un entier) avec le moins de billets et pièces possible, parmi 10, 5, 2 et 1 euros. Range les quantités dans `n10`, `n5`, `n2` et `n1`.
+-- depart
+m = 28
+
+-- solution
+m = 28
+n10 = m // 10
+r = m % 10
+n5 = r // 5
+r = r % 5
+n2 = r // 2
+n1 = r % 2
+-- tests
+avec(m=28).n10 == 2
+avec(m=28).n5 == 1
+avec(m=28).n2 == 1
+avec(m=28).n1 == 1
+avec(m=9).n10 == 0
+avec(m=9).n5 == 1
+avec(m=9).n2 == 2
+avec(m=9).n1 == 0
+avec(m=0).n10 + avec(m=0).n5 + avec(m=0).n2 + avec(m=0).n1 == 0
+-- indice
+Commence par les plus gros billets. Combien de fois 10 dans `m`, et que reste-t-il ?
+-- explication
+Tu viens d'écrire un algorithme **glouton** : à chaque étape, on prend le plus gros possible. Tu le retrouveras plus tard dans l'année.
+?? texte
+Dans ta solution, as-tu modifié la variable `m` ? Explique pourquoi il peut être utile de ne pas écraser une donnée de départ.
+-- solution
+Il vaut mieux garder `m` intacte et travailler sur une autre variable (le reste `r`) : on peut ainsi la réutiliser plus loin, vérifier le résultat ou l'afficher. Si on l'écrase, la donnée est perdue.
+-- criteres
+- la donnée initiale est perdue si on l'écrase
+- une variable auxiliaire permet de la garder pour la réutiliser ou vérifier
+%% ds: 20 | Variables et calculs
+?? sortie points=2
+-- code
+a = 3
+b = 2 * a
+a = a + b
+print(a, b)
+-- explication
+`b` est calculé avec l'ancienne valeur de `a`.
+?? sortie points=2
+-- code
+print(17 // 4, 17 % 4, 17 / 4)
+-- explication
+17 = 4 × 4 + 1.
+?? qcm points=2
+Quelle expression teste correctement si l'entier `n` est divisible par 3 ?
+- [ ] `n / 3 == 0`
+- [ ] `n // 3 == 0`
+- [x] `n % 3 == 0`
+- [ ] `n % 3 = 0`
+-- explication
+Le reste doit être nul. La dernière ligne contient une affectation au lieu d'un test.
+?? code points=4
+Un prix hors taxes est dans `ht`. Range dans `ttc` le prix avec 20 % de TVA, arrondi à 2 décimales.
+-- depart
+ht = 12.99
+
+-- solution
+ht = 12.99
+ttc = round(ht * 1.2, 2)
+-- tests
+avec(ht=12.99).ttc == 15.59
+avec(ht=100).ttc == 120.0
+avec(ht=0.5).ttc == 0.6
+?? code points=5
+`t` est une durée en secondes. Range dans `h`, `m` et `s` les heures, minutes et secondes.
+-- depart
+t = 7384
+
+-- solution
+t = 7384
+h = t // 3600
+m = t % 3600 // 60
+s = t % 60
+-- tests
+avec(t=7384).h == 2
+avec(t=7384).m == 3
+avec(t=7384).s == 4
+avec(t=59).h == 0
+avec(t=59).m == 0
+avec(t=59).s == 59
+avec(t=3600).h == 1
+avec(t=3600).m == 0
+?? texte points=3
+Pourquoi ne faut-il pas écrire `if x == 0.3:` quand `x` résulte d'un calcul sur des flottants ? Que faut-il écrire à la place ?
+-- solution
+Les flottants sont stockés avec un nombre fini de bits, donc les calculs sont arrondis et `x` peut être très légèrement différent de 0.3. On teste plutôt si l'écart est très petit : `abs(x - 0.3) < 1e-9`.
+-- criteres
+- les flottants sont approchés, les calculs arrondis
+- on compare l'écart (valeur absolue) à une petite tolérance

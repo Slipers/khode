@@ -1,0 +1,738 @@
+%% module: recursivite
+titre: Récursivité
+court: Cas de base, appels, pile, diviser pour régner
+objectif: Écrire une fonction qui s'appelle elle-même et prouver qu'elle s'arrête.
+avant: fonctions, listes
+%% cours
+## Une fonction qui s'appelle elle-même
+Une fonction est **récursive** quand elle s'appelle elle-même. L'idée : ramener un problème de taille $n$ au **même problème, plus petit**.
+
+$$n! = \begin{cases} 1 & \text{si } n = 0 \\ n \times (n-1)! & \text{sinon} \end{cases}$$
+
+```python run
+def fact(n):
+    if n == 0:                    # cas de base
+        return 1
+    return n * fact(n - 1)        # appel récursif, plus petit
+
+print(fact(5))
+```
+
+:::retenir Les deux ingrédients
+1. Un **cas de base**, traité sans appel récursif.
+2. Un appel sur un problème **strictement plus petit**, qui se rapproche du cas de base.
+
+S'il manque l'un des deux, les appels ne s'arrêtent jamais et Python lève l'erreur `RecursionError`.
+:::
+
+## La pile d'appels
+Chaque appel attend le résultat du suivant. Les appels en attente s'empilent, puis se dépilent dans l'ordre inverse.
+
+```text
+fact(3)
+  = 3 * fact(2)
+        = 2 * fact(1)
+              = 1 * fact(0)
+                    = 1
+```
+
+Python limite la pile à environ **1000 appels**. La récursivité consomme donc de la mémoire : ici, $n$ appels en attente.
+
+```python run
+def compte(n):
+    if n == 0:
+        print("stop")
+    else:
+        print(n)
+        compte(n - 1)
+        print("fin de", n)        # exécuté au retour
+
+compte(2)
+```
+
+?? sortie
+-- code
+def f(n):
+    if n > 0:
+        f(n - 1)
+        print(n)
+
+f(3)
+-- explication
+L'appel récursif a lieu **avant** l'affichage : `f(0)` ne fait rien, puis on affiche 1, 2, 3 au retour.
+??fin
+
+## Sur les listes et les chaînes
+On sépare le premier élément du reste. Le cas de base est la liste **vide**.
+
+```python run
+def somme(L):
+    if len(L) == 0:
+        return 0
+    return L[0] + somme(L[1:])
+
+print(somme([4, 1, 7]))
+```
+
+:::piege Les tranches coûtent cher
+`L[1:]` recopie la liste à chaque appel : `somme` coûte alors $O(n^2)$. On évite ces copies en passant un **indice** en paramètre : `somme(L, i)` calcule la somme à partir de l'indice `i`.
+:::
+
+## Prouver
+**Terminaison** : on trouve une quantité entière positive qui diminue strictement à chaque appel (souvent $n$ ou `len(L)`).
+
+**Correction** : par **récurrence** sur cette quantité. On vérifie le cas de base, puis on suppose que l'appel récursif renvoie le bon résultat et on montre que l'appel courant aussi.
+
+## Diviser pour régner
+On coupe le problème en morceaux de taille **moitié**. Le nombre d'étapes devient logarithmique. Exemple : l'**exponentiation rapide**.
+
+$$x^n = \begin{cases} 1 & \text{si } n = 0 \\ (x^2)^{n/2} & \text{si } n \text{ est pair} \\ x \cdot (x^2)^{(n-1)/2} & \text{sinon} \end{cases}$$
+
+```python run
+def puissance(x, n):
+    if n == 0:
+        return 1
+    if n % 2 == 0:
+        return puissance(x * x, n // 2)
+    return x * puissance(x * x, n // 2)
+
+print(puissance(2, 10), puissance(3, 5))
+```
+
+Pour $n = 1000$, une dizaine d'appels au lieu de 1000 multiplications : $O(\log n)$.
+
+## Quand les appels explosent
+```python
+def fibo(n):
+    if n <= 1:
+        return n
+    return fibo(n - 1) + fibo(n - 2)
+```
+
+C'est élégant, mais catastrophique : `fibo(n - 2)` est recalculé deux fois, `fibo(n - 3)` trois fois, etc. Le nombre d'appels croît de façon **exponentielle**. `fibo(50)` prendrait des heures.
+
+Remède : la **mémoïsation**. On garde les résultats déjà calculés dans un dictionnaire.
+
+```python run
+memo = {}
+
+def fibo(n):
+    if n <= 1:
+        return n
+    if n not in memo:
+        memo[n] = fibo(n - 1) + fibo(n - 2)
+    return memo[n]
+
+print(fibo(80))
+```
+
+:::concours
+« Écrire une fonction récursive… » : commence **toujours** par écrire le cas de base. Puis demande-toi : « si je connaissais la réponse pour $n - 1$, comment aurais-je celle pour $n$ ? »
+:::
+
+## Récursif ou itératif ?
+Tout ce qui s'écrit récursivement peut s'écrire avec une boucle, et inversement. Le récursif est souvent plus court et plus proche des maths. L'itératif consomme moins de mémoire et n'est pas limité par la taille de la pile.
+%% fiche
+- Cas de base **en premier**, puis appel sur un problème **plus petit**.
+- Sans cas de base atteint : `RecursionError`.
+- Pile : environ 1000 appels en attente au maximum.
+- Liste : cas de base `len(L) == 0`, puis `L[0]` et `L[1:]` (attention au coût des copies).
+- Terminaison : une quantité entière positive qui diminue strictement. Correction : récurrence.
+- Exponentiation rapide : `puissance(x * x, n // 2)`, $O(\log n)$.
+- `fibo` naïf : exponentiel. Solution : mémoïsation avec un dictionnaire.
+%% exo: 1 | Suivre des appels
+?? sortie
+-- code
+def f(n):
+    if n == 0:
+        return 1
+    return 2 * f(n - 1)
+
+print(f(§n:4|3|5§))
+-- explication
+On multiplie par 2 à chaque appel : `f(n)` vaut $2^n$.
+?? sortie
+-- code
+def g(n):
+    if n > 0:
+        print(n)
+        g(n - 1)
+
+g(3)
+-- explication
+L'affichage a lieu **avant** l'appel récursif, donc dans l'ordre décroissant.
+?? sortie
+-- code
+def h(n):
+    if n < 10:
+        return 1
+    return 1 + h(n // 10)
+
+print(h(4072))
+-- explication
+On enlève un chiffre à chaque appel : `h` compte les chiffres.
+%% exo: 1 | Trouver le cas de base
+?? code exige=recursif
+Écris la fonction **récursive** `somme(n)` qui renvoie $0 + 1 + \dots + n$.
+-- depart
+def somme(n):
+
+-- solution
+def somme(n):
+    if n == 0:
+        return 0
+    return n + somme(n - 1)
+-- tests
+somme(4) == 10
+somme(0) == 0
+somme(100) == 5050
+-- indice
+$\text{somme}(n) = n + \text{somme}(n-1)$. Et pour $n = 0$ ?
+?? code exige=recursif
+Cette fonction devrait renvoyer $x^n$, mais elle plante. Corrige-la en gardant une version récursive.
+-- depart
+def p(x, n):
+    return x * p(x, n - 1)
+-- solution
+def p(x, n):
+    if n == 0:
+        return 1
+    return x * p(x, n - 1)
+-- tests
+p(2, 5) == 32
+p(3, 0) == 1
+p(5, 1) == 5
+?? texte
+Que se passe-t-il si on appelle `p(2, -1)` avec la version corrigée ?
+-- solution
+`n` vaut −1, −2, −3… et n'atteint jamais 0 : les appels ne s'arrêtent pas et Python lève `RecursionError`. Il faut préciser la précondition `n >= 0`, par exemple avec un `assert`.
+-- criteres
+- le cas de base n'est jamais atteint
+- erreur de récursion infinie
+%% exo: 1 | Chiffres d'un entier | TP
+?? code exige=recursif interdit=str,len
+Écris `nb_chiffres(n)`, récursive, qui renvoie le nombre de chiffres de l'entier $n \geq 0$.
+-- depart
+def nb_chiffres(n):
+
+-- solution
+def nb_chiffres(n):
+    if n < 10:
+        return 1
+    return 1 + nb_chiffres(n // 10)
+-- tests
+nb_chiffres(4072) == 4
+nb_chiffres(0) == 1
+nb_chiffres(10) == 2
+?? code exige=recursif interdit=str
+Écris `somme_chiffres(n)`, récursive.
+-- depart
+def somme_chiffres(n):
+
+-- solution
+def somme_chiffres(n):
+    if n < 10:
+        return n
+    return n % 10 + somme_chiffres(n // 10)
+-- tests
+somme_chiffres(123) == 6
+somme_chiffres(76) == 13
+somme_chiffres(0) == 0
+?? code exige=recursif interdit=str
+Écris `liste_chiffres(n)`, récursive, qui renvoie la liste des chiffres dans l'ordre de lecture.
+-- depart
+def liste_chiffres(n):
+
+-- solution
+def liste_chiffres(n):
+    if n < 10:
+        return [n]
+    return liste_chiffres(n // 10) + [n % 10]
+-- tests
+liste_chiffres(4072) == [4, 0, 7, 2]
+liste_chiffres(5) == [5]
+-- indice
+Le dernier chiffre `n % 10` doit être ajouté **à la fin** de la liste des autres.
+%% exo: 2 | Suites récurrentes | TP
+?? code exige=recursif
+$u_0 = 2$ et $u_{n+1} = \ln(u_n) + 2$. Écris la fonction récursive `u(n)`.
+-- depart
+from math import log
+
+def u(n):
+
+-- solution
+from math import log
+
+def u(n):
+    if n == 0:
+        return 2
+    return log(u(n - 1)) + 2
+-- tests
+u(0) == 2
+u(1) == 2.6931471805599454
+u(25) == 3.146193220620554
+?? code exige=recursif
+$u_0 = A$ et $u_{n+1} = \frac{1}{2}\left(u_n + \frac{A}{u_n}\right)$ converge vers $\sqrt{A}$. Écris `racine(A, n)`, récursive, qui renvoie $u_n$ avec **un seul** appel récursif par appel.
+-- depart
+def racine(A, n):
+
+-- solution
+def racine(A, n):
+    if n == 0:
+        return A
+    v = racine(A, n - 1)
+    return (v + A / v) / 2
+-- tests
+racine(2, 0) == 2
+racine(2, 1) == 1.5
+racine(2, 6) == 1.414213562373095
+racine(9, 8) == 3.0
+-- indice
+Range le résultat de l'appel dans une variable avant de t'en servir deux fois.
+?? texte
+Combien d'appels aurait-on avec `(racine(A, n-1) + A / racine(A, n-1)) / 2` ?
+-- solution
+Chaque appel en déclenche deux : de l'ordre de $2^n$ appels (exactement $2^{n+1} - 1$) au lieu de $n + 1$.
+-- criteres
+- le nombre d'appels double à chaque étape, donc exponentiel
+%% exo: 2 | Récursivité sur les listes | TP
+?? code exige=recursif interdit=sum
+Écris `somme(L)`, récursive.
+-- depart
+def somme(L):
+
+-- solution
+def somme(L):
+    if len(L) == 0:
+        return 0
+    return L[0] + somme(L[1:])
+-- tests
+somme([4, 1, 7]) == 12
+somme([]) == 0
+?? code exige=recursif interdit=[::-1]
+Écris `inverse(L)`, récursive, qui renvoie une nouvelle liste inversée.
+-- depart
+def inverse(L):
+
+-- solution
+def inverse(L):
+    if len(L) == 0:
+        return []
+    return inverse(L[1:]) + [L[0]]
+-- tests
+inverse([1, 2, 3]) == [3, 2, 1]
+inverse([]) == []
+?? code exige=recursif interdit=min
+Écris `minimum(L)`, récursive, pour une liste non vide.
+-- depart
+def minimum(L):
+
+-- solution
+def minimum(L):
+    if len(L) == 1:
+        return L[0]
+    m = minimum(L[1:])
+    if L[0] < m:
+        return L[0]
+    return m
+-- tests
+minimum([4, 2, 9]) == 2
+minimum([5]) == 5
+minimum([1, 2]) == 1
+-- indice
+Le cas de base est ici une liste à **un** élément. Compare `L[0]` avec le minimum du reste.
+%% exo: 2 | Palindromes | TP
+Un élève propose :
+```python
+def pal(ch):
+    n = len(ch)
+    if ch[0] == ch[n - 1]:
+        return pal(ch[1:n - 1])
+    else:
+        return False
+```
+?? texte
+Pourquoi cette fonction plante-t-elle sur `"kayak"` ?
+-- solution
+Il n'y a pas de cas de base : on arrive à `"y"`, puis à la chaîne vide `""`, et `ch[0]` provoque une erreur d'indice.
+-- criteres
+- pas de cas de base pour la chaîne vide ou à un caractère
+- erreur d'indice sur la chaîne vide
+?? code exige=recursif
+Écris la version correcte `palindrome(ch)`.
+-- depart
+def palindrome(ch):
+
+-- solution
+def palindrome(ch):
+    if len(ch) <= 1:
+        return True
+    if ch[0] != ch[-1]:
+        return False
+    return palindrome(ch[1:-1])
+-- tests
+palindrome("kayak") == True
+palindrome("abba") == True
+palindrome("abca") == False
+palindrome("") == True
+palindrome("a") == True
+%% exo: 3 | Exponentiation rapide | TP
+?? code points=2 exige=recursif interdit=**,pow
+Écris `puissance(x, n)`, récursive, avec l'exponentiation rapide ($n \geq 0$).
+-- depart
+def puissance(x, n):
+
+-- solution
+def puissance(x, n):
+    if n == 0:
+        return 1
+    if n % 2 == 0:
+        return puissance(x * x, n // 2)
+    return x * puissance(x * x, n // 2)
+-- tests
+puissance(2, 10) == 1024
+puissance(3, 5) == 243
+puissance(7, 0) == 1
+puissance(2, 3000) == 2 ** 3000
+-- indice
+Le dernier test échoue si tu fais un appel par multiplication : la pile déborde.
+?? code points=2 interdit=**,pow,recursif
+Écris la version **itérative** `puissance_it(x, n)` : garde un résultat `r`, et tant que $n > 0$, si $n$ est impair multiplie `r` par `x`, puis remplace `x` par `x * x` et `n` par `n // 2`.
+-- depart
+def puissance_it(x, n):
+
+-- solution
+def puissance_it(x, n):
+    r = 1
+    while n > 0:
+        if n % 2 == 1:
+            r = r * x
+        x = x * x
+        n = n // 2
+    return r
+-- tests
+puissance_it(2, 10) == 1024
+puissance_it(3, 5) == 243
+puissance_it(7, 0) == 1
+?? texte points=2
+Notons $x_0$ et $n_0$ les valeurs de départ. Montre que $r \times x^n = x_0^{n_0}$ est un invariant de la boucle et conclus.
+-- solution
+Au départ $r = 1$, $x = x_0$, $n = n_0$ : vrai. À un tour, si $n = 2k$ : $r \cdot (x^2)^k = r \cdot x^n$. Si $n = 2k + 1$ : $(r x)(x^2)^k = r \cdot x^n$. La quantité ne change pas. À la sortie $n = 0$, donc $r = x_0^{n_0}$.
+-- criteres
+- vrai au départ
+- conservé dans les deux cas de parité
+- à la sortie n = 0 donc r est le résultat
+%% exo: 3 | Dichotomie récursive | TP
+?? code points=2 exige=recursif
+Écris `dicho(T, x, g, d)`, récursive, qui renvoie `True` si `x` est dans la liste triée `T` entre les indices `g` et `d` compris. N'utilise pas de tranche.
+-- depart
+def dicho(T, x, g, d):
+
+-- solution
+def dicho(T, x, g, d):
+    if g > d:
+        return False
+    m = (g + d) // 2
+    if T[m] == x:
+        return True
+    if T[m] < x:
+        return dicho(T, x, m + 1, d)
+    return dicho(T, x, g, m - 1)
+-- tests
+dicho([1, 4, 8, 12], 8, 0, 3) == True
+dicho([1, 4, 8, 12], 5, 0, 3) == False
+dicho([], 5, 0, -1) == False
+dicho([7], 7, 0, 0) == True
+dicho([1, 4, 8, 12], 12, 0, 3) == True
+-- indice
+Le cas de base est l'intervalle vide : `g > d`.
+?? code
+Écris `contient(T, x)` qui appelle `dicho` sur toute la liste.
+-- depart
+def contient(T, x):
+
+-- solution
+def contient(T, x):
+    return dicho(T, x, 0, len(T) - 1)
+-- tests
+contient([1, 4, 8], 4) == True
+contient([], 4) == False
+?? texte
+Pourquoi éviter `dicho(T[m + 1:], x)` ?
+-- solution
+La tranche recopie la moitié de la liste à chaque appel : $n/2 + n/4 + \dots \approx n$ copies. On perd l'intérêt de la dichotomie, dont le coût passe de $O(\log n)$ à $O(n)$.
+-- criteres
+- la tranche recopie des éléments
+- le coût devient linéaire
+%% exo: 3 | Suite de Prouhet | TP
+La suite de mots commence par `0`. Chaque mot est le précédent suivi de son « inverse » (0 et 1 échangés) : `0`, `01`, `0110`, `01101001`…
+?? code exige=recursif
+Écris `inverse(ch)`, récursive, qui échange les 0 et les 1.
+-- depart
+def inverse(ch):
+
+-- solution
+def inverse(ch):
+    if ch == "":
+        return ""
+    if ch[0] == "0":
+        return "1" + inverse(ch[1:])
+    return "0" + inverse(ch[1:])
+-- tests
+inverse("0110") == "1001"
+inverse("") == ""
+?? code points=2 exige=recursif
+Écris `prouhet(n)`, récursive, avec `prouhet(0)` égal à `"0"`.
+-- depart
+def prouhet(n):
+
+-- solution
+def prouhet(n):
+    if n == 0:
+        return "0"
+    u = prouhet(n - 1)
+    return u + inverse(u)
+-- tests
+prouhet(0) == "0"
+prouhet(2) == "0110"
+prouhet(3) == "01101001"
+len(prouhet(8)) == 256
+%% exo: 4 | Coefficients binomiaux | TP
+$\binom{n}{0} = \binom{n}{n} = 1$ et $\binom{n}{p} = \binom{n-1}{p-1} + \binom{n-1}{p}$.
+?? code exige=recursif
+Écris `binom(n, p)`, récursive, avec cette formule ($0 \leq p \leq n$).
+-- depart
+def binom(n, p):
+
+-- solution
+def binom(n, p):
+    if p == 0 or p == n:
+        return 1
+    return binom(n - 1, p - 1) + binom(n - 1, p)
+-- tests
+binom(5, 2) == 10
+binom(4, 0) == 1
+binom(4, 4) == 1
+binom(10, 5) == 252
+?? texte
+Cette version est très lente pour `binom(30, 15)`. Pourquoi ?
+-- solution
+Les mêmes coefficients sont recalculés un très grand nombre de fois. Le résultat est obtenu en additionnant des 1 : il faut donc au moins $\binom{30}{15} \approx 1{,}5 \times 10^8$ appels terminaux.
+-- criteres
+- les mêmes sous-problèmes sont recalculés
+- nombre d'appels énorme (exponentiel)
+?? code points=3 exige=recursif
+Écris `binom_memo(n, p, memo)` qui range les résultats dans le dictionnaire `memo`, avec le couple `(n, p)` comme clé.
+-- depart
+def binom_memo(n, p, memo):
+
+-- solution
+def binom_memo(n, p, memo):
+    if p == 0 or p == n:
+        return 1
+    if (n, p) not in memo:
+        memo[(n, p)] = binom_memo(n - 1, p - 1, memo) + binom_memo(n - 1, p, memo)
+    return memo[(n, p)]
+-- tests
+binom_memo(5, 2, {}) == 10
+binom_memo(30, 15, {}) == 155117520
+binom_memo(100, 50, {}) == 100891344545564193334812497256
+%% exo: 4 | Tours de Hanoï
+On déplace `n` disques empilés du piquet `a` au piquet `c`, un par un, sans jamais poser un disque sur un plus petit. Le piquet `b` sert d'intermédiaire.
+?? texte
+Explique comment déplacer `n` disques si on sait en déplacer `n - 1`.
+-- solution
+On déplace les `n - 1` plus petits de `a` vers `b` (en s'aidant de `c`), puis le plus grand de `a` vers `c`, puis les `n - 1` petits de `b` vers `c` (en s'aidant de `a`).
+-- criteres
+- n - 1 disques vers l'intermédiaire
+- le grand disque
+- n - 1 disques vers le but
+?? code points=3 exige=recursif
+Écris `hanoi(n, a, b, c)` qui renvoie la liste des déplacements, sous forme de couples `(départ, arrivée)`.
+-- depart
+def hanoi(n, a, b, c):
+
+-- solution
+def hanoi(n, a, b, c):
+    if n == 0:
+        return []
+    return hanoi(n - 1, a, c, b) + [(a, c)] + hanoi(n - 1, b, a, c)
+-- tests
+hanoi(0, "A", "B", "C") == []
+hanoi(1, "A", "B", "C") == [("A", "C")]
+hanoi(2, "A", "B", "C") == [("A", "B"), ("A", "C"), ("B", "C")]
+len(hanoi(6, "A", "B", "C")) == 63
+?? court
+Combien de déplacements pour $n$ disques ?
+-- reponse
+2^n - 1
+2**n - 1
+2ⁿ - 1
+/2\s*(\^|\*\*)\s*\{?n\}?\s*[-−]\s*1/
+-- explication
+$d_n = 2d_{n-1} + 1$ avec $d_0 = 0$, donc $d_n = 2^n - 1$.
+%% exo: 5 | Énumérer | TP
+?? code points=3 exige=recursif
+Écris `parties(L)`, récursive, qui renvoie la liste de toutes les sous-listes de `L` (l'ordre des éléments est conservé). Place d'abord celles qui ne contiennent **pas** le premier élément.
+-- depart
+def parties(L):
+
+-- solution
+def parties(L):
+    if len(L) == 0:
+        return [[]]
+    R = parties(L[1:])
+    return R + [[L[0]] + p for p in R]
+-- tests
+parties([]) == [[]]
+parties([1]) == [[], [1]]
+parties([1, 2]) == [[], [2], [1], [1, 2]]
+len(parties([1, 2, 3, 4])) == 16
+-- indice
+Une sous-liste contient `L[0]` ou ne le contient pas. Combien y en a-t-il de chaque sorte ?
+?? code points=4 exige=recursif
+Écris `anagrammes(mot)`, récursive, qui renvoie la liste de toutes les permutations des lettres : pour chaque anagramme de `mot[1:]`, on insère `mot[0]` à toutes les positions possibles, de gauche à droite.
+-- depart
+def anagrammes(mot):
+
+-- solution
+def anagrammes(mot):
+    if mot == "":
+        return [""]
+    R = []
+    for a in anagrammes(mot[1:]):
+        for k in range(len(mot)):
+            R.append(a[:k] + mot[0] + a[k:])
+    return R
+-- tests
+anagrammes("") == [""]
+anagrammes("ab") == ["ab", "ba"]
+sorted(anagrammes("abc")) == ["abc", "acb", "bac", "bca", "cab", "cba"]
+len(anagrammes("abcde")) == 120
+?? code points=3 exige=recursif
+`etapes` est une liste de listes, par exemple `[["soupe", "salade"], ["riz"], ["fruit", "glace"]]`. Écris `menus(etapes)`, récursive, qui renvoie tous les menus possibles sous forme de listes.
+-- depart
+def menus(etapes):
+
+-- solution
+def menus(etapes):
+    if len(etapes) == 0:
+        return [[]]
+    R = []
+    suite = menus(etapes[1:])
+    for plat in etapes[0]:
+        for m in suite:
+            R.append([plat] + m)
+    return R
+-- tests
+menus([["soupe", "salade"], ["riz"]]) == [["soupe", "riz"], ["salade", "riz"]]
+menus([]) == [[]]
+len(menus([[1, 2, 3], [4, 5, 6], [7, 8, 9]])) == 27
+%% exo: 5 | Jeu de Nim | TP
+Il y a `n` allumettes. Chacun son tour, on en retire 1, 2 ou 3. Celui qui prend la **dernière** allumette a **perdu**. Un état est **gagnant** si le joueur qui doit jouer peut gagner à coup sûr.
+?? texte
+Pourquoi l'état `n = 1` est-il perdant, et l'état `n = 2` gagnant ?
+-- solution
+Avec 1 allumette, on est obligé de prendre la dernière : on perd. Avec 2, on en prend 1 et l'adversaire se retrouve dans l'état 1, perdant pour lui.
+-- criteres
+- n = 1 : on doit prendre la dernière
+- n = 2 : on laisse 1 à l'adversaire
+?? code points=4 exige=recursif
+Un état est gagnant si **au moins un** coup mène à un état perdant pour l'adversaire. Écris `gagnant(n)`, récursive, pour $n \geq 1$. On ne peut pas retirer toutes les allumettes volontairement : il doit en rester au moins 1 après le coup.
+-- depart
+def gagnant(n):
+
+-- solution
+def gagnant(n):
+    if n == 1:
+        return False
+    for k in [1, 2, 3]:
+        if n - k >= 1 and not gagnant(n - k):
+            return True
+    return False
+-- tests
+gagnant(1) == False
+gagnant(2) == True
+gagnant(4) == True
+gagnant(5) == False
+gagnant(13) == False
+[n for n in range(1, 18) if not gagnant(n)] == [1, 5, 9, 13, 17]
+?? texte points=2
+Déduis-en une stratégie gagnante quand il y a 21 allumettes. Vaut-il mieux commencer ?
+-- solution
+Les états perdants sont ceux de la forme $4k + 1$. 21 en fait partie : il vaut mieux laisser l'adversaire commencer. Ensuite, s'il prend $k$ allumettes, on en prend $4 - k$, pour lui laisser toujours un nombre de la forme $4k + 1$.
+-- criteres
+- les états perdants sont de la forme 4k + 1
+- il vaut mieux jouer en second
+%% ds: 35 | Mini-DS : récursivité | recursivite
+?? sortie points=2
+-- code
+def f(n):
+    if n <= 1:
+        return str(n)
+    return f(n // 2) + str(n % 2)
+
+print(f(6))
+-- explication
+`f(6)` = `f(3) + "0"` = `f(1) + "1" + "0"` = `"110"` : c'est l'écriture binaire.
+?? code points=3 exige=recursif
+Écris `pgcd(a, b)`, récursive : $\text{pgcd}(a, 0) = a$ et $\text{pgcd}(a, b) = \text{pgcd}(b, a \bmod b)$.
+-- depart
+def pgcd(a, b):
+
+-- solution
+def pgcd(a, b):
+    if b == 0:
+        return a
+    return pgcd(b, a % b)
+-- tests
+pgcd(84, 36) == 12
+pgcd(5, 0) == 5
+pgcd(17, 4) == 1
+?? texte points=3
+Justifie la terminaison de `pgcd` pour $a, b \geq 0$.
+-- solution
+Le second paramètre est un entier positif. À chaque appel il est remplacé par $a \bmod b$, strictement inférieur à $b$. Une suite strictement décroissante d'entiers positifs est finie : on atteint $b = 0$, le cas de base.
+-- criteres
+- b est un entier positif
+- a % b < b, donc b diminue strictement
+?? code points=4 exige=recursif
+Écris `compte(L, x, i)`, récursive, qui renvoie le nombre de `x` dans `L` à partir de l'indice `i`, sans tranche.
+-- depart
+def compte(L, x, i):
+
+-- solution
+def compte(L, x, i):
+    if i == len(L):
+        return 0
+    if L[i] == x:
+        return 1 + compte(L, x, i + 1)
+    return compte(L, x, i + 1)
+-- tests
+compte([1, 2, 1], 1, 0) == 2
+compte([1, 2, 1], 1, 1) == 1
+compte([], 5, 0) == 0
+?? code points=5 exige=recursif
+On monte un escalier de `n` marches en faisant des pas de 1 ou 2 marches. Écris `facons(n)`, récursive, qui renvoie le nombre de façons de monter (`facons(0) = 1`), rapide même pour $n = 90$ grâce à un dictionnaire.
+-- depart
+memo = {}
+
+def facons(n):
+
+-- solution
+memo = {}
+
+def facons(n):
+    if n <= 1:
+        return 1
+    if n not in memo:
+        memo[n] = facons(n - 1) + facons(n - 2)
+    return memo[n]
+-- tests
+facons(0) == 1
+facons(3) == 3
+facons(4) == 5
+facons(90) == 4660046610375530309
+-- indice
+Le dernier pas vient de la marche $n - 1$ ou de la marche $n - 2$.

@@ -1,0 +1,103 @@
+/* Données de l'utilisateur : progression, réponses, réglages. Rangées dans le
+   navigateur (une case par compte), puis synchronisées par compte.js. */
+(function () {
+  const NEUF = () => ({ v: 1, mods: {}, exos: {}, jours: {}, ds: [], rep: {}, gen: {}, badges: {}, seance: null, copie: null, reglages: {}, t: {} });
+  const DEFAUT = { theme: 'auto', coloration: true, indentation: true, objectif: 3, iaAuto: 'toujours', sons: false };
+  let qui = null, D = NEUF();
+  const suivi = new Set();
+  const appareil = (() => { let a = localStorage.getItem('khode:appareil'); if (!a) { a = Math.random().toString(36).slice(2, 8); localStorage.setItem('khode:appareil', a); } return a; })();
+  const cle = () => 'khode:u:' + qui;
+
+  function ouvre(uid) {
+    if (qui === uid) return;
+    qui = uid;
+    D = NEUF();
+    try { const s = JSON.parse(localStorage.getItem(cle())); if (s && s.v === 1) D = Object.assign(NEUF(), s); } catch (e) { console.warn(e); }
+  }
+  function ferme() { qui = null; D = NEUF(); }
+  let minuteur = null;
+  function ecrit() {
+    clearTimeout(minuteur);
+    minuteur = null;
+    if (!qui) return;
+    try { localStorage.setItem(cle(), JSON.stringify(D)); } catch (e) { elague(); try { localStorage.setItem(cle(), JSON.stringify(D)); } catch (e2) { console.warn('Stockage plein', e2); } }
+  }
+  /* quoi : « seance » ou « rep » pour les petites sauvegardes fréquentes */
+  function sauve(calme) {
+    if (!minuteur) minuteur = setTimeout(ecrit, 250);
+    if (!calme) suivi.forEach((f) => f());
+  }
+  addEventListener('pagehide', ecrit);
+
+  /* Les réponses les plus anciennes sont oubliées au-delà de 250 exercices */
+  function elague() {
+    const k = Object.keys(D.rep);
+    if (k.length > 250) k.sort((a, b) => (D.rep[a].t || 0) - (D.rep[b].t || 0)).slice(0, k.length - 250).forEach((x) => delete D.rep[x]);
+    const g = Object.keys(D.gen);
+    if (g.length > 60) g.sort((a, b) => D.gen[a].t - D.gen[b].t).slice(0, g.length - 60).forEach((x) => delete D.gen[x]);
+    if (D.ds.length > 100) D.ds = D.ds.slice(-100);
+  }
+
+  const jour = (d) => { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  /* Compteurs du jour, un par appareil : on peut les additionner sans conflit.
+     [xp, exercices terminés, questions, secondes] */
+  function ajoute(xp, exos, questions, secondes) {
+    const j = D.jours[jour()] = D.jours[jour()] || {};
+    const c = j[appareil] = j[appareil] || [0, 0, 0, 0];
+    [xp, exos, questions, secondes].forEach((x, i) => { c[i] += Math.round(x || 0); });
+    sauve();
+  }
+  const somme = (j) => Object.values(D.jours[j] || {}).reduce((a, c) => a.map((x, i) => x + c[i]), [0, 0, 0, 0]);
+  const total = () => Object.keys(D.jours).reduce((a, j) => somme(j).map((x, i) => x + a[i]), [0, 0, 0, 0]);
+  function serie() {
+    let n = 0;
+    const d = new Date();
+    if (!somme(jour(d))[1]) d.setDate(d.getDate() - 1);
+    while (somme(jour(d))[1]) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+
+  /* ---------- Fusion de deux appareils ---------- */
+  function fusion(a, b) {
+    if (!b) return a;
+    if (!a) return b;
+    /* Une remise à zéro efface aussi ce que gardent les autres appareils */
+    if ((a.raz || 0) !== (b.raz || 0)) return (a.raz || 0) > (b.raz || 0) ? a : b;
+    const o = NEUF();
+    o.raz = a.raz || 0;
+    const recent = (x, y) => (!x ? y : !y ? x : (y.t || 0) > (x.t || 0) ? y : x);
+    ['mods', 'exos', 'rep', 'gen'].forEach((k) => { new Set([...Object.keys(a[k] || {}), ...Object.keys(b[k] || {})]).forEach((i) => { o[k][i] = recent((a[k] || {})[i], (b[k] || {})[i]); }); });
+    new Set([...Object.keys(a.jours || {}), ...Object.keys(b.jours || {})]).forEach((j) => {
+      o.jours[j] = {};
+      const x = (a.jours || {})[j] || {}, y = (b.jours || {})[j] || {};
+      new Set([...Object.keys(x), ...Object.keys(y)]).forEach((ap) => { o.jours[j][ap] = [0, 1, 2, 3].map((i) => Math.max((x[ap] || [])[i] || 0, (y[ap] || [])[i] || 0)); });
+    });
+    const vu = new Map();
+    (a.ds || []).concat(b.ds || []).forEach((d) => vu.set(d.t, d));
+    o.ds = [...vu.values()].sort((x, y) => x.t - y.t);
+    Object.assign(o.badges, b.badges, a.badges);
+    Object.keys(o.badges).forEach((k) => { o.badges[k] = Math.min((a.badges || {})[k] || Infinity, (b.badges || {})[k] || Infinity); });
+    const ta = (a.t || {}), tb = (b.t || {});
+    o.seance = (tb.seance || 0) > (ta.seance || 0) ? b.seance : a.seance;
+    o.reglages = (tb.reglages || 0) > (ta.reglages || 0) ? b.reglages : a.reglages;
+    o.copie = (tb.copie || 0) > (ta.copie || 0) ? b.copie : a.copie;
+    o.t = { copie: Math.max(ta.copie || 0, tb.copie || 0), seance: Math.max(ta.seance || 0, tb.seance || 0), reglages: Math.max(ta.reglages || 0, tb.reglages || 0) };
+    return o;
+  }
+
+  window.Donnees = {
+    ouvre, ferme, sauve, ecrit, elague, fusion, jour, ajoute, somme, total, serie,
+    get d() { return D; },
+    qui: () => qui,
+    remplace: (n) => { D = Object.assign(NEUF(), n); ecrit(); },
+    surSauve: (f) => suivi.add(f),
+    reglages: () => Object.assign({}, DEFAUT, D.reglages),
+    regle: (k, v) => { D.reglages = Object.assign({}, D.reglages, { [k]: v }); D.t.reglages = Date.now(); sauve(); },
+    seance: (s) => { if (s !== undefined) { D.seance = s; D.t.seance = Date.now(); sauve(); } return D.seance; },
+    copie: (c) => { if (c !== undefined) { D.copie = c; D.t.copie = Date.now(); sauve(); } return D.copie; },
+    touche: () => { D.t.seance = Date.now(); sauve(); },
+    note: (ex, i, v) => { const r = D.rep[ex] = D.rep[ex] || { q: {} }; r.q[i] = v; r.t = Date.now(); sauve(true); },
+    reponses: (ex) => (D.rep[ex] || { q: {} }).q,
+    efface: () => { const r = D.reglages; D = NEUF(); D.reglages = r; D.raz = Date.now(); D.t = { reglages: Date.now(), seance: Date.now() }; ecrit(); sauve(); },
+  };
+})();

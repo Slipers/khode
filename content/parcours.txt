@@ -1,0 +1,745 @@
+%% module: parcours
+titre: Parcours de graphes
+court: Largeur (file), profondeur (pile), connexité
+objectif: Visiter tous les sommets accessibles et répondre à des questions de chemins et de cycles.
+avant: graphes, recursivite
+%% cours
+## Visiter sans tourner en rond
+Parcourir un graphe, c'est partir d'un sommet et visiter tous ceux qu'on peut atteindre. Comme il peut y avoir des cycles, il faut **marquer** les sommets déjà vus, sinon on tourne indéfiniment.
+
+Tous les parcours suivent le même schéma : une structure contient les sommets **à traiter**. La seule différence est l'ordre de sortie :
+
+| Structure | Règle | Parcours |
+|---|---|---|
+| **file** | premier entré, premier sorti | en **largeur** (BFS) |
+| **pile** | dernier entré, premier sorti | en **profondeur** (DFS) |
+
+```graphe
+a @ 0 1
+b @ 1.3 0
+c @ 1.3 2
+d @ 2.6 1
+e @ 3.9 0
+f @ 5.2 0
+g @ 5.2 1.4
+h @ 6.5 1.4
+a - b
+a - c
+b - d
+c - d
+b - e
+d - e
+e - f
+e - g
+f - g
+g - h
+```
+
+## Parcours en largeur
+On visite d'abord les voisins du départ, puis les voisins des voisins… comme une onde dans l'eau. On utilise `deque`, une file efficace du module `collections` : `append` ajoute à droite et `popleft` retire à gauche, en temps constant.
+
+```python run
+from collections import deque
+
+G = {"a": ["b", "c"], "b": ["a", "d", "e"], "c": ["a", "d"],
+     "d": ["b", "c", "e"], "e": ["b", "d", "f", "g"],
+     "f": ["e", "g"], "g": ["e", "f", "h"], "h": ["g"]}
+
+def largeur(G, depart):
+    vus = {depart: True}
+    file = deque([depart])
+    ordre = []
+    while len(file) > 0:
+        s = file.popleft()            # le plus ancien
+        ordre.append(s)
+        for v in G[s]:
+            if v not in vus:
+                vus[v] = True         # marqué dès qu'il entre dans la file
+                file.append(v)
+    return ordre
+
+print(largeur(G, "a"))
+```
+
+:::piege Quand marquer ?
+En largeur, on marque un sommet au moment où il **entre** dans la file. Si on attend sa sortie, il peut y entrer plusieurs fois.
+:::
+
+:::piege
+`L.pop(0)` sur une liste marche aussi, mais coûte $O(n)$ à chaque fois. `popleft` sur une `deque` est en $O(1)$.
+:::
+
+### Les distances
+Le parcours en largeur donne le **plus court chemin** en nombre d'arêtes. Il suffit de noter la distance de chaque sommet quand on le découvre : celle de son prédécesseur, plus 1.
+
+```python run
+from collections import deque
+
+G = {"a": ["b", "c"], "b": ["a", "d", "e"], "c": ["a", "d"],
+     "d": ["b", "c", "e"], "e": ["b", "d", "f", "g"],
+     "f": ["e", "g"], "g": ["e", "f", "h"], "h": ["g"]}
+
+def distances(G, depart):
+    dist = {depart: 0}
+    file = deque([depart])
+    while len(file) > 0:
+        s = file.popleft()
+        for v in G[s]:
+            if v not in dist:
+                dist[v] = dist[s] + 1
+                file.append(v)
+    return dist
+
+print(distances(G, "a"))
+```
+
+Le dictionnaire `dist` sert en même temps à marquer les sommets vus.
+
+## Parcours en profondeur
+On avance le plus loin possible, et on revient en arrière quand on est bloqué, comme dans un labyrinthe. La version **récursive** est la plus simple : la pile d'appels joue le rôle de la pile.
+
+```python run
+G = {"a": ["b", "c"], "b": ["a", "d", "e"], "c": ["a", "d"],
+     "d": ["b", "c", "e"], "e": ["b", "d", "f", "g"],
+     "f": ["e", "g"], "g": ["e", "f", "h"], "h": ["g"]}
+
+def visite(G, s, vus, ordre):
+    vus[s] = True
+    ordre.append(s)
+    for v in G[s]:
+        if v not in vus:
+            visite(G, v, vus, ordre)
+
+ordre = []
+visite(G, "a", {}, ordre)
+print(ordre)
+```
+
+Version avec une pile explicite :
+
+```python run
+G = {"a": ["b", "c"], "b": ["a", "d"], "c": ["a"], "d": ["b"]}
+
+def profondeur(G, depart):
+    vus = {}
+    pile = [depart]
+    ordre = []
+    while len(pile) > 0:
+        s = pile.pop()                # le plus récent
+        if s not in vus:
+            vus[s] = True
+            ordre.append(s)
+            for v in G[s]:
+                if v not in vus:
+                    pile.append(v)
+    return ordre
+
+print(profondeur(G, "a"))
+```
+
+Les deux versions ne donnent pas toujours le même ordre, mais elles visitent les mêmes sommets.
+
+?? qcm
+Quel parcours donne le plus court chemin en nombre d'arêtes ?
+- [x] en largeur
+- [ ] en profondeur
+- [ ] les deux
+-- explication
+En largeur, les sommets sont découverts par distance croissante. En profondeur, on peut atteindre un voisin par un long détour.
+??fin
+
+## Applications
+- **Accessibilité** : les sommets visités sont exactement ceux qu'on peut atteindre.
+- **Connexité** : un graphe non orienté est connexe si un parcours visite tous les sommets.
+- **Composantes connexes** : on relance un parcours depuis chaque sommet pas encore vu.
+- **Cycle** : dans un graphe non orienté, si on tombe sur un sommet déjà vu qui n'est pas celui dont on vient, il y a un cycle.
+
+## Coût
+Chaque sommet est traité une fois, et chaque arête est regardée une fois depuis chaque extrémité. Avec des listes d'adjacence, le coût est $O(n + m)$. Avec une matrice, il faut lire chaque ligne entière : $O(n^2)$.
+%% fiche
+- Toujours **marquer** les sommets vus (dictionnaire ou liste de booléens).
+- **Largeur** : file, `from collections import deque`, `append` et `popleft`. Marquer à l'**entrée**.
+- Largeur = plus courts chemins en nombre d'arêtes : `dist[v] = dist[s] + 1`.
+- **Profondeur** : récursif, ou pile avec `append` et `pop`.
+- Connexe : un parcours voit tous les sommets.
+- Composantes : relancer depuis chaque sommet non vu.
+- Coût : $O(n + m)$ avec des listes d'adjacence, $O(n^2)$ avec une matrice.
+%% exo: 1 | Pile ou file ?
+?? sortie
+-- code
+from collections import deque
+F = deque()
+for x in [1, 2, 3]:
+    F.append(x)
+print(F.popleft(), F.popleft())
+-- explication
+Une file rend les éléments dans leur ordre d'arrivée.
+?? sortie
+-- code
+P = []
+for x in [1, 2, 3]:
+    P.append(x)
+print(P.pop(), P.pop())
+-- explication
+Une pile rend d'abord le dernier arrivé.
+?? qcm
+Le parcours en **profondeur** utilise :
+- [x] une pile
+- [ ] une file
+- [ ] un tri
+-- explication
+On repart toujours du sommet découvert le plus récemment.
+?? qcm
+Pourquoi faut-il marquer les sommets visités ?
+- [ ] pour les compter
+- [x] pour ne pas tourner en rond dans un cycle
+- [ ] pour trier les voisins
+-- explication
+Sans marquage, `a` mène à `b` qui mène à `a`, etc.
+%% exo: 1 | Parcourir à la main
+Les voisins sont examinés dans l'ordre alphabétique.
+```graphe
+A @ 0 1
+B @ 1.3 0
+C @ 1.3 2
+D @ 2.6 0
+E @ 2.6 2
+F @ 3.9 1
+A - B
+A - C
+B - D
+C - E
+D - F
+E - F
+```
+?? court
+Donne l'ordre de visite du parcours en **largeur** depuis A (lettres à la suite, comme `ABC`).
+-- reponse
+ABCDEF
+A B C D E F
+/^\s*A\W*B\W*C\W*D\W*E\W*F\s*$/
+-- explication
+Distance 1 : B, C. Distance 2 : D, E. Distance 3 : F.
+?? court
+Et celui du parcours en **profondeur** récursif depuis A ?
+-- reponse
+ABDFEC
+A B D F E C
+/^\s*A\W*B\W*D\W*F\W*E\W*C\s*$/
+-- explication
+A → B → D → F → E → C : on avance tant qu'on peut.
+?? court
+Quelle est la distance de A à F ?
+-- reponse
+3
+-- explication
+Par exemple A – B – D – F.
+%% exo: 1 | Compléter le parcours en largeur
+?? code points=2
+Ce parcours doit renvoyer la liste des sommets accessibles depuis `depart`. Il manque le marquage : complète-le.
+-- depart
+from collections import deque
+
+def accessibles(G, depart):
+    vus = [depart]
+    file = deque([depart])
+    while len(file) > 0:
+        s = file.popleft()
+        for v in G[s]:
+            file.append(v)
+    return vus
+-- solution
+from collections import deque
+
+def accessibles(G, depart):
+    vus = [depart]
+    file = deque([depart])
+    while len(file) > 0:
+        s = file.popleft()
+        for v in G[s]:
+            if v not in vus:
+                vus.append(v)
+                file.append(v)
+    return vus
+-- tests
+accessibles({"A": ["B", "C"], "B": ["A", "D"], "C": ["A"], "D": ["B"], "E": []}, "A") == ["A", "B", "C", "D"]
+accessibles({"A": ["B"], "B": ["A"], "E": []}, "E") == ["E"]
+-- indice
+Un sommet n'entre dans la file que s'il n'a jamais été vu.
+?? texte
+`vus` est ici une liste. Comment rendre ce code plus rapide pour un grand graphe ?
+-- solution
+`v not in vus` parcourt la liste : $O(n)$. En utilisant un dictionnaire (ou une liste de booléens si les sommets sont numérotés), le test devient $O(1)$.
+-- criteres
+- remplacer la liste par un dictionnaire ou un tableau de booléens
+%% exo: 2 | Distances
+?? code points=3
+Écris `distances(G, depart)` qui renvoie le dictionnaire des distances (en nombre d'arêtes) entre `depart` et les sommets accessibles.
+-- depart
+from collections import deque
+
+def distances(G, depart):
+
+-- solution
+from collections import deque
+
+def distances(G, depart):
+    dist = {depart: 0}
+    file = deque([depart])
+    while len(file) > 0:
+        s = file.popleft()
+        for v in G[s]:
+            if v not in dist:
+                dist[v] = dist[s] + 1
+                file.append(v)
+    return dist
+-- tests
+distances({"A": ["B", "C"], "B": ["A", "D"], "C": ["A", "D"], "D": ["B", "C"]}, "A") == {"A": 0, "B": 1, "C": 1, "D": 2}
+distances({"A": [], "B": []}, "A") == {"A": 0}
+distances({0: [1], 1: [0, 2], 2: [1, 3], 3: [2]}, 0)[3] == 3
+?? code
+Écris `excentricite(G, s)` qui renvoie la plus grande distance entre `s` et un sommet accessible.
+-- depart
+def excentricite(G, s):
+
+-- solution
+def excentricite(G, s):
+    d = distances(G, s)
+    m = 0
+    for x in d:
+        if d[x] > m:
+            m = d[x]
+    return m
+-- tests
+excentricite({0: [1], 1: [0, 2], 2: [1, 3], 3: [2]}, 0) == 3
+excentricite({0: [1], 1: [0, 2], 2: [1, 3], 3: [2]}, 1) == 2
+excentricite({"A": []}, "A") == 0
+%% exo: 2 | Parcours en profondeur | TP
+?? code points=2 exige=recursif
+Écris `visite(G, s, ordre)`, récursive, qui ajoute à la liste `ordre` les sommets accessibles depuis `s` et pas encore présents dans `ordre`, dans l'ordre du parcours en profondeur.
+-- depart
+def visite(G, s, ordre):
+
+-- solution
+def visite(G, s, ordre):
+    ordre.append(s)
+    for v in G[s]:
+        if v not in ordre:
+            visite(G, v, ordre)
+-- tests
+> G1 = {"a": ["b", "c"], "b": ["a", "d", "e"], "c": ["a", "d"], "d": ["b", "c", "e"], "e": ["b", "d", "f", "g"], "f": ["e", "g"], "g": ["e", "f", "h"], "h": ["g"]}
+> L = []
+> visite(G1, "g", L)
+L == ["g", "e", "b", "a", "c", "d", "f", "h"]
+> M = []
+> visite({"x": []}, "x", M)
+M == ["x"]
+-- indice
+Ajoute d'abord `s`, puis lance un appel sur chaque voisin encore absent. Le test doit être fait **dans** la boucle.
+?? code points=2 interdit=recursif
+Écris `profondeur(G, s)` avec une **pile**, sans récursivité. Un sommet est marqué quand il sort de la pile.
+-- depart
+def profondeur(G, s):
+
+-- solution
+def profondeur(G, s):
+    vus = {}
+    ordre = []
+    pile = [s]
+    while len(pile) > 0:
+        x = pile.pop()
+        if x not in vus:
+            vus[x] = True
+            ordre.append(x)
+            for v in G[x]:
+                if v not in vus:
+                    pile.append(v)
+    return ordre
+-- tests
+profondeur({"a": ["b", "c"], "b": ["a", "d"], "c": ["a"], "d": ["b"]}, "a") == ["a", "c", "b", "d"]
+sorted(profondeur({0: [1, 2], 1: [0, 2], 2: [0, 1, 3], 3: [2]}, 0)) == [0, 1, 2, 3]
+profondeur({"x": []}, "x") == ["x"]
+%% exo: 2 | Connexité
+Le graphe est non orienté et donné par un dictionnaire.
+?? code
+Écris `existe_chemin(G, a, b)` qui renvoie `True` s'il existe un chemin de `a` à `b`. Tu es libre de choisir le parcours.
+-- depart
+def existe_chemin(G, a, b):
+
+-- solution
+def existe_chemin(G, a, b):
+    vus = {a: True}
+    pile = [a]
+    while len(pile) > 0:
+        s = pile.pop()
+        if s == b:
+            return True
+        for v in G[s]:
+            if v not in vus:
+                vus[v] = True
+                pile.append(v)
+    return False
+-- tests
+existe_chemin({1: [2], 2: [1, 3], 3: [2], 4: []}, 1, 3) == True
+existe_chemin({1: [2], 2: [1, 3], 3: [2], 4: []}, 1, 4) == False
+existe_chemin({1: []}, 1, 1) == True
+?? code points=2
+Écris `connexe(G)` qui renvoie `True` si le graphe (non vide) est connexe, avec **un seul** parcours.
+-- depart
+def connexe(G):
+
+-- solution
+def connexe(G):
+    depart = list(G)[0]
+    vus = {depart: True}
+    pile = [depart]
+    while len(pile) > 0:
+        s = pile.pop()
+        for v in G[s]:
+            if v not in vus:
+                vus[v] = True
+                pile.append(v)
+    return len(vus) == len(G)
+-- tests
+connexe({1: [2], 2: [1, 3], 3: [2]}) == True
+connexe({1: [2], 2: [1], 3: []}) == False
+connexe({1: []}) == True
+-- indice
+`list(G)[0]` donne un sommet quelconque. Compare le nombre de sommets vus au nombre total.
+%% exo: 3 | Retrouver le chemin
+Pour retrouver le plus court chemin, on note le **prédécesseur** de chaque sommet : celui depuis lequel on l'a découvert.
+?? code points=3
+Écris `predecesseurs(G, depart)` qui renvoie un dictionnaire associant à chaque sommet accessible son prédécesseur dans le parcours en largeur (`None` pour le départ).
+-- depart
+from collections import deque
+
+def predecesseurs(G, depart):
+
+-- solution
+from collections import deque
+
+def predecesseurs(G, depart):
+    pred = {depart: None}
+    file = deque([depart])
+    while len(file) > 0:
+        s = file.popleft()
+        for v in G[s]:
+            if v not in pred:
+                pred[v] = s
+                file.append(v)
+    return pred
+-- tests
+predecesseurs({"A": ["B", "C"], "B": ["A", "D"], "C": ["A", "D"], "D": ["B", "C"]}, "A") == {"A": None, "B": "A", "C": "A", "D": "B"}
+predecesseurs({"A": []}, "A") == {"A": None}
+?? code points=3
+Écris `chemin(G, a, b)` qui renvoie la liste des sommets d'un plus court chemin de `a` à `b`, ou `None` s'il n'y en a pas.
+-- depart
+def chemin(G, a, b):
+
+-- solution
+def chemin(G, a, b):
+    pred = predecesseurs(G, a)
+    if b not in pred:
+        return None
+    L = [b]
+    while L[-1] != a:
+        L.append(pred[L[-1]])
+    return L[::-1]
+-- tests
+chemin({"A": ["B", "C"], "B": ["A", "D"], "C": ["A", "D"], "D": ["B", "C"]}, "A", "D") == ["A", "B", "D"]
+chemin({"A": [], "B": []}, "A", "B") == None
+chemin({"A": []}, "A", "A") == ["A"]
+chemin({0: [1], 1: [0, 2], 2: [1]}, 0, 2) == [0, 1, 2]
+-- indice
+Pars de `b` et remonte de prédécesseur en prédécesseur jusqu'à `a`, puis retourne la liste.
+%% exo: 3 | Composantes connexes
+?? code points=3
+Écris `composantes(G)` qui renvoie la liste des composantes connexes d'un graphe non orienté. Chaque composante est la liste de ses sommets, dans l'ordre d'un parcours en largeur. Les composantes sont dans l'ordre des clés.
+-- depart
+from collections import deque
+
+def composantes(G):
+
+-- solution
+from collections import deque
+
+def composantes(G):
+    vus = {}
+    C = []
+    for depart in G:
+        if depart not in vus:
+            vus[depart] = True
+            file = deque([depart])
+            comp = []
+            while len(file) > 0:
+                s = file.popleft()
+                comp.append(s)
+                for v in G[s]:
+                    if v not in vus:
+                        vus[v] = True
+                        file.append(v)
+            C.append(comp)
+    return C
+-- tests
+composantes({1: [2], 2: [1], 3: [], 4: [5], 5: [4]}) == [[1, 2], [3], [4, 5]]
+composantes({}) == []
+composantes({1: [3, 2], 2: [1], 3: [1]}) == [[1, 3, 2]]
+-- indice
+Relance un parcours depuis chaque sommet pas encore vu. Le dictionnaire `vus` est commun à tous les parcours.
+?? texte
+Pourquoi le coût total reste-t-il en $O(n + m)$, alors qu'on lance plusieurs parcours ?
+-- solution
+Chaque sommet n'entre qu'une fois dans une file, tous parcours confondus, car `vus` est partagé. Chaque arête est donc regardée au plus deux fois.
+-- criteres
+- chaque sommet est traité une seule fois au total
+%% exo: 4 | Labyrinthe | TP
+Un labyrinthe est une liste de chaînes : `#` est un mur, `.` un passage. On se déplace dans les quatre directions.
+-- fourni
+L1 = ["..#.",
+      ".##.",
+      "....",
+      ".#.."]
+?? code points=2
+Écris `voisines(L, i, j)` qui renvoie la liste des cases libres voisines de $(i, j)$, sous forme de couples, dans l'ordre haut, bas, gauche, droite.
+-- depart
+def voisines(L, i, j):
+
+-- solution
+def voisines(L, i, j):
+    V = []
+    for a, b in [(i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)]:
+        if 0 <= a < len(L) and 0 <= b < len(L[0]) and L[a][b] == ".":
+            V.append((a, b))
+    return V
+-- tests
+voisines(L1, 0, 0) == [(1, 0), (0, 1)]
+voisines(L1, 2, 2) == [(3, 2), (2, 1), (2, 3)]
+voisines(["."], 0, 0) == []
+?? code points=4
+Écris `sortie_laby(L)` qui renvoie le nombre minimal de déplacements pour aller de la case en haut à gauche à celle en haut à droite, ou `-1` si c'est impossible. Les deux cases sont libres.
+-- depart
+from collections import deque
+
+def sortie_laby(L):
+
+-- solution
+from collections import deque
+
+def sortie_laby(L):
+    but = (0, len(L[0]) - 1)
+    dist = {(0, 0): 0}
+    file = deque([(0, 0)])
+    while len(file) > 0:
+        c = file.popleft()
+        if c == but:
+            return dist[c]
+        for v in voisines(L, c[0], c[1]):
+            if v not in dist:
+                dist[v] = dist[c] + 1
+                file.append(v)
+    return -1
+-- tests
+sortie_laby(L1) == 7
+sortie_laby([".#."]) == -1
+sortie_laby(["..."]) == 2
+sortie_laby(["."]) == 0
+-- indice
+Les sommets du graphe sont les cases `(i, j)`. Inutile de construire le graphe : `voisines` suffit.
+%% exo: 4 | Détecter un cycle
+?? code points=4
+Écris `a_un_cycle(G)` qui renvoie `True` si le graphe **non orienté** (pas forcément connexe) contient un cycle. Chaque lien n'apparaît qu'une fois dans une liste de voisins.
+-- depart
+def a_un_cycle(G):
+
+-- solution
+def a_un_cycle(G):
+    vus = {}
+    for depart in G:
+        if depart not in vus:
+            vus[depart] = None
+            pile = [depart]
+            while len(pile) > 0:
+                s = pile.pop()
+                for v in G[s]:
+                    if v not in vus:
+                        vus[v] = s
+                        pile.append(v)
+                    elif v != vus[s]:
+                        return True
+    return False
+-- tests
+a_un_cycle({1: [2], 2: [1, 3], 3: [2]}) == False
+a_un_cycle({1: [2, 3], 2: [1, 3], 3: [1, 2]}) == True
+a_un_cycle({1: [], 2: [3, 4], 3: [2, 4], 4: [2, 3]}) == True
+a_un_cycle({1: []}) == False
+a_un_cycle({1: [2, 3, 4], 2: [1], 3: [1], 4: [1]}) == False
+-- indice
+Garde le prédécesseur de chaque sommet. Un voisin déjà vu qui n'est pas ce prédécesseur ferme un cycle.
+?? texte
+Autre méthode : comment savoir si un graphe **connexe** a un cycle en comptant seulement les arêtes ?
+-- solution
+Un graphe connexe à $n$ sommets sans cycle est un arbre : il a exactement $n - 1$ arêtes. S'il en a davantage, il contient un cycle.
+-- criteres
+- comparer le nombre d'arêtes à n - 1
+%% exo: 5 | Graphe biparti
+Un graphe est **biparti** si on peut colorier ses sommets avec deux couleurs (0 et 1), deux voisins ayant toujours des couleurs différentes.
+?? code points=4
+Écris `deux_couleurs(G)` qui renvoie le dictionnaire `{sommet: couleur}` d'un tel coloriage pour un graphe **connexe** (le premier sommet reçoit 0), ou `None` si c'est impossible.
+-- depart
+from collections import deque
+
+def deux_couleurs(G):
+
+-- solution
+from collections import deque
+
+def deux_couleurs(G):
+    depart = list(G)[0]
+    coul = {depart: 0}
+    file = deque([depart])
+    while len(file) > 0:
+        s = file.popleft()
+        for v in G[s]:
+            if v not in coul:
+                coul[v] = 1 - coul[s]
+                file.append(v)
+            elif coul[v] == coul[s]:
+                return None
+    return coul
+-- tests
+deux_couleurs({1: [2, 4], 2: [1, 3], 3: [2, 4], 4: [3, 1]}) == {1: 0, 2: 1, 4: 1, 3: 0}
+deux_couleurs({1: [2, 3], 2: [1, 3], 3: [1, 2]}) == None
+deux_couleurs({1: []}) == {1: 0}
+-- indice
+Quand on découvre un sommet, sa couleur est forcée : le contraire de celle de son prédécesseur.
+?? texte points=2
+Quel est le lien avec la longueur des cycles ?
+-- solution
+Le long d'un cycle, les couleurs alternent : il faut un nombre pair de sommets pour que le dernier soit différent du premier. Un graphe est biparti si et seulement s'il n'a aucun cycle de longueur impaire.
+-- criteres
+- biparti équivaut à aucun cycle impair
+%% exo: 5 | Ordre des tâches
+`G[t]` est la liste des tâches qui ne peuvent commencer qu'**après** la tâche `t` (graphe orienté sans cycle). On cherche un ordre d'exécution : le **tri topologique**.
+?? code points=2
+Écris `nb_avant(G)` qui renvoie un dictionnaire associant à chaque tâche le nombre de tâches qui doivent la précéder directement.
+-- depart
+def nb_avant(G):
+
+-- solution
+def nb_avant(G):
+    d = {t: 0 for t in G}
+    for t in G:
+        for s in G[t]:
+            d[s] = d[s] + 1
+    return d
+-- tests
+nb_avant({"A": ["C"], "B": ["C", "D"], "C": ["D"], "D": []}) == {"A": 0, "B": 0, "C": 2, "D": 2}
+nb_avant({}) == {}
+?? code points=4
+Écris `ordre(G)` : on place dans une file les tâches sans prédécesseur ; quand une tâche sort de la file, elle est faite, et on diminue le compteur de ses suivantes. Une tâche dont le compteur tombe à 0 entre dans la file. Renvoie la liste des tâches dans l'ordre, ou `None` s'il y a un cycle.
+-- depart
+from collections import deque
+
+def ordre(G):
+
+-- solution
+from collections import deque
+
+def ordre(G):
+    d = nb_avant(G)
+    file = deque([t for t in G if d[t] == 0])
+    R = []
+    while len(file) > 0:
+        t = file.popleft()
+        R.append(t)
+        for s in G[t]:
+            d[s] = d[s] - 1
+            if d[s] == 0:
+                file.append(s)
+    if len(R) < len(G):
+        return None
+    return R
+-- tests
+ordre({"A": ["C"], "B": ["C", "D"], "C": ["D"], "D": []}) == ["A", "B", "C", "D"]
+ordre({"A": ["B"], "B": ["A"]}) == None
+ordre({"A": []}) == ["A"]
+-- indice
+S'il y a un cycle, ses tâches n'arrivent jamais à 0 : la liste finale est trop courte.
+%% ds: 35 | Mini-DS : parcours | parcours, graphes
+Une rumeur se propage : chaque jour, toute personne au courant la raconte à tous ses amis. `G` est le graphe non orienté des amitiés.
+?? texte points=2
+Quel parcours modélise cette propagation, et pourquoi ?
+-- solution
+Le parcours en largeur : le jour $k$, la rumeur atteint exactement les personnes à distance $k$ de la source.
+-- criteres
+- parcours en largeur
+- un jour correspond à une distance de plus
+?? code points=6
+Écris `jours(G, s)` qui renvoie un dictionnaire associant à chaque personne atteinte le jour où elle apprend la rumeur (0 pour `s`).
+-- depart
+from collections import deque
+
+def jours(G, s):
+
+-- solution
+from collections import deque
+
+def jours(G, s):
+    J = {s: 0}
+    file = deque([s])
+    while len(file) > 0:
+        x = file.popleft()
+        for v in G[x]:
+            if v not in J:
+                J[v] = J[x] + 1
+                file.append(v)
+    return J
+-- tests
+jours({"A": ["B"], "B": ["A", "C"], "C": ["B"], "D": []}, "A") == {"A": 0, "B": 1, "C": 2}
+jours({"D": []}, "D") == {"D": 0}
+?? code points=4
+Écris `au_courant(G, s, k)` qui renvoie le nombre de personnes au courant à la fin du jour `k`.
+-- depart
+def au_courant(G, s, k):
+
+-- solution
+def au_courant(G, s, k):
+    J = jours(G, s)
+    nb = 0
+    for x in J:
+        if J[x] <= k:
+            nb = nb + 1
+    return nb
+-- tests
+au_courant({"A": ["B"], "B": ["A", "C"], "C": ["B"], "D": []}, "A", 1) == 2
+au_courant({"A": ["B"], "B": ["A", "C"], "C": ["B"], "D": []}, "A", 0) == 1
+au_courant({"A": ["B"], "B": ["A", "C"], "C": ["B"], "D": []}, "A", 9) == 3
+?? code points=5
+Écris `meilleure_source(G)` qui renvoie la personne depuis laquelle **tout le monde** est au courant le plus vite (la première en cas d'égalité), ou `None` si personne ne peut atteindre tout le monde.
+-- depart
+def meilleure_source(G):
+
+-- solution
+def meilleure_source(G):
+    m, duree = None, None
+    for s in G:
+        J = jours(G, s)
+        if len(J) == len(G):
+            d = 0
+            for x in J:
+                if J[x] > d:
+                    d = J[x]
+            if m is None or d < duree:
+                m, duree = s, d
+    return m
+-- tests
+meilleure_source({"A": ["B"], "B": ["A", "C"], "C": ["B"]}) == "B"
+meilleure_source({"A": ["B"], "B": ["A"], "D": []}) == None
+meilleure_source({"A": []}) == "A"
+?? texte points=3
+Donne la complexité de `jours`, puis de `meilleure_source`.
+-- solution
+`jours` : chaque sommet entre une fois dans la file et chaque arête est vue deux fois, donc $O(n + m)$. `meilleure_source` lance un parcours depuis chacun des $n$ sommets : $O(n(n + m))$.
+-- criteres
+- O(n + m)
+- O(n(n + m))

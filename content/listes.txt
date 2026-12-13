@@ -1,0 +1,744 @@
+%% module: listes
+titre: Listes
+court: Indices, tranches, append, copie, compréhension
+objectif: Créer, parcourir, découper et modifier des listes sans se tromper d'indice ni d'alias.
+avant: for, fonctions
+%% cours
+## Créer et accéder
+Une liste range des valeurs dans un **ordre**. Chaque case a un **indice**, qui commence à 0.
+
+```python run
+L = [12, 7, 9, 15]
+print(L[0], L[3])         # premier, dernier
+print(len(L))             # 4 éléments
+print(L[-1], L[-2])       # en partant de la fin
+L[1] = 100                # on peut modifier une case
+print(L)
+```
+
+| Indice | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| Valeur | 12 | 7 | 9 | 15 |
+| Depuis la fin | −4 | −3 | −2 | −1 |
+
+Pour une liste de longueur $n$, les indices vont de 0 à $n - 1$. `L[n]` provoque l'erreur `IndexError`.
+
+## Parcourir
+```python run
+L = [12, 7, 9, 15]
+for x in L:                    # par valeur
+    print(x, end=" ")
+print()
+for i in range(len(L)):        # par indice
+    print(i, "->", L[i])
+```
+
+Choisis l'indice dès que tu as besoin de la **position**, de l'élément **voisin** `L[i + 1]`, ou de **modifier** la liste.
+
+:::piege L'élément suivant
+Si tu compares `L[i]` et `L[i + 1]`, arrête-toi à l'avant-dernier : `for i in range(len(L) - 1)`.
+:::
+
+## Ajouter et retirer
+| Opération | Effet |
+|---|---|
+| `L.append(x)` | ajoute `x` à la fin |
+| `L.pop()` | retire le dernier **et le renvoie** |
+| `L.pop(i)` | retire l'élément d'indice `i` et le renvoie |
+| `L1 + L2` | nouvelle liste, les deux bout à bout |
+| `L * 3` | nouvelle liste, répétée 3 fois |
+
+```python run
+L = []
+for k in range(5):
+    L.append(k ** 2)
+print(L)
+d = L.pop()
+print(d, L)
+print([1, 2] + [3], [0] * 4)
+```
+
+:::piege
+`append` modifie la liste et renvoie `None`. Écrire `L = L.append(3)` **détruit** ta liste.
+:::
+
+## Les tranches
+`L[a:b]` est une **nouvelle** liste avec les éléments d'indices $a$ à $b - 1$. Elle contient $b - a$ éléments.
+
+```python run
+L = [10, 11, 12, 13, 14, 15]
+print(L[1:4])             # indices 1, 2, 3
+print(L[:2], L[4:])       # début, fin
+print(L[-3:])             # les trois derniers
+print(L[::2])             # un sur deux
+print(L[::-1])            # à l'envers
+```
+
+Une tranche ne plante jamais : `L[2:100]` s'arrête simplement au bout.
+
+?? sortie
+-- code
+L = [5, 6, 7, 8, 9]
+print(L[1:3], L[3:], L[-2:])
+-- explication
+`L[1:3]` contient les indices 1 et 2. `L[3:]` et `L[-2:]` sont ici les deux derniers éléments.
+??fin
+
+## Copie ou alias ?
+`M = L` ne copie rien : `M` et `L` sont **deux noms pour la même liste**. Modifier l'une modifie l'autre.
+
+```python run
+L = [1, 2, 3]
+M = L                     # alias
+C = L[:]                  # vraie copie (ou L.copy())
+M.append(4)
+print(L, C)
+```
+
+:::retenir
+Pour copier une liste de nombres : `L[:]`. Une fonction qui reçoit une liste travaille sur **l'originale** : si tu ne dois pas la modifier, commence par la copier.
+:::
+
+## Les listes en compréhension
+Une façon compacte de construire une liste :
+
+```python run
+carres = [k ** 2 for k in range(6)]
+pairs = [x for x in [4, 7, 10, 3] if x % 2 == 0]
+print(carres, pairs)
+```
+
+C'est équivalent à une boucle avec `append`. Structure : `[expression for variable in séquence if condition]`.
+
+:::concours
+Sauf indication contraire, les fonctions toutes faites comme `sum`, `max`, `min`, `sorted` ou `L.index` sont interdites : on attend que tu écrives la boucle. Seuls `len`, `range`, `append` et `pop` sont toujours permis.
+:::
+
+## Coût des opérations
+Accéder à `L[i]`, faire `len(L)`, `append` ou `pop()` prend un temps **constant**. En revanche `x in L`, `L[a:b]`, `L1 + L2` ou `L.pop(0)` parcourent la liste : leur coût est proportionnel à sa longueur.
+%% fiche
+- Indices de 0 à `len(L) - 1`. `L[-1]` : le dernier.
+- `for x in L` (valeurs) ou `for i in range(len(L))` (indices).
+- `L.append(x)`, `L.pop()`. Jamais `L = L.append(x)`.
+- `L[a:b]` : indices $a$ à $b-1$, **nouvelle** liste. `L[::-1]` : à l'envers.
+- `M = L` : alias. `M = L[:]` : copie.
+- `[f(x) for x in L if cond]`.
+- Coût constant : `L[i]`, `len`, `append`, `pop()`. Coût linéaire : `in`, tranche, `+`.
+%% exo: 1 | Indices et longueur | TP
+-- fourni
+L = [2, -5, 7, 8, -3, 34]
+?? sortie
+-- code
+L = [2, -5, 7, 8, -3, 34]
+print(L[§i:2|3|4§], L[-1], len(L))
+-- explication
+Les indices commencent à 0, et `L[-1]` est le dernier élément.
+?? qcm
+Quelle expression provoque une erreur ?
+- [ ] `L[0]`
+- [ ] `L[-6]`
+- [x] `L[6]`
+- [ ] `L[2:50]`
+-- explication
+La liste a 6 éléments, donc les indices s'arrêtent à 5. Une tranche, elle, ne plante jamais.
+?? code
+Range dans `S` la somme du premier et du dernier élément de `L`, avec un code qui marche pour toute liste non vide.
+-- solution
+S = L[0] + L[len(L) - 1]
+-- tests
+S == 36
+avec(L=[5]).S == 10
+avec(L=[1, 2, 3]).S == 4
+%% exo: 1 | Sommes sur une liste | TP
+?? code interdit=sum
+Écris `somme(L)` qui renvoie la somme des éléments de `L`.
+-- depart
+def somme(L):
+
+-- solution
+def somme(L):
+    s = 0
+    for x in L:
+        s = s + x
+    return s
+-- tests
+somme([2, -5, 7]) == 4
+somme([]) == 0
+somme([1.5, 2.5]) == 4.0
+?? code interdit=sum
+Écris `somme_neg(L)` qui renvoie la somme des éléments négatifs.
+-- depart
+def somme_neg(L):
+
+-- solution
+def somme_neg(L):
+    s = 0
+    for x in L:
+        if x < 0:
+            s = s + x
+    return s
+-- tests
+somme_neg([2, -5, 7, 8, -3, 34]) == -8
+somme_neg([1, 2]) == 0
+?? code
+Écris `produit_pairs(L)` qui renvoie le produit des éléments d'**indices** pairs (0, 2, 4…).
+-- depart
+def produit_pairs(L):
+
+-- solution
+def produit_pairs(L):
+    p = 1
+    for i in range(0, len(L), 2):
+        p = p * L[i]
+    return p
+-- tests
+produit_pairs([2, -5, 7, 8, -3, 34]) == -42
+produit_pairs([4]) == 4
+produit_pairs([2, 0, 3]) == 6
+-- indice
+C'est l'indice qui doit être pair, pas la valeur : parcours avec un pas de 2.
+%% exo: 1 | Découper une liste | TP
+`L` contient les entiers de 1 à 100 dans l'ordre. Une seule tranche suffit à chaque question.
+-- fourni
+L = [k for k in range(1, 101)]
+?? code
+Range dans `A` les deux premiers éléments et dans `B` les trois derniers.
+-- solution
+A = L[:2]
+B = L[-3:]
+-- tests
+A == [1, 2]
+B == [98, 99, 100]
+?? code
+Range dans `C` la liste sans ses 2 premiers ni ses 3 derniers éléments.
+-- solution
+C = L[2:-3]
+-- tests
+C[0] == 3
+C[-1] == 97
+len(C) == 95
+?? code
+Range dans `D` les éléments d'indices pairs et dans `E` la liste à l'envers.
+-- solution
+D = L[::2]
+E = L[::-1]
+-- tests
+D[:3] == [1, 3, 5]
+len(D) == 50
+E[:2] == [100, 99]
+len(E) == 100
+%% exo: 2 | Construire des listes | TP
+?? code
+Écris `multiples(p, n)` qui renvoie la liste des `n` premiers multiples de `p`, en partant de `p`. Utilise `append`.
+-- depart
+def multiples(p, n):
+
+-- solution
+def multiples(p, n):
+    L = []
+    for k in range(1, n + 1):
+        L.append(k * p)
+    return L
+-- tests
+multiples(3, 4) == [3, 6, 9, 12]
+multiples(7, 1) == [7]
+multiples(7, 0) == []
+?? code exige=comprehension
+Écris la même fonction sous le nom `multiples2` avec une liste en compréhension.
+-- depart
+def multiples2(p, n):
+
+-- solution
+def multiples2(p, n):
+    return [k * p for k in range(1, n + 1)]
+-- tests
+multiples2(3, 4) == [3, 6, 9, 12]
+multiples2(7, 0) == []
+?? code
+Écris `filtre(L, s)` qui renvoie la liste des éléments de `L` strictement supérieurs à `s`, dans le même ordre.
+-- depart
+def filtre(L, s):
+
+-- solution
+def filtre(L, s):
+    return [x for x in L if x > s]
+-- tests
+filtre([4, 12, 7, 20], 7) == [12, 20]
+filtre([1, 2], 5) == []
+filtre([], 0) == []
+%% exo: 2 | Alias et copies
+?? sortie
+-- code
+A = [1, 2, 3]
+B = A
+B[0] = 9
+print(A)
+-- explication
+`B = A` ne copie pas : les deux noms désignent la même liste.
+?? sortie
+-- code
+A = [1, 2, 3]
+B = A[:]
+B.append(4)
+print(A, B)
+-- explication
+`A[:]` est une vraie copie : `A` n'est pas touchée.
+?? sortie
+-- code
+def f(L):
+    L = L + [5]
+    return L
+
+A = [1, 2]
+f(A)
+print(A)
+-- explication
+`L + [5]` crée une nouvelle liste, rangée dans la variable locale `L`. `A` n'est pas modifiée et le résultat renvoyé est perdu.
+?? code
+Écris `sans_premier(L)` qui renvoie une **copie** de `L` sans son premier élément, sans modifier `L`.
+-- depart
+def sans_premier(L):
+
+-- solution
+def sans_premier(L):
+    return L[1:]
+-- tests
+sans_premier([4, 5, 6]) == [5, 6]
+sans_premier([4]) == []
+> M = [1, 2, 3]
+> R = sans_premier(M)
+M == [1, 2, 3]
+%% exo: 2 | Croissante ou pas ? | TP
+?? code
+Écris `croissante(L)` qui renvoie `True` si `L` est rangée dans l'ordre croissant au sens large. Ne trie pas la liste.
+-- depart
+def croissante(L):
+
+-- solution
+def croissante(L):
+    for i in range(len(L) - 1):
+        if L[i] > L[i + 1]:
+            return False
+    return True
+-- tests
+croissante([1, 3, 3, 8]) == True
+croissante([1, 4, 3]) == False
+croissante([5]) == True
+croissante([]) == True
+croissante([2, 1, 3, 4]) == False
+-- indice
+Compare chaque élément à son suivant, et arrête-toi à l'avant-dernier.
+?? texte
+Pourquoi la boucle va-t-elle jusqu'à `len(L) - 1` exclu et non `len(L)` ?
+-- solution
+Au dernier tour, on lit `L[i + 1]`. Si `i` allait jusqu'à `len(L) - 1`, on lirait `L[len(L)]`, qui n'existe pas : erreur `IndexError`.
+-- criteres
+- L[i + 1] sortirait de la liste
+%% exo: 3 | Inverser en place | TP
+Inverser **en place** : modifier la liste elle-même, sans en créer une autre et sans rien renvoyer.
+?? texte
+Pourquoi `for i in range(len(L)): L[i] = L[len(L) - 1 - i]` ne marche-t-il pas ?
+-- solution
+Les premières valeurs sont écrasées avant d'avoir été sauvegardées. Arrivé à la deuxième moitié, on recopie des valeurs déjà modifiées : on obtient une liste symétrique, par exemple `[3, 2, 3]` pour `[1, 2, 3]`.
+-- criteres
+- des valeurs sont écrasées avant d'être sauvegardées
+?? texte
+Et `for i in range(len(L)): L[i], L[len(L) - 1 - i] = L[len(L) - 1 - i], L[i]` ?
+-- solution
+Chaque paire est échangée deux fois : une fois depuis la gauche, une fois depuis la droite. La liste revient à son état de départ. Il faut s'arrêter à la moitié.
+-- criteres
+- chaque échange est fait deux fois, la liste est inchangée
+?? code
+Écris `inverse(L)` qui inverse la liste en place.
+-- depart
+def inverse(L):
+
+-- solution
+def inverse(L):
+    n = len(L)
+    for i in range(n // 2):
+        L[i], L[n - 1 - i] = L[n - 1 - i], L[i]
+-- tests
+> A = [1, 2, 3, 4]
+> r = inverse(A)
+A == [4, 3, 2, 1]
+r == None
+> B = [1, 2, 3]
+> r = inverse(B)
+B == [3, 2, 1]
+-- indice
+Échange `L[i]` avec son symétrique `L[n - 1 - i]`, mais seulement pour la première moitié.
+%% exo: 3 | Polynômes | TP
+On représente $a_0 + a_1X + \dots + a_nX^n$ par la liste `[a0, a1, …, an]`, avec $a_n \neq 0$. Le polynôme nul est la liste vide.
+?? court
+Quelle liste représente $8 - 2X + 3X^3$ ?
+-- reponse
+[8, -2, 0, 3]
+-- explication
+Il ne faut pas oublier le coefficient nul de $X^2$.
+?? code
+Écris `evalue(P, x)` qui renvoie $P(x)$ (0 pour le polynôme nul).
+-- depart
+def evalue(P, x):
+
+-- solution
+def evalue(P, x):
+    s = 0
+    for i in range(len(P)):
+        s = s + P[i] * x ** i
+    return s
+-- tests
+evalue([8, -2, 0, 3], 2) == 28
+evalue([], 5) == 0
+evalue([1, 1], 0) == 1
+?? code
+Écris `derive(P)` qui renvoie la liste des coefficients de $P'$.
+-- depart
+def derive(P):
+
+-- solution
+def derive(P):
+    D = []
+    for i in range(1, len(P)):
+        D.append(i * P[i])
+    return D
+-- tests
+derive([8, -2, 0, 3]) == [-2, 0, 9]
+derive([5]) == []
+derive([]) == []
+-- indice
+Le terme $a_iX^i$ devient $i\,a_iX^{i-1}$ : il se décale d'une case vers la gauche.
+?? code points=3
+Écris `somme_poly(P, Q)` qui renvoie la somme des deux polynômes. Attention aux degrés différents et aux termes de tête qui s'annulent.
+-- depart
+def somme_poly(P, Q):
+
+-- solution
+def somme_poly(P, Q):
+    S = []
+    for i in range(max(len(P), len(Q))):
+        c = 0
+        if i < len(P):
+            c = c + P[i]
+        if i < len(Q):
+            c = c + Q[i]
+        S.append(c)
+    while len(S) > 0 and S[-1] == 0:
+        S.pop()
+    return S
+-- tests
+somme_poly([1, 3, 4, 5], [2, 3, 4]) == [3, 6, 8, 5]
+somme_poly([], [1, 2]) == [1, 2]
+somme_poly([1, 1, 1, 1], [1, 0, -1, -1]) == [2, 1]
+somme_poly([1, 1], [-1, -1]) == []
+-- indice
+Additionne d'abord sans te poser de questions, puis enlève les zéros de la fin avec `pop`.
+%% exo: 3 | Listes au hasard | TP
+Le module `random` est importé.
+-- fourni
+from random import randint
+?? code
+Écris `hasard(n, a, b)` qui renvoie une liste de `n` entiers tirés au hasard entre `a` et `b` compris.
+-- depart
+def hasard(n, a, b):
+
+-- solution
+def hasard(n, a, b):
+    return [randint(a, b) for i in range(n)]
+-- tests
+len(hasard(50, -5, 5)) == 50
+all(-5 <= x <= 5 for x in hasard(500, -5, 5))
+len(set(hasard(2000, 1, 6))) == 6
+?? code points=2
+Écris `hasard_distincts(n, a, b)` qui fait la même chose, mais avec des entiers **tous différents** (on suppose $n \leq b - a + 1$).
+-- depart
+def hasard_distincts(n, a, b):
+
+-- solution
+def hasard_distincts(n, a, b):
+    L = []
+    while len(L) < n:
+        x = randint(a, b)
+        if x not in L:
+            L.append(x)
+    return L
+-- tests
+sorted(hasard_distincts(6, 1, 6)) == [1, 2, 3, 4, 5, 6]
+len(set(hasard_distincts(20, 1, 100))) == 20
+hasard_distincts(0, 1, 6) == []
+-- indice
+Tire un nombre et ne l'ajoute que s'il est nouveau. Combien de tours ? On ne sait pas : `while`.
+?? texte
+Que se passe-t-il si on appelle `hasard_distincts(10, 1, 6)` ?
+-- solution
+Boucle infinie : il n'existe que 6 valeurs différentes, donc la liste n'atteint jamais 10 éléments. On peut ajouter `assert n <= b - a + 1`.
+-- criteres
+- la boucle ne s'arrête jamais
+- il n'y a pas assez de valeurs distinctes
+%% exo: 4 | Sans doublons
+?? code points=2
+Écris `sans_doublons(L)` qui renvoie la liste des éléments distincts de `L`, dans l'ordre de leur première apparition.
+-- depart
+def sans_doublons(L):
+
+-- solution
+def sans_doublons(L):
+    R = []
+    for x in L:
+        if x not in R:
+            R.append(x)
+    return R
+-- tests
+sans_doublons([3, 1, 3, 2, 1]) == [3, 1, 2]
+sans_doublons([]) == []
+sans_doublons([4, 4, 4]) == [4]
+?? code points=3
+Si la liste est **triée**, on peut faire mieux. Écris `sans_doublons_tri(L)` qui ne compare chaque élément qu'au dernier ajouté.
+-- depart
+def sans_doublons_tri(L):
+
+-- solution
+def sans_doublons_tri(L):
+    R = []
+    for x in L:
+        if len(R) == 0 or R[-1] != x:
+            R.append(x)
+    return R
+-- tests
+sans_doublons_tri([1, 1, 2, 5, 5, 5]) == [1, 2, 5]
+sans_doublons_tri([]) == []
+sans_doublons_tri([7]) == [7]
+?? texte points=2
+Compare le nombre de comparaisons des deux versions pour une liste de longueur $n$ dont tous les éléments sont différents.
+-- solution
+Première version : `x not in R` parcourt `R`, qui grandit. On fait $0 + 1 + \dots + (n-1) = \frac{n(n-1)}{2}$ comparaisons, donc de l'ordre de $n^2$. Seconde version : une seule comparaison par élément, donc de l'ordre de $n$.
+-- criteres
+- ordre de n² pour la première
+- ordre de n pour la seconde
+%% exo: 4 | Sommes cumulées
+?? code points=2
+Écris `cumul(L)` qui renvoie la liste des sommes partielles : `[3, 1, 4]` donne `[3, 4, 8]`. Une seule boucle est autorisée.
+-- depart
+def cumul(L):
+
+-- solution
+def cumul(L):
+    R = []
+    s = 0
+    for x in L:
+        s = s + x
+        R.append(s)
+    return R
+-- tests
+cumul([3, 1, 4]) == [3, 4, 8]
+cumul([]) == []
+cumul([-1, 1, -1]) == [-1, 0, -1]
+?? code points=2
+Avec `C = cumul(L)`, écris `somme_tranche(C, i, j)` qui renvoie $L_i + \dots + L_j$ (bornes comprises, $i \leq j$) **sans boucle**.
+-- depart
+def somme_tranche(C, i, j):
+
+-- solution
+def somme_tranche(C, i, j):
+    if i == 0:
+        return C[j]
+    return C[j] - C[i - 1]
+-- tests
+somme_tranche([3, 4, 8, 9], 1, 2) == 5
+somme_tranche([3, 4, 8, 9], 0, 2) == 8
+somme_tranche([3, 4, 8, 9], 3, 3) == 1
+-- indice
+La somme jusqu'à $j$ moins la somme jusqu'à $i - 1$.
+?? texte
+Dans quel cas ce prétraitement est-il rentable ?
+-- solution
+Quand on demande beaucoup de sommes de tranches sur la même liste. Le cumul coûte $n$ opérations une seule fois, puis chaque question coûte une soustraction, au lieu de parcourir la tranche à chaque fois.
+-- criteres
+- quand on calcule de nombreuses tranches sur la même liste
+%% exo: 5 | Pile et parenthèses
+Une **pile** est une liste où l'on ajoute et où l'on retire toujours au même bout, avec `append` et `pop`.
+?? sortie
+-- code
+P = []
+for x in [4, 7, 2]:
+    P.append(x)
+P.pop()
+P.append(9)
+print(P.pop(), P)
+-- explication
+On empile 4, 7, 2, on dépile 2, on empile 9, puis on dépile 9.
+?? code points=3
+Écris `equilibre(ch)` qui renvoie `True` si les parenthèses `(` et `)` de la chaîne `ch` sont bien équilibrées. Les autres caractères sont ignorés.
+-- depart
+def equilibre(ch):
+
+-- solution
+def equilibre(ch):
+    ouvertes = 0
+    for c in ch:
+        if c == "(":
+            ouvertes = ouvertes + 1
+        elif c == ")":
+            ouvertes = ouvertes - 1
+            if ouvertes < 0:
+                return False
+    return ouvertes == 0
+-- tests
+equilibre("(a+b)*(c-(d))") == True
+equilibre("(()") == False
+equilibre(")(") == False
+equilibre("") == True
+-- indice
+Avec un seul type de parenthèse, un compteur suffit. Il ne doit jamais devenir négatif.
+?? code points=4
+Écris `equilibre2(ch)` qui gère à la fois `()` et `[]`. Par exemple `"([])"` est correct, mais `"([)]"` ne l'est pas.
+-- depart
+def equilibre2(ch):
+
+-- solution
+def equilibre2(ch):
+    P = []
+    for c in ch:
+        if c == "(" or c == "[":
+            P.append(c)
+        elif c == ")" or c == "]":
+            if len(P) == 0:
+                return False
+            o = P.pop()
+            if (c == ")" and o != "(") or (c == "]" and o != "["):
+                return False
+    return len(P) == 0
+-- tests
+equilibre2("([])") == True
+equilibre2("([)]") == False
+equilibre2("L[f(x)]") == True
+equilibre2("[") == False
+equilibre2("]") == False
+equilibre2("") == True
+-- indice
+Empile chaque symbole ouvrant. Quand tu lis un symbole fermant, il doit correspondre au sommet de la pile.
+%% exo: 5 | Fusion et sous-listes
+?? code points=3
+Écris `fusion(A, B)` qui reçoit deux listes **triées** et renvoie la liste triée de tous leurs éléments, sans tri et en parcourant chaque liste une seule fois.
+-- depart
+def fusion(A, B):
+
+-- solution
+def fusion(A, B):
+    R = []
+    i, j = 0, 0
+    while i < len(A) and j < len(B):
+        if A[i] <= B[j]:
+            R.append(A[i])
+            i = i + 1
+        else:
+            R.append(B[j])
+            j = j + 1
+    return R + A[i:] + B[j:]
+-- tests
+fusion([1, 4, 9], [2, 3, 10]) == [1, 2, 3, 4, 9, 10]
+fusion([], [1, 2]) == [1, 2]
+fusion([5], []) == [5]
+fusion([1, 1], [1]) == [1, 1, 1]
+-- indice
+Garde un indice par liste et prends à chaque fois le plus petit des deux éléments courants.
+?? code points=3
+Écris `plateau(L)` qui renvoie la longueur de la plus longue suite d'éléments **égaux consécutifs** d'une liste non vide.
+-- depart
+def plateau(L):
+
+-- solution
+def plateau(L):
+    meilleur = 1
+    courant = 1
+    for i in range(1, len(L)):
+        if L[i] == L[i - 1]:
+            courant = courant + 1
+        else:
+            courant = 1
+        if courant > meilleur:
+            meilleur = courant
+    return meilleur
+-- tests
+plateau([1, 1, 2, 2, 2, 3]) == 3
+plateau([5]) == 1
+plateau([1, 2, 3]) == 1
+plateau([4, 4, 4, 4]) == 4
+plateau([1, 2, 2]) == 2
+-- indice
+Deux compteurs : la longueur de la série en cours et la meilleure longueur vue.
+%% ds: 30 | Mini-DS : listes | listes
+?? sortie points=2
+-- code
+L = [1, 2, 3, 4, 5, 6]
+M = L[1:5]
+M[0] = 0
+print(L[0:2], M[::2])
+-- explication
+`M` est une copie de la tranche `[2, 3, 4, 5]` : modifier `M` ne change pas `L`.
+?? code points=3 interdit=sum,max
+Écris `ecart_moyenne(L)` qui renvoie le nombre d'éléments strictement supérieurs à la moyenne de `L` (non vide).
+-- depart
+def ecart_moyenne(L):
+
+-- solution
+def ecart_moyenne(L):
+    s = 0
+    for x in L:
+        s = s + x
+    m = s / len(L)
+    nb = 0
+    for x in L:
+        if x > m:
+            nb = nb + 1
+    return nb
+-- tests
+ecart_moyenne([1, 2, 3, 10]) == 1
+ecart_moyenne([5, 5]) == 0
+ecart_moyenne([0, 4]) == 1
+?? code points=4
+Écris `alterne(A, B)` qui renvoie la liste `[A[0], B[0], A[1], B[1], …]` pour deux listes de même longueur.
+-- depart
+def alterne(A, B):
+
+-- solution
+def alterne(A, B):
+    R = []
+    for i in range(len(A)):
+        R.append(A[i])
+        R.append(B[i])
+    return R
+-- tests
+alterne([1, 2], [10, 20]) == [1, 10, 2, 20]
+alterne([], []) == []
+?? code points=5
+Écris `decale(L)` qui décale en place tous les éléments d'un rang vers la droite, le dernier passant en première position. Ne renvoie rien et ne crée pas d'autre liste.
+-- depart
+def decale(L):
+
+-- solution
+def decale(L):
+    if len(L) == 0:
+        return
+    dernier = L[-1]
+    for i in range(len(L) - 1, 0, -1):
+        L[i] = L[i - 1]
+    L[0] = dernier
+-- tests
+> A = [1, 2, 3, 4]
+> decale(A)
+A == [4, 1, 2, 3]
+> B = [7]
+> decale(B)
+B == [7]
+> C = []
+> decale(C)
+C == []
+-- indice
+Parcours de droite à gauche, sinon tu écrases une valeur avant de l'avoir déplacée.
+?? texte points=2
+Dans `decale`, pourquoi faut-il parcourir la liste de droite à gauche ?
+-- solution
+De gauche à droite, `L[1] = L[0]` écrase `L[1]` avant qu'on l'ait copié dans `L[2]` : toute la liste prendrait la valeur du premier élément.
+-- criteres
+- sinon on écrase une valeur avant de l'avoir copiée
