@@ -13,7 +13,7 @@
   });
 
   function rendErreur(e) {
-    return '<div class="erreur"><p><strong>' + esc(e.type) + (e.ligne ? ', ligne ' + e.ligne : '') + '</strong> <span>' + esc(e.message) + '</span></p>' + (e.aide ? '<p>' + esc(e.aide) + '</p>' : '') + '</div>';
+    return '<div class="erreur"><p><strong>' + esc(e.type) + (e.ligne ? ', ligne ' + esc(e.ligne) : '') + '</strong> <span>' + esc(e.message) + '</span></p>' + (e.aide ? '<p>' + esc(e.aide) + '</p>' : '') + '</div>';
   }
   function rendTests(r) {
     if (r.erreur) return rendErreur(r.erreur);

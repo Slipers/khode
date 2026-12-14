@@ -1,5 +1,5 @@
 /* Posé avant l'affichage pour éviter un éclair blanc en mode sombre */
-window.VERSION = '1.3.1';
+window.VERSION = '1.3.2';
 (function () {
   const sombre = matchMedia('(prefers-color-scheme: dark)');
   window.poseTheme = function (t) {

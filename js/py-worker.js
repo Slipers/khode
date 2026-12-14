@@ -3,6 +3,17 @@
 const V = '314.0.8';
 const BASE = 'https://cdn.jsdelivr.net/pyodide/v' + V + '/full/';
 
+/* Python peut appeler JavaScript (« import js »), et ce fil a la même origine que
+   le site. On retire donc, avant tout le reste, ce qui mène à la session du
+   compte (canal de Supabase), au cache du site et à un autre fil intact. */
+const RETIRES = ['BroadcastChannel', 'caches', 'indexedDB', 'Worker', 'SharedWorker'];
+const retire = (cible, noms) => noms.forEach((n) => {
+  for (let o = cible; o; o = Object.getPrototypeOf(o)) Reflect.deleteProperty(o, n);
+  if (n in cible) throw new Error('Python ne peut pas démarrer sans risque dans ce navigateur (' + n + ').');
+});
+retire(self, RETIRES);
+retire(navigator, ['serviceWorker', 'storage']);
+
 let py = null;
 const charges = new Set();
 

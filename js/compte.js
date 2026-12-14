@@ -11,7 +11,7 @@
   const ici = () => (LOCAL ? PROD : location.origin + location.pathname);
 
   let sb = null, retour = null;
-  const E = { session: null, profil: null, pret: false, statut: 'arret', erreur: '', vu: 0, essai: false };
+  const E = { session: null, profil: null, pret: false, statut: 'arret', erreur: '', vu: 0, essai: false, note: null, recup: null };
   const ecoute = new Set();
   const dire = () => ecoute.forEach((f) => { try { f(E); } catch (e) { console.warn(e); } });
 
@@ -45,13 +45,31 @@
   const reseau = (e) => /Failed to fetch|NetworkError|network|Load failed/i.test(String((e && e.message) || e));
   const doit = async (p) => { const r = await p; if (r.error) throw new Error(r.error.message || String(r.error)); return r.data; };
 
-  /* Retour depuis un lien reçu par e-mail : les jetons sont dans l'adresse */
+  /* Retour depuis un lien reçu par e-mail : les jetons sont dans l'adresse.
+     N'importe qui peut fabriquer une telle adresse avec SES jetons : elle n'ouvre
+     donc jamais de session ici. On se connecte toujours avec son mot de passe. */
   function litRetour() {
     const h = location.hash || '';
     if (!/access_token=|error_description=|error_code=/.test(h)) return;
     const p = new URLSearchParams(h.replace(/^#\/?/, ''));
     retour = { a: p.get('access_token'), r: p.get('refresh_token'), type: p.get('type'), erreur: p.get('error_description') };
-    history.replaceState(null, '', location.pathname + location.search + (retour.erreur ? '#/connexion' : '#/'));
+    history.replaceState(null, '', location.pathname + location.search + '#/connexion');
+  }
+  async function traiteRetour() {
+    if (!retour) return;
+    const dit = (texte, faux) => { E.note = { texte, faux: !!faux }; };
+    if (retour.erreur || !retour.a) return dit(/expired|invalid/i.test(retour.erreur || '') ? 'Ce lien a expiré ou a déjà servi.' : 'Ce lien n\'a pas marché. Redemandes-en un.', true);
+    if (retour.type !== 'recovery') return dit('Adresse confirmée. Connecte-toi pour commencer.');
+    /* Mot de passe oublié : un client à part, qui n'enregistre rien et ne touche
+       pas à la session en cours. L'adresse affichée vient du serveur. */
+    try {
+      const c = window.supabase.createClient(URL_SB, CLE, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'khode-recup' } });
+      const { user: u } = await doit(c.auth.setSession({ access_token: retour.a, refresh_token: retour.r || '' }));
+      E.recup = {
+        email: u.email,
+        enregistre: async (p) => { await doit(c.auth.updateUser({ password: p })); E.recup = null; try { await c.auth.signOut({ scope: 'local' }); } catch (e) { /* déjà fermée */ } },
+      };
+    } catch (e) { dit(reseau(e) ? fr(e) : 'Ce lien a expiré ou a déjà servi.', true); }
   }
 
   async function init() {
@@ -65,16 +83,11 @@
       return dire();
     }
     try {
-      const c = client();
-      if (retour && retour.erreur) UI.toast(/expired|invalid/i.test(retour.erreur) ? 'Ce lien a expiré ou a déjà servi.' : retour.erreur, 'faux');
-      if (retour && retour.a && retour.r) {
-        await doit(c.auth.setSession({ access_token: retour.a, refresh_token: retour.r }));
-        if (retour.type !== 'recovery') UI.toast('Adresse confirmée, bienvenue !', 'juste');
-        else setTimeout(() => window.Pages.motDePasse(), 400);
-      }
-      const { data } = await c.auth.getSession();
+      const { data } = await client().auth.getSession();
       E.session = data.session || null;
     } catch (e) { console.warn('Compte', e); }
+    try { await traiteRetour(); } catch (e) { console.warn('Compte', e); }
+    retour = null;
     if (uid()) Donnees.ouvre(uid());
     E.pret = true;
     dire();
@@ -85,12 +98,15 @@
     setInterval(() => { if (!document.hidden) synchro(); }, 120000);
   }
 
+  /* Un programme lancé sous un compte ne doit pas survivre au suivant */
+  const arretePython = () => { if (window.Python) window.Python.oublie(); };
+
   function change(ev, s) {
     if (E.essai) return;
     const avant = uid();
     E.session = s || null;
-    if (ev === 'PASSWORD_RECOVERY') window.Pages.motDePasse();
     if (uid() === avant) return;
+    arretePython();
     if (!uid()) { E.profil = null; E.statut = 'arret'; Donnees.ferme(); } else Donnees.ouvre(uid());
     if (E.pret) { dire(); if (uid()) apres(); }
   }
@@ -149,21 +165,22 @@
   window.Compte = {
     E, init, litRetour, uid, email, pseudo, fr, synchro, LHE,
     surChange: (f) => ecoute.add(f),
-    connexion: (m, p) => doit(client().auth.signInWithPassword({ email: m.trim().toLowerCase(), password: p })),
+    connexion: (m, p) => { arretePython(); return doit(client().auth.signInWithPassword({ email: m.trim().toLowerCase(), password: p })); },
     inscription: async (m, p, n) => {
+      arretePython();
       const r = await client().auth.signUp({ email: m.trim().toLowerCase(), password: p, options: { data: { pseudo: (n || '').trim() }, emailRedirectTo: ici() } });
       if (r.error) throw new Error(r.error.message);
       return { aConfirmer: !r.data.session, deja: !!(r.data.user && Array.isArray(r.data.user.identities) && !r.data.user.identities.length) };
     },
     renvoie: (m) => doit(client().auth.resend({ type: 'signup', email: m.trim().toLowerCase(), options: { emailRedirectTo: ici() } })),
     oubli: (m) => doit(client().auth.resetPasswordForEmail(m.trim().toLowerCase(), { redirectTo: ici() })),
-    nouveauMdp: (p) => doit(client().auth.updateUser({ password: p })),
     razEnLigne: async () => { Donnees.efface(); if (!E.essai) await synchro(); },
     sortir: async () => {
       if (E.essai) { sessionStorage.removeItem('khode:essai'); location.reload(); return; }
       if (modifs !== envoye || E.statut !== 'ok') await synchro();
       if (E.statut === 'ok' && modifs === envoye) Donnees.oublieIA();
       Donnees.ecrit();
+      arretePython();
       try { await client().auth.signOut({ scope: 'local' }); } catch (e) { /* session déjà fermée */ }
       E.session = null; E.profil = null; Donnees.ferme(); dire();
     },

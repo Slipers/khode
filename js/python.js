@@ -42,6 +42,14 @@
     demarre();
     reste.forEach(([id, a]) => { clearTimeout(a.t); w.postMessage({ id, nom: a.nom, args: a.args }); });
   }
+  /* Changement de compte : on repart d'un Python neuf, au prochain usage */
+  function oublie() {
+    if (!w) return;
+    tout(interrompu('', 'Arrêté.'));
+    w.terminate();
+    w = null;
+    dire('arret');
+  }
   function redemarre(id) {
     const a = attente.get(id);
     attente.delete(id);
@@ -59,7 +67,7 @@
   }
 
   window.Python = {
-    demarre,
+    demarre, oublie,
     etat: () => etat,
     surEtat: (f) => { ecoute.add(f); return () => ecoute.delete(f); },
     executer: (code, o) => appel('executer', Object.assign({ code, images: true }, o)),

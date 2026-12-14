@@ -120,3 +120,4 @@
   .accueil { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .pub { padding: 18px 24px 16px 48px; } .pub::before { left: 24px; } .pub > :not(.pub-logo) { display: none; } .pub-logo { margin: 0; }
   .porte { align-items: start; padding: 64px 24px 32px; }
 }
+.porte-note { padding: 11px 15px; margin: 0 0 20px; border-radius: 10px; background: var(--vert-p); font-weight: 600; } .porte-note.faux { background: var(--rouge-p); }

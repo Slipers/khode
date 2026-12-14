@@ -100,7 +100,11 @@
     pret = true;
     avant = Compte.uid();
     rend();
-    Charge.fini().then(() => Pages.bonjour());
+    Charge.fini().then(() => {
+      const n = Compte.E.note;
+      if (Compte.uid() && n) { Compte.E.note = null; if (n.faux) UI.toast(n.texte, 'faux'); }
+      if (Compte.E.recup) Pages.motDePasse(Compte.E.recup); else Pages.bonjour();
+    });
     addEventListener('hashchange', () => { if (!/^#s\d+$/.test(location.hash)) rend(); });
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   }

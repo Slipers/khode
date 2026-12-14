@@ -8,11 +8,19 @@
   const appareil = (() => { let a = localStorage.getItem('khode:appareil'); if (!a) { a = Math.random().toString(36).slice(2, 8); localStorage.setItem('khode:appareil', a); } return a; })();
   const cle = () => 'khode:u:' + qui;
 
+  /* Ces champs sont des nombres, affichés tels quels : un texte glissé dans une
+     sauvegarde est converti avant d'atteindre la page. */
+  const NOMBRES = new Set(['niv', 'niveau', 'duree', 'jauge', 't', 'n', 'note', 'xp', 's', 'ok', 'points', 'essais', 'objectif', 'volume', 'length']);
+  function sain(x) {
+    if (x && typeof x === 'object') Object.keys(x).forEach((k) => { if (typeof x[k] === 'string') { if (NOMBRES.has(k)) x[k] = Number(x[k]) || 0; } else sain(x[k]); });
+    return x;
+  }
+
   function ouvre(uid) {
     if (qui === uid) return;
     qui = uid;
     D = NEUF();
-    try { const s = JSON.parse(localStorage.getItem(cle())); if (s && s.v === 1) D = Object.assign(NEUF(), s); } catch (e) { console.warn(e); }
+    try { const s = JSON.parse(localStorage.getItem(cle())); if (s && s.v === 1) D = Object.assign(NEUF(), sain(s)); } catch (e) { console.warn(e); }
   }
   function ferme() { qui = null; D = NEUF(); }
   let minuteur = null;
@@ -50,7 +58,7 @@
     [xp, exos, questions, secondes].forEach((x, i) => { c[i] += Math.round(x || 0); });
     sauve();
   }
-  const somme = (j) => Object.values(D.jours[j] || {}).reduce((a, c) => a.map((x, i) => x + c[i]), [0, 0, 0, 0]);
+  const somme = (j) => Object.values(D.jours[j] || {}).reduce((a, c) => a.map((x, i) => x + (Number(c[i]) || 0)), [0, 0, 0, 0]);
   const total = () => Object.keys(D.jours).reduce((a, j) => somme(j).map((x, i) => x + a[i]), [0, 0, 0, 0]);
   function serie() {
     let n = 0;
@@ -109,7 +117,7 @@
     get d() { return D; },
     qui: () => qui,
     appareil,
-    remplace: (n) => { D = Object.assign(NEUF(), n); ecrit(); },
+    remplace: (n) => { D = Object.assign(NEUF(), sain(n)); ecrit(); },
     surSauve: (f) => suivi.add(f),
     reglages: () => Object.assign({}, DEFAUT, D.reglages),
     regle: (k, v) => { D.reglages = Object.assign({}, D.reglages, { [k]: v }); D.t.reglages = Date.now(); sauve(); },

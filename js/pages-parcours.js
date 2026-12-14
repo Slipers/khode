@@ -20,7 +20,9 @@
 
     function rend() {
       const t = { entrer: 'Se connecter', creer: 'Créer un compte', oubli: 'Mot de passe oublié' }[mode];
-      z.innerHTML = '<h2>' + t + '</h2>' +
+      const note = Compte.E.note;
+      Compte.E.note = null;
+      z.innerHTML = (note ? '<p class="porte-note' + (note.faux ? ' faux' : '') + '" role="status">' + esc(note.texte) + '</p>' : '') + '<h2>' + t + '</h2>' +
         (mode === 'entrer' ? '<p>Avec ton compte <strong>LaTeX Home Edition</strong> : même adresse, même mot de passe.</p>' : mode === 'creer' ? '<p>Ce compte marchera aussi pour LaTeX Home Edition et mnemo.</p>' : '<p>Tu recevras un lien pour en choisir un nouveau.</p>') +
         '<form novalidate>' + (mode === 'creer' ? champ('c-nom', 'Pseudo', 'text', 'nickname') : '') + champ('c-mail', 'Adresse e-mail', 'email', 'email') +
         (mode !== 'oubli' ? champ('c-mdp', 'Mot de passe', 'password', mode === 'creer' ? 'new-password' : 'current-password') : '') +
@@ -56,14 +58,14 @@
     }
     rend();
   };
-  P.motDePasse = function () {
-    if ($('#n-mdp')) return;
+  P.motDePasse = function (recup) {
+    if (!recup || $('#n-mdp')) return;
     UI.fenetre({
-      titre: 'Choisis un nouveau mot de passe', html: '<p>Il servira aussi pour LaTeX Home Edition.</p><label class="champ"><span>Nouveau mot de passe</span><input id="n-mdp" type="password" autocomplete="new-password"></label><p class="champ-err" role="alert"></p>',
+      titre: 'Choisis un nouveau mot de passe', html: '<p>Pour le compte <strong>' + esc(recup.email) + '</strong>. Il servira aussi pour LaTeX Home Edition.</p><label class="champ"><span>Nouveau mot de passe</span><input id="n-mdp" type="password" autocomplete="new-password"></label><p class="champ-err" role="alert"></p>',
       boutons: [{ nom: 'Enregistrer', genre: 'plein', fait: async (f) => {
         const p = $('#n-mdp', f.el).value, e = $('.champ-err', f.el);
         if (p.length < 8) { e.textContent = 'Au moins 8 caractères.'; return false; }
-        try { await Compte.nouveauMdp(p); UI.toast('Mot de passe modifié', 'juste'); } catch (x) { e.textContent = Compte.fr(x); return false; }
+        try { await recup.enregistre(p); UI.toast(Compte.uid() ? 'Mot de passe modifié' : 'Mot de passe modifié : connecte-toi avec.', 'juste'); } catch (x) { e.textContent = Compte.fr(x); return false; }
       } }],
     });
   };

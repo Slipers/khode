@@ -138,7 +138,7 @@
     const A = appris();
     const l = lire().map((k) => {
       const e = Donnees.d.conso[idConso(k)] || { n: {}, fin: {} }, x = exact[k.cle];
-      const fait = (m) => Object.values(e.n).reduce((s, a) => s + (a[m] || 0), 0);
+      const fait = (m) => Object.values(e.n).reduce((s, a) => s + (Number(a[m]) || 0), 0);
       const lignes = (COMMUN[k.f] ? ['*'] : listeModeles(k)).map((m) => {
         const n = fait(m), su = A[k.f + '|' + m];
         let max = su || PLAFOND[k.f](m), reste = max === null ? null : Math.max(0, max - n), sur = false;
@@ -173,7 +173,7 @@
   async function actualise() {
     const l = lire().filter((k) => k.f === 'openrouter');
     await Promise.all(l.map(async (k) => {
-      try { const j = await http(FOURNISSEURS.openrouter.base + '/key', { headers: { Authorization: 'Bearer ' + k.cle } }), q = j.data && j.data.free_model_daily_requests; if (q && typeof q.remaining === 'number') exact[k.cle] = { limit: q.limit, remaining: q.remaining, used: q.used }; } catch (e) { /* on garde notre compte */ }
+      try { const j = await http(FOURNISSEURS.openrouter.base + '/key', { headers: { Authorization: 'Bearer ' + k.cle } }), q = j.data && j.data.free_model_daily_requests; if (q && [q.limit, q.remaining, q.used].every((x) => typeof x === 'number')) exact[k.cle] = { limit: q.limit, remaining: q.remaining, used: q.used }; } catch (e) { /* on garde notre compte */ }
     }));
     return credits();
   }

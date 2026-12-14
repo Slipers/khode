@@ -27,16 +27,16 @@ function serveur() {
   return S;
 }
 /* Un navigateur : son localStorage survit à une reconnexion */
-async function ouvre(S, stock, uid = 'u1') {
+async function ouvre(S, stock, uid = 'u1', hash = '') {
   const memoire = {
     getItem: (k) => (k in stock ? stock[k] : null), setItem: (k, v) => { stock[k] = String(v); }, removeItem: (k) => { delete stock[k]; },
   };
   const T = { demandes: 0 };
-  const auth = { session: { user: { id: uid, email: 'test@example.org' } } };
+  const auth = { session: uid ? { user: { id: uid, email: 'test@example.org' } } : null };
   const g = {
     console, setTimeout, clearTimeout, setInterval: () => 0, clearInterval, URLSearchParams, AbortController, Promise,
     localStorage: memoire, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
-    location: { hostname: 'slipers.github.io', origin: 'https://slipers.github.io', pathname: '/khode/', hash: '', search: '' },
+    location: { hostname: 'slipers.github.io', origin: 'https://slipers.github.io', pathname: '/khode/', hash, search: '' }, history: { replaceState: (a, b, u) => { T.adresse = u; } },
     document: { hidden: false, addEventListener() {}, body: { classList: { contains: () => false } } },
     addEventListener() {}, UI: { toast() {} },
     fetch: async () => (T.refus ? { ok: false, status: T.code || 429, json: async () => T.refus() } : { ok: true, json: async () => (T.reponse ? T.reponse() : { models: [{ name: 'models/gemini-9.0-flash-lite', supportedGenerationMethods: ['generateContent'] }], data: [{ id: 'llama-3-70b:free' }] }) }),
@@ -44,9 +44,19 @@ async function ouvre(S, stock, uid = 'u1') {
   g.window = g;
   g.Route = { rafraichit() {} };
   g.Pages = { demandeCle: () => { if (g.IA.aDecider()) T.demandes++; } };
-  g.supabase = { createClient: () => S.client(auth) };
+  /* Le client à part du mot de passe oublié : tout appel à setSession est noté */
+  T.ouvertures = [];
+  g.supabase = { createClient: (u, c, o) => {
+    const principal = o.auth.persistSession, x = S.client(auth);
+    x.auth.setSession = async (j) => { T.ouvertures.push(principal ? 'principal' : 'à part'); const s = { user: { id: 'autre', email: 'autre@example.org' } }; if (principal) auth.session = s; return { data: { user: s.user, session: s } }; };
+    x.auth.updateUser = async (v) => { T.mdp = v.password; return { data: {} }; };
+    if (!principal) x.auth.signOut = async () => ({});
+    return x;
+  } };
+  g.Python = { oublie: () => { T.pythonArrete = (T.pythonArrete || 0) + 1; } };
   vm.createContext(g);
   src.forEach(([f, s]) => vm.runInContext(s, g, { filename: f + '.js' }));
+  g.Compte.litRetour();
   await g.Compte.init();
   await pause(20);
   return Object.assign(T, { g, IA: g.IA, C: g.Compte, D: g.Donnees, cles: () => g.IA.lire().map((k) => k.f + ':' + k.cle).join(' ') });
@@ -118,6 +128,31 @@ const essais = {
     S = serveur(); const A = await ouvre(S, {}); await A.IA.ajoute('sk-or-X', 'openrouter');
     A.reponse = () => ({ data: { free_model_daily_requests: { limit: 50, remaining: 38, used: 12 } } });
     const c = await A.IA.actualise(); assert.deepEqual([c.reste, c.max, c.sur], [38, 50, true]);
+  },
+  async 'un lien avec des jetons n\'ouvre jamais de session'() {
+    S = serveur();
+    for (const type of ['', '&type=signup', '&type=magiclink']) {
+      const X = await ouvre(S, {}, null, '#access_token=PIEGE&refresh_token=PIEGE' + type);
+      assert.equal(X.C.uid(), null); assert.deepEqual(X.ouvertures, []); assert.match(X.C.E.note.texte, /Connecte-toi/); assert.ok(!/PIEGE/.test(X.adresse));
+      const Y = await ouvre(S, {}, 'u1', '#access_token=PIEGE&refresh_token=PIEGE' + type);
+      assert.equal(Y.C.uid(), 'u1'); assert.deepEqual(Y.ouvertures, []);
+    }
+  },
+  async 'mot de passe oublié : change le mot de passe sans toucher à la session'() {
+    S = serveur();
+    for (const u of [null, 'u1']) {
+      const X = await ouvre(S, {}, u, '#access_token=A&refresh_token=R&type=recovery');
+      assert.deepEqual(X.ouvertures, ['à part']); assert.equal(X.C.uid(), u); assert.equal(X.C.E.recup.email, 'autre@example.org');
+      await X.C.E.recup.enregistre('nouveau123'); assert.equal(X.mdp, 'nouveau123'); assert.equal(X.C.uid(), u); assert.equal(X.C.E.recup, null);
+    }
+    const V = await ouvre(S, {}, null, '#error_description=Email+link+is+invalid+or+has+expired'); assert.match(V.C.E.note.texte, /expiré/); assert.deepEqual(V.ouvertures, []);
+  },
+  async 'Python est arrêté à la déconnexion'() { S = serveur(); const X = await ouvre(S, {}); await X.C.sortir(); assert.equal(X.pythonArrete, 1); },
+  async 'un texte glissé dans un nombre est neutralisé'() {
+    S = serveur(); const X = await ouvre(S, {});
+    X.D.remplace({ mods: { listes: { niv: '<img>', t: 5 } }, jours: { '2026-12-14': { a: ['<img>', 2, 0, 0] } }, rep: { e: { q: { 0: { v: '<b>texte de l\'élève</b>' } }, t: 1 } }, gen: { g: { t: 1, ex: { niveau: '3', duree: '<img>', titre: 'Titre' } } } });
+    assert.equal(X.D.d.mods.listes.niv, 0); assert.deepEqual([...X.D.total()], [0, 2, 0, 0]); assert.equal(X.D.d.gen.g.ex.niveau, 3); assert.equal(X.D.d.gen.g.ex.duree, 0);
+    assert.equal(X.D.d.gen.g.ex.titre, 'Titre'); assert.equal(X.D.d.rep.e.q[0].v, '<b>texte de l\'élève</b>');
   },
   async 'serveur pas installé : la clé reste utilisable, même après déconnexion'() {
     S = serveur(); S.installe = false; a = {}; console.warn = () => {};
