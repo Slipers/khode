@@ -9,6 +9,7 @@ S'entraîner à l'informatique de prépa (ITC) : cours, exercices corrigés par 
 - **Choisir** un ou plusieurs modules parmi 24 : vocabulaire, bases de Python, listes, dictionnaires, tris, récursivité, complexité, gloutons, graphes, binaire, calcul numérique, images, SQL.
 - **Avancer dans l'ordre** : cours (qu'on peut sauter), exercices, mini-DS, problème. Dans le cours, on peut modifier et exécuter les exemples, et ajouter ses propres notes.
 - **Répondre question par question**, en code, en SQL ou en texte. Aucune autocomplétion : on écrit tout.
+- **Discuter avec Tôpe**, la taupe de Khôde : elle raconte l'histoire et les pièges de l'informatique, commente les copies et répond aux questions (avec une IA). Ses bulles et les sons se coupent dans les réglages.
 - **Progresser** : la difficulté monte quand on réussit, reste ou baisse quand on échoue. XP, niveaux, série de jours et badges.
 
 Python tourne dans le navigateur ([Pyodide](https://pyodide.org)) : le code n'est envoyé nulle part pour être exécuté.

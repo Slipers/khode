@@ -86,3 +86,17 @@ Aides : `sortie(f, …)`, `proche(a, b)`, `avec(…)`, `leve(…)`, `lit(fichier
 
 Minutes, titre, modules concernés. Les questions s'écrivent comme dans un exercice, avec `points=`.
 Avec `-- base`, un exercice SQL peut avoir ses propres tables.
+
+## Ce que raconte Tôpe
+
+`tope.txt` ne suit pas le format des modules :
+
+```
+%% listes
+- L'indice, c'est la distance au début.
+%% brouillon
+- Un triangle d'étoiles. :: for i in range(5):\n    print("*" * i)
+```
+
+Une info par ligne. `%% general` sert partout, `%% brouillon` propose un code à essayer (`\n` pour aller à la ligne).
+`npm test` exige 4 infos par module et exécute les codes.

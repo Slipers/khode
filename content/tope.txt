@@ -1,0 +1,205 @@
+Ce que raconte Tôpe. « %% module », puis une info par ligne, qui commence par « - ».
+%% general : partout. %% brouillon : « texte :: code », le code est proposé dans le brouillon.
+npm test vérifie qu'il y a au moins 4 infos par module et que les codes tournent.
+
+%% general
+- En prépa, les élèves de maths sup et de maths spé s'appellent des « taupins ». Une taupe s'imposait. Mon chapeau, c'est l'accent de Khôde.
+- Python ne doit pas son nom au serpent, mais aux Monty Python : Guido van Rossum lisait leurs sketches quand il a créé le langage.
+- En 1947, l'équipe du Harvard Mark II a scotché un papillon de nuit dans son journal de bord : il bloquait un relais. Le mot « bug » existait déjà, Edison l'employait dans les années 1870.
+- Ada Lovelace a publié en 1843 un programme pour une machine de Babbage qui n'a jamais été construite.
+- « Algorithme » vient d'Al-Khwârizmî, un savant du IXe siècle. « Algèbre » vient du titre de l'un de ses livres.
+- La méthode du canard en plastique : explique ton code à voix haute, ligne par ligne, à un objet. L'erreur se montre souvent toute seule. Je remplace très bien le canard.
+- Le mot « ordinateur » a été proposé en 1955 par Jacques Perret, professeur de lettres, à la demande d'IBM France.
+- Alan Turing a décrit en 1936 une machine imaginaire capable de faire n'importe quel calcul. Les vrais ordinateurs sont venus après.
+- Grace Hopper a écrit l'un des tout premiers compilateurs, en 1952. Avant, on parlait aux machines en numéros.
+- Margaret Hamilton a dirigé l'équipe qui a écrit le logiciel de vol des missions Apollo.
+- Le jour du DS, lis tout le sujet avant d'écrire. La question 7 donne souvent l'idée de la question 4.
+- Sur une copie, on peut utiliser une fonction demandée plus haut même si on ne l'a pas réussie. Écris son nom et avance.
+- Sur papier, trace un trait vertical pour chaque niveau d'indentation. Le correcteur te remerciera.
+- Teste toujours ta fonction sur la liste vide, sur un seul élément, puis sur un cas normal. La plupart des erreurs se cachent dans les deux premiers.
+
+%% vocabulaire
+- « Concaténer » vient du latin *catena*, la chaîne : on accroche deux listes ou deux textes bout à bout.
+- Une liste en compréhension copie les maths : `[x**2 for x in L]` se lit comme l'ensemble des $x^2$ pour $x \in L$.
+- Paramètre ou argument ? Le paramètre est le nom écrit dans `def f(x)`. L'argument est la valeur donnée : `f(3)`.
+- Afficher n'est pas renvoyer : après `x = print(3)`, la variable `x` vaut `None`.
+- « Itérable » veut dire : qu'on peut parcourir avec `for`. Une liste, un texte, un dictionnaire et même `range(5)` le sont.
+- Déterminer la complexité, ce n'est pas chronométrer. C'est dire comment le temps grandit quand les données grandissent.
+
+%% variables
+- `0.1 + 0.2 == 0.3` vaut `False`. En binaire, 0,1 ne tombe pas juste, un peu comme 1/3 en décimal.
+- `a, b = b, a` échange deux variables sans variable temporaire. Beaucoup de langages ne savent pas le faire.
+- Les entiers de Python n'ont pas de taille maximale : `2 ** 1000` s'affiche en entier, avec ses 302 chiffres.
+- `7 // 2` vaut 3, mais `-7 // 2` vaut -4 : la division entière arrondit toujours vers le bas.
+- `True + True` vaut 2. Pour Python, `True` vaut 1 et `False` vaut 0 : pratique pour compter.
+- Robert Recorde a inventé le signe = en 1557. Il trouvait que rien n'est plus égal que deux traits parallèles. En Python, pourtant, = ne dit pas « égal » mais « range dans ».
+
+%% conditions
+- `and` est paresseux : si la partie gauche est fausse, il ne regarde pas la droite. D'où `i < len(L) and L[i] == x`, dans cet ordre.
+- `1 < x < 5` marche en Python. En C, la même ligne est acceptée mais veut dire tout autre chose.
+- Loi de De Morgan : `not (a and b)` équivaut à `not a or not b`. Très utile pour retourner la condition d'un `while`.
+- « Booléen » vient de George Boole, qui a mis la logique en équations en 1854.
+- 2000 était bissextile, 1900 non. Un siècle doit être divisible par 400 : un `elif` oublié et le calendrier se décale.
+- Inutile d'écrire `if test == True`. `if test` dit la même chose.
+
+%% for
+- `range(5)` s'arrête à 4, mais il donne bien 5 valeurs : 0, 1, 2, 3, 4.
+- La légende dit que Gauss, enfant, a calculé 1 + 2 + … + 100 de tête. Ta boucle fait 100 tours, lui une multiplication : $\frac{100 \times 101}{2} = 5050$.
+- `range(10 ** 12)` ne prend que quelques octets : Python calcule les nombres un par un, au besoin.
+- Si tu n'utilises pas la variable de boucle, appelle-la `_` : `for _ in range(3)`. Tout le monde comprend.
+- Deux boucles imbriquées de 1000 tours font un million de passages. C'est là que les programmes ralentissent.
+- Ne retire jamais d'éléments d'une liste pendant que tu la parcours avec `for` : des cases sont sautées.
+
+%% while
+- Suite de Syracuse : en partant de 27, il faut 111 étapes pour arriver à 1, en montant jusqu'à 9232. Personne n'a prouvé qu'on finit toujours par y arriver.
+- L'algorithme d'Euclide a environ 2300 ans. C'est une boucle `while` de trois lignes, et on s'en sert encore tous les jours.
+- Pour prouver qu'un `while` s'arrête, trouve un entier positif qui diminue à chaque tour. On l'appelle un variant.
+- Boucle infinie ? Neuf fois sur dix, la variable testée n'est pas modifiée dans la boucle.
+- Nombre de tours connu d'avance : `for`. Nombre de tours inconnu : `while`.
+
+%% fonctions
+- Une fonction sans `return` renvoie quand même quelque chose : `None`.
+- Une variable créée dans une fonction disparaît à la fin de l'appel. Deux fonctions peuvent donc utiliser chacune leur `s` sans se gêner.
+- Si tu as envie de mettre « et » dans le nom de ta fonction, coupe-la en deux.
+- `return` arrête tout de suite la fonction, même au milieu d'une boucle. Parfait pour une recherche.
+- La notation $f(x)$ vient d'Euler, au XVIIIe siècle. Python a juste enlevé l'italique.
+
+%% listes
+- L'indice, c'est la distance au début : le premier élément est à distance 0. Voilà pourquoi on compte à partir de 0.
+- `M = L` ne copie rien : c'est la même liste avec deux noms. Pour une vraie copie, `M = L[:]`.
+- Une tranche ne déclenche jamais d'erreur : `L[2:100]` s'arrête simplement au bout. `L[100]`, lui, plante.
+- `L.append(x)` est presque instantané. `L.insert(0, x)` doit décaler toute la liste.
+- `L[-1]` est le dernier élément. Dans beaucoup d'autres langages, il faut écrire la longueur moins 1.
+
+%% tableaux
+- `[[0] * 3] * 2` contient deux fois la même ligne : change une case, l'autre ligne change aussi. Écris `[[0] * 3 for _ in range(2)]`.
+- `M[i][j]` : la ligne d'abord, la colonne ensuite. Comme $m_{i,j}$ en maths.
+- Une photo de 12 mégapixels est un tableau de 36 millions de nombres : trois par pixel.
+- Un sudoku a besoin d'au moins 17 chiffres de départ pour n'avoir qu'une solution. Prouvé par ordinateur en 2012.
+- Le plus vieux carré magique connu, le Luo Shu, vient de Chine : 3 × 3 cases, et 15 sur chaque ligne, colonne et diagonale.
+
+%% chaines
+- « Ésope reste ici et se repose » se lit dans les deux sens. Ta fonction `palindrome` doit juste oublier les espaces, la majuscule et l'accent.
+- Entre `"A"` (code 65) et `"a"` (code 97), il y a exactement 32. Un seul bit les sépare.
+- On ne modifie pas une chaîne : `s[0] = "x"` plante. On en fabrique une nouvelle.
+- Jules César décalait ses messages de 3 lettres. Une boucle de 26 tours suffit pour les lire tous.
+- `(3)` est un nombre, `(3,)` est un tuple. C'est la virgule qui compte, pas la parenthèse.
+- `"Zoo" < "abeille"` vaut `True` : les majuscules passent avant les minuscules.
+
+%% dictionnaires
+- Chercher une clé dans un dictionnaire prend à peu près le même temps, qu'il en contienne dix ou dix millions.
+- Une liste ne peut pas être une clé, car elle pourrait changer. Un tuple, oui : `d[(2, 3)]`.
+- Dans une classe de 23 élèves, il y a plus d'une chance sur deux que deux soient nés le même jour. C'est aussi pour ça que les tables de hachage ont des collisions.
+- Georges Perec a écrit *La Disparition*, un roman de 300 pages sans la lettre « e ». Un dictionnaire de compteurs le vérifie en cinq lignes.
+- Depuis Python 3.7, un dictionnaire se souvient de l'ordre dans lequel tu l'as rempli.
+
+%% fichiers
+- Ouvrir un fichier avec `"w"` l'efface aussitôt, avant même d'écrire. Pour ajouter à la fin, c'est `"a"`.
+- Tout ce qui sort d'un fichier est du texte : `"12" + "3"` donne `"123"`. Pense à `int`.
+- Chaque ligne lue finit par un `\n` invisible. `strip()` l'enlève.
+- Les CSV français utilisent souvent le point-virgule, car notre virgule sert déjà aux décimales.
+- `with open(...)` ferme le fichier tout seul, même si ton programme plante au milieu.
+
+%% algolistes
+- Pour un maximum, pars de `L[0]`, pas de 0. Sinon `[-3, -1]` donne 0, qui n'est même pas dans la liste.
+- La dichotomie trouve un nom parmi un milliard en 30 comparaisons : $2^{30}$ dépasse le milliard.
+- Plus de dix ans séparent la première recherche dichotomique publiée de la première version sans erreur. Si tu te trompes d'une case, tu es en bonne compagnie.
+- En 2006, on a découvert un bug dans la dichotomie de Java. Il dormait là depuis des années : `(g + d) / 2` débordait sur les très grands tableaux.
+- Chercher le maximum et le deuxième maximum ne demande qu'un seul parcours. Deux variables suffisent.
+
+%% tris
+- Le tri de Python s'appelle Timsort. Tim Peters l'a écrit en 2002 en mélangeant le tri fusion et le tri par insertion.
+- Le tri fusion est l'un des premiers algorithmes pensés pour un ordinateur : John von Neumann, 1945.
+- On ne peut pas trier en comparant deux à deux plus vite que $n \log n$. Ce n'est pas un manque d'idées, c'est un théorème.
+- Un jeu de 52 cartes a environ $8 \times 10^{67}$ ordres possibles. Le tien, bien mélangé, n'a sans doute jamais existé avant.
+- `L = L.sort()` détruit ta liste : `sort` trie sur place et renvoie `None`. `sorted(L)`, lui, renvoie une nouvelle liste.
+- Le tri par insertion est celui que tu fais avec une main de cartes. Sur une liste presque triée, il est très rapide.
+
+%% recursivite
+- Tours de Hanoï avec 64 disques : à un coup par seconde, il faut environ 585 milliards d'années. Le code, lui, tient en quatre lignes.
+- La version naïve de Fibonacci fait plus de 331 millions d'appels pour `fib(40)`. La boucle fait 40 tours.
+- Python s'arrête vers 1000 appels imbriqués. « RecursionError » veut presque toujours dire que le cas de base manque.
+- GNU signifie « GNU's Not Unix » : un sigle qui se contient lui-même.
+- Pour écrire une fonction récursive, fais confiance : suppose qu'elle marche pour $n - 1$, et demande-toi seulement comment passer à $n$.
+
+%% complexite
+- Sur un million de données, un algorithme en $n^2$ peut prendre plus d'une journée en Python. En $n \log n$, quelques secondes.
+- Double la taille : en $O(n)$ le temps double, en $O(n^2)$ il quadruple, en $O(2^n)$ il est élevé au carré.
+- Un grain sur la première case de l'échiquier, deux sur la suivante, et ainsi de suite : il faudrait plusieurs siècles de récoltes mondiales de blé.
+- Prouver ou réfuter P = NP rapporte un million de dollars depuis l'an 2000. Personne n'a encore encaissé.
+- `x in L` parcourt toute la liste. `x in d` va droit au but. Dans une boucle, la différence est énorme.
+- Un invariant est vrai avant la boucle et le reste à chaque tour : il est donc vrai à la fin. C'est une récurrence déguisée.
+
+%% gloutons
+- Avec nos pièces, rendre la monnaie en glouton est optimal. Avec des pièces de 1, 3 et 4, non : pour 6, il donne 4 + 1 + 1 au lieu de 3 + 3.
+- En Angleterre avant 1971, le glouton rendait 48 pence en trois pièces (30 + 12 + 6) alors que deux suffisaient (24 + 24).
+- David Huffman était étudiant quand il a trouvé son code, en 1951 : c'était ça ou passer l'examen. On s'en sert encore dans les fichiers ZIP et JPEG.
+- Pour caser le plus de cours possible dans une salle, choisis toujours celui qui finit le plus tôt. Ici, le glouton est prouvé optimal.
+- Un glouton ne revient jamais sur ses choix. Il est rapide, mais il faut prouver qu'il a raison.
+
+%% graphes
+- Les graphes sont nés en 1736 : Euler a prouvé qu'on ne pouvait pas traverser les sept ponts de Königsberg une seule fois chacun.
+- La somme des degrés vaut toujours deux fois le nombre d'arêtes. Donc, dans une soirée, le nombre de gens qui ont serré un nombre impair de mains est pair.
+- Le théorème des quatre couleurs a été prouvé en 1976 avec un ordinateur. Une première, qui a fait grincer des dents.
+- Un réseau de 1000 personnes : un million de cases en matrice d'adjacence. Avec des listes, on ne garde que les vrais liens.
+- En 2016, deux personnes inscrites sur Facebook étaient reliées par 3,6 intermédiaires en moyenne.
+
+%% parcours
+- File : on explore en largeur. Pile : on explore en profondeur. Un seul mot change, et tout le parcours change.
+- Au XIXe siècle, Trémaux a décrit comment sortir de n'importe quel labyrinthe en marquant les couloirs. C'est le parcours en profondeur. En galerie, je fais pareil.
+- N'importe quel Rubik's Cube se résout en 20 mouvements au plus. C'est la plus grande distance dans un graphe de 43 milliards de milliards de sommets.
+- `L.pop(0)` décale toute la liste. Pour une vraie file, `deque` et `popleft()` sont bien plus rapides.
+- Marque un sommet comme vu quand tu l'ajoutes à la file, pas quand tu le sors. Sinon il peut y entrer plusieurs fois.
+
+%% chemins
+- Dijkstra a trouvé son algorithme en 1956, en vingt minutes, à la terrasse d'un café d'Amsterdam. Sans papier ni crayon.
+- Avec un poids négatif, Dijkstra peut se tromper : il croit un sommet terminé alors qu'un détour le ferait baisser.
+- A* a été inventé en 1968 pour Shakey, un robot qui devait traverser une pièce sans se cogner.
+- Le parcours en largeur donne déjà le plus court chemin, si toutes les arêtes ont la même longueur.
+- Floyd-Warshall calcule toutes les distances avec trois boucles imbriquées. L'ordre compte : le sommet intermédiaire est dans la boucle du dehors.
+
+%% binaire
+- Avec dix doigts levés ou baissés, tu peux compter jusqu'à 1023.
+- En 1996, la fusée Ariane 5 a explosé après une quarantaine de secondes : un nombre trop grand pour 16 bits.
+- Le 19 janvier 2038, les horloges qui comptent les secondes sur 32 bits reviendront en 1901.
+- Leibniz a publié en 1703 une explication du calcul binaire. Il n'avait pas d'ordinateur, il trouvait ça beau.
+- Sur 8 bits, on va de -128 à 127, pas de -127 à 127 : zéro prend une place du côté des positifs.
+- Multiplier par 2 en binaire, c'est ajouter un zéro à droite. Comme multiplier par 10 chez nous.
+
+%% numerique
+- `1e16 + 1 == 1e16` vaut `True` : un flottant ne garde que 15 à 16 chiffres.
+- Près d'une racine simple, la méthode de Newton double à peu près le nombre de décimales justes à chaque étape.
+- La dichotomie gagne environ une décimale toutes les trois ou quatre étapes. Lente, mais elle n'échoue jamais.
+- Avec Euler, diviser le pas par 2 divise l'erreur par 2 environ. C'est ce qu'on appelle une méthode d'ordre 1.
+- En 1962, Katherine Johnson a vérifié à la main les calculs de l'ordinateur pour le vol orbital de John Glenn. Il ne voulait pas partir sans ça.
+- Archimède a encadré π avec des polygones à 96 côtés. Sans zéro, sans virgule et sans Python.
+
+%% images
+- La première photo numérisée date de 1957 : un bébé, en 176 × 176 pixels. C'était le fils de Russell Kirsch, l'ingénieur.
+- Pour passer en gris, le vert compte pour près de 59 %, le bleu pour 11 %. Notre œil est bien plus sensible au vert.
+- Dans un tableau `uint8`, 250 + 10 donne 4 : après 255, on repart de 0. Beaucoup de pixels bizarres viennent de là.
+- Flouter, c'est faire une moyenne avec les voisins. Trouver les contours, c'est faire une différence.
+- Une photo de 12 mégapixels pèse 36 Mo sans compression. Le JPEG la réduit souvent d'environ dix fois.
+
+%% sql
+- SQL s'appelait d'abord SEQUEL. Il est né chez IBM en 1974.
+- On écrit `SELECT` en premier, mais la base lit d'abord `FROM`, puis `WHERE`, `GROUP BY`, `HAVING`, et seulement après `SELECT`.
+- `WHERE` filtre les lignes, `HAVING` filtre les groupes. Une condition sur `COUNT` va donc dans `HAVING`.
+- `NULL = NULL` n'est pas vrai en SQL : l'inconnu n'est pas égal à l'inconnu. On écrit `IS NULL`.
+- Les requêtes de Khôde tournent avec SQLite, dans ton navigateur. Il y en a aussi dans presque tous les téléphones.
+
+%% jointures
+- Une jointure sans `ON` associe chaque ligne à toutes les autres : 1000 lignes et 1000 lignes en donnent un million.
+- Trois tables, deux jointures. Pour $n$ tables, il en faut $n - 1$.
+- Une table peut se joindre à elle-même. Il suffit de lui donner deux noms : `communes AS a`, `communes AS b`.
+- Edgar Codd a inventé le modèle relationnel en 1970. Il a reçu le prix Turing en 1981.
+- Avant d'écrire la requête, dessine un trait entre la clé étrangère et la clé primaire. Ce trait, c'est ton `ON`.
+
+%% brouillon
+- Demande à Python si 0,1 + 0,2 fait 0,3. :: print(0.1 + 0.2 == 0.3)\nprint(0.1 + 0.2)
+- Combien de chiffres dans 2 puissance 1000 ? :: n = 2 ** 1000\nprint(len(str(n)), "chiffres")\nprint(n)
+- La suite de Syracuse en partant de 27 : elle monte haut avant de redescendre. :: import matplotlib.pyplot as plt\n\nu = 27\nL = [u]\nwhile u != 1:\n    if u % 2 == 0:\n        u = u // 2\n    else:\n        u = 3 * u + 1\n    L.append(u)\n\nprint(len(L) - 1, "étapes, maximum", max(L))\nplt.plot(L)\nplt.show()
+- Un triangle de Sierpinski avec un seul test. :: n = 16\nfor i in range(n):\n    ligne = " " * (n - i - 1)\n    for j in range(i + 1):\n        if (i & j) == j:\n            ligne = ligne + "* "\n        else:\n            ligne = ligne + "  "\n    print(ligne)
+- Les principes de Python, écrits par Tim Peters et cachés dans le langage. :: import this
+- Approche π en lançant des fléchettes au hasard. :: from random import random\n\nn = 100000\ndedans = 0\nfor _ in range(n):\n    x, y = random(), random()\n    if x ** 2 + y ** 2 <= 1:\n        dedans = dedans + 1\nprint(4 * dedans / n)
+- Les tours de Hanoï : change n et regarde le nombre de coups doubler. :: def hanoi(n, a, b, c):\n    if n == 0:\n        return 0\n    k = hanoi(n - 1, a, c, b)\n    print(a, "->", c)\n    return k + 1 + hanoi(n - 1, b, a, c)\n\nprint(hanoi(3, "A", "B", "C"), "coups")

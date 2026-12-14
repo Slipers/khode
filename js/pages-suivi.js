@@ -1,4 +1,5 @@
-/* Pages : brouillon, progression, réglages. Et le volet « Demander à l'IA ». */
+/* Pages : brouillon, progression, réglages. Et Tôpe, en bas à gauche, à qui on
+   pose ses questions. */
 (function () {
   const { ico, esc, $, $$, elt } = UI;
   const P = window.Pages;
@@ -8,13 +9,26 @@
     Python.demarre();
     const cle = 'khode:brouillon:' + Donnees.qui();
     const lu = (() => { try { return JSON.parse(localStorage.getItem(cle)) || {}; } catch (e) { return {}; } })();
-    app.innerHTML = '<div class="page large"><header class="page-t"><h1>Brouillon</h1><p>Un Python libre pour essayer des choses. Rien n\'est noté.</p></header><div class="brouillon"><div class="b-g"><div class="rangee"><button class="b plein" data-go>' + ico('lance') + 'Exécuter</button><button class="b" data-stop>' + ico('stop') + 'Arrêter</button><button class="b leger" data-vide>Effacer</button></div><details class="entrees"' + (lu.e ? ' open' : '') + '><summary>Entrées pour input()</summary><textarea class="saisie mono" rows="3" spellcheck="false" autocomplete="off" aria-label="Entrées, une par ligne" placeholder="Une réponse par ligne"></textarea></details></div><div class="b-d" aria-live="polite"><p class="petit">Le résultat s\'affiche ici. Maj + Entrée pour exécuter.</p></div></div></div>';
+    app.innerHTML = '<div class="page large"><header class="page-t"><h1>Brouillon</h1><p>Un Python libre pour essayer des choses. Rien n\'est noté.</p></header><div class="defi"></div><div class="brouillon"><div class="b-g"><div class="rangee"><button class="b plein" data-go>' + ico('lance') + 'Exécuter</button><button class="b" data-stop>' + ico('stop') + 'Arrêter</button><button class="b leger" data-vide>Effacer</button></div><details class="entrees"' + (lu.e ? ' open' : '') + '><summary>Entrées pour input()</summary><textarea class="saisie mono" rows="3" spellcheck="false" autocomplete="off" aria-label="Entrées, une par ligne" placeholder="Une réponse par ligne"></textarea></details></div><div class="b-d" aria-live="polite"><p class="petit">Le résultat s\'affiche ici. Maj + Entrée pour exécuter.</p></div></div></div>';
     const ent = $('.entrees textarea', app), s = $('.b-d', app);
     ent.value = lu.e || '';
-    const garde = () => localStorage.setItem(cle, JSON.stringify({ c: ed.valeur(), e: ent.value }));
-    const ed = Editeur.cree({ valeur: lu.c === undefined ? 'L = [3, 1, 4, 1, 5]\n\nfor x in L:\n    print(x, "au carré fait", x ** 2)\n' : lu.c, min: 14, label: 'Brouillon de code', change: garde, lance: () => go(), valide: () => go() });
+    const garde = () => localStorage.setItem(cle, JSON.stringify({ c: ed.valeur(), e: ent.value, mien: lu.mien }));
+    const ed = Editeur.cree({ valeur: lu.c === undefined ? 'L = [3, 1, 4, 1, 5]\n\nfor x in L:\n    print(x, "au carré fait", x ** 2)\n' : lu.c, min: 14, label: 'Brouillon de code', change: () => { lu.mien = true; garde(); }, lance: () => go(), valide: () => go() });
     $('.b-g', app).prepend(ed.el);
     ent.oninput = garde;
+    /* Une petite expérience proposée par Tôpe, à mettre dans le brouillon */
+    const defi = (h) => {
+      const [t, code] = Tope.info('brouillon').split(' :: ');
+      if (!code) return;
+      const e = elt(Tope.carte('<p>' + MD.ligne(t) + '</p><p class="rangee"><button type="button" class="b petit-b" data-essaie>Essayer ce code</button><button type="button" class="lien" data-suite>Une autre idée</button></p>', h, { classe: 'petite' }));
+      $('.defi', app).replaceChildren(e);
+      $('[data-suite]', e).onclick = () => { Son.joue('tope'); defi('content'); };
+      $('[data-essaie]', e).onclick = async () => {
+        if (ed.valeur().trim() && lu.mien !== false && !(await UI.confirme('Remplacer ton brouillon ?', '<p>Ce que tu as écrit sera remplacé par le code de Tôpe.</p>', 'Remplacer'))) return;
+        ed.pose(code.replace(/\\n/g, '\n')); lu.mien = false; garde(); go();
+      };
+    };
+    defi('repos');
     async function go() {
       garde();
       s.innerHTML = '<p class="petit">' + UI.attend(Python.etat() === 'pret' ? 'Exécution…' : 'Python se prépare…') + '</p>';
@@ -31,6 +45,22 @@
   };
 
   /* ==================== Progression ==================== */
+  function motProgres(t, serie, rate) {
+    if (!t[1]) return 'Tout est encore à creuser. Un exercice suffit pour commencer ta série.';
+    const haut = Contenu.ORDRE.filter((m) => Moteur.mod(m).niv >= 4).length;
+    if (serie >= 3) return serie + ' jours de suite. C\'est la régularité qui fait les bonnes notes, pas les nuits blanches.';
+    if (rate.length >= 3) return 'Tu as ' + rate.length + ' exercices à refaire. Prends-en deux aujourd\'hui : ce sont eux qui te feront monter.';
+    if (haut) return haut + ' module' + UI.s(haut) + ' au niveau 4 ou plus. Va te mesurer à un problème de concours.';
+    return 'Ton prochain module conseillé : <a href="#/module/' + Moteur.conseil() + '">' + esc(Contenu.mods[Moteur.conseil()].titre) + '</a>.';
+  }
+  /* Un mot à l'ouverture, selon la journée. Jamais pendant une séance. */
+  P.bonjour = function () {
+    if (!Compte.uid() || !/^#?\/?$/.test(location.hash)) return;
+    const h = new Date().getHours(), serie = Donnees.serie(), fait = Donnees.somme(Donnees.jour())[1], n = Compte.pseudo();
+    if (!Donnees.total()[1]) return Tope.bulle('Salut ' + n.replace(/[*_`$=[\]]/g, '') + ' ! Moi, c\'est **Tôpe**. Coche un module, et on creuse ensemble. Une question ? Je suis là, en bas.', { duree: 12000 });
+    if (h >= 23 || h < 5) return Tope.bulle('Il est tard. Ce que tu apprends maintenant, c\'est le sommeil qui le range. Une fiche, et au lit.', { h: 'dort' });
+    if (serie >= 2 && !fait) return Tope.bulle('Ta série est à ' + serie + ' jours. Un seul exercice aujourd\'hui et elle continue.');
+  };
   P.progres = function (app) {
     const j = Moteur.joueur(), t = Donnees.total(), serie = Donnees.serie(), rate = Moteur.ratees();
     const jours = [];
@@ -38,7 +68,7 @@
     d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * 11);
     for (let i = 0; i < 84; i++) { const k = Donnees.jour(d); jours.push([k, Donnees.somme(k)[1], d > new Date(), d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })]); d.setDate(d.getDate() + 1); }
     const notes = Donnees.d.ds.slice(-12);
-    app.innerHTML = '<div class="page"><header class="page-t"><h1>Ta progression</h1></header>' +
+    app.innerHTML = '<div class="page"><header class="page-t"><h1>Ta progression</h1></header>' + Tope.carte('<p>' + motProgres(t, serie, rate) + '</p>', t[1] ? 'content' : 'salut') +
       '<div class="rang"><div><p class="surtitre">Niveau ' + j.niv + '</p><p class="rang-n">' + esc(j.rang) + '</p><div class="jauge"><i style="width:' + (100 * (j.xp - j.bas) / (j.haut - j.bas)) + '%"></i></div><p class="petit">' + j.xp + ' XP, encore ' + (j.haut - j.xp) + ' pour le niveau ' + (j.niv + 1) + '</p></div><dl><div><dt>Série</dt><dd>' + serie + ' jour' + UI.s(serie) + '</dd></div><div><dt>Exercices</dt><dd>' + t[1] + '</dd></div><div><dt>Questions</dt><dd>' + t[2] + '</dd></div></dl></div>' +
       '<section><h2>Les 12 dernières semaines</h2><div class="semaines" role="img" aria-label="Exercices par jour sur 12 semaines">' + jours.map(([k, n, fut, nom]) => '<i class="' + (fut ? 'fut' : n === 0 ? '' : n < 3 ? 'a' : n < 6 ? 'b' : 'c') + '" title="' + esc(nom) + ' : ' + n + ' exercice' + UI.s(n) + '"></i>').join('') + '</div></section>' +
       '<section><h2>Modules</h2><ul class="liste">' + Contenu.ORDRE.filter((m) => Contenu.mods[m]).map((m) => { const e = Moteur.exosDe(m), ok = e.filter((x) => (Donnees.d.exos[x.id] || {}).mieux >= 0.8).length; return '<li><a href="#/module/' + m + '"><span class="l-t">' + esc(Contenu.mods[m].titre) + '</span><span class="l-q">' + ok + ' sur ' + e.length + ' exercices</span>' + P.pastilles(m) + '</a></li>'; }).join('') + '</ul></section>' +
@@ -54,13 +84,14 @@
     const seg = (k, v, l) => '<span class="segment" role="radiogroup">' + l.map(([x, n]) => '<button role="radio" aria-checked="' + (x === v) + '" data-seg="' + k + '" data-v="' + x + '">' + n + '</button>').join('') + '</span>';
     const etat = { ok: 'Ta progression est sauvegardée en ligne.', envoi: 'Synchronisation…', horsligne: 'Hors ligne : tout est gardé sur cet appareil et sera envoyé plus tard.', serveur: E.erreur, erreur: E.erreur, arret: E.essai ? 'Mode essai local.' : '' }[E.statut];
     app.innerHTML = '<div class="page reglages"><header class="page-t"><h1>Réglages</h1></header>' +
-      '<section id="ia"><h2>Correcteur IA</h2><p>L\'IA explique tes erreurs, corrige les réponses rédigées, donne des indices et invente des exercices. Chacun utilise sa propre clé gratuite, qu\'aucun autre utilisateur ne peut voir.</p><div class="cles"></div>' +
+      '<section id="ia"><h2>L\'IA de Tôpe</h2><p>Avec une IA, Tôpe répond à tes questions, explique tes erreurs, corrige les réponses rédigées, donne des indices et invente des exercices. Chacun utilise sa propre clé gratuite, qu\'aucun autre utilisateur ne peut voir.</p><div class="cles"></div>' +
       '<form class="ajout"><label class="champ"><span>Colle ta clé ici</span><input type="password" autocomplete="off" spellcheck="false" data-cle placeholder="AIza… , gsk_… , sk-or-…"></label><label class="champ"><span>Fournisseur</span><select data-f><option value="">Reconnu tout seul</option>' + Object.entries(IA.FOURNISSEURS).map(([k, f]) => '<option value="' + k + '">' + f.nom + '</option>').join('') + '</select></label><button class="b plein">Connecter</button><p class="champ-err" role="alert"></p></form>' +
       '<div class="suit">' + inter('iaSuit', 'Retrouver ma clé sur mes autres appareils', '&nbsp;') + '</div>' +
       '<h3>Où trouver une clé gratuite</h3><ul class="fourn">' + Object.values(IA.FOURNISSEURS).map((f) => '<li><a href="' + f.lien + '" target="_blank" rel="noopener noreferrer">' + f.nom + '</a>' + (f.conseil ? ' <span class="etq">Conseillé</span>' : '') + '<p>' + f.note + '</p></li>').join('') + '</ul><p class="petit">Les offres gratuites peuvent réutiliser ce que tu envoies pour améliorer leurs modèles : n\'écris rien de personnel dans tes réponses. Avec deux clés, Khôde passe à la seconde quand la première est à sa limite.</p>' +
-      '<div class="ligne-r"><b>Quand l\'IA commente ton code</b>' + seg('iaAuto', r.iaAuto, [['toujours', 'Toujours'], ['erreur', 'Si c\'est faux'], ['demande', 'À la demande']]) + '</div></section>' +
+      '<div class="ligne-r"><b>Quand Tôpe commente ton code</b>' + seg('iaAuto', r.iaAuto, [['toujours', 'Toujours'], ['erreur', 'Si c\'est faux'], ['demande', 'À la demande']]) + '</div></section>' +
       '<section><h2>Éditeur</h2><p>Aucune autocomplétion, jamais : c\'est toi qui écris.</p>' + inter('coloration', 'Colorer le code', 'Décoche pour écrire comme sur papier.') + inter('indentation', 'Décaler tout seul après « : »', 'Sans ça, tu fais toi-même tes espaces.') + '</section>' +
       '<section><h2>Affichage et rythme</h2><div class="ligne-r"><b>Thème</b>' + seg('theme', localStorage.getItem('khode:theme') || 'auto', [['auto', 'Automatique'], ['clair', 'Clair'], ['sombre', 'Sombre']]) + '</div><div class="ligne-r"><b>Objectif par jour</b>' + seg('objectif', r.objectif, [[1, '1'], [3, '3'], [5, '5'], [10, '10']]) + '</div></section>' +
+      '<section><h2>Tôpe et les sons</h2><div class="ligne-r"><b>Sons</b>' + seg('volume', r.volume, [[0, 'Coupés'], [1, 'Discrets'], [2, 'Normaux']]) + '</div>' + inter('tope', 'Tôpe parle sans qu\'on lui demande', 'Décoche pour ne plus avoir ses bulles ni ses infos dans les cours.') + '</section>' +
       '<section><h2>Compte</h2><p><strong>' + esc(Compte.pseudo()) + '</strong>, ' + esc(Compte.email()) + '</p><p class="petit" data-sync>' + esc(etat || '') + '</p><div class="rangee"><button class="b" data-s>Synchroniser</button><a class="b" href="' + Compte.LHE + '" target="_blank" rel="noopener">Gérer le compte</a><button class="b" data-out>Se déconnecter</button><button class="b leger rouge" data-raz>Effacer ma progression</button></div></section></div>';
 
     const cles = $('.cles', app);
@@ -93,8 +124,9 @@
     ditSuit();
     suit.onchange = () => { IA.suivre(suit.checked); rendCles(); ditSuit(); Compte.synchro(); };
     $$('[data-seg]', app).forEach((b) => { b.onclick = () => {
-      const k = b.dataset.seg, v = k === 'objectif' ? +b.dataset.v : b.dataset.v;
+      const k = b.dataset.seg, v = k === 'objectif' || k === 'volume' ? +b.dataset.v : b.dataset.v;
       if (k === 'theme') poseTheme(v); else Donnees.regle(k, v);
+      if (k === 'volume') Son.joue('juste');
       $$('[data-seg="' + k + '"]', app).forEach((x) => x.setAttribute('aria-checked', x === b));
     }; });
     $('[data-s]', app).onclick = async () => { await Compte.synchro(); Route.rafraichit(); };
@@ -116,7 +148,7 @@
     });
   };
 
-  /* ==================== Demander à l'IA ==================== */
+  /* ==================== Poser une question à Tôpe ==================== */
   let contexte = null, fil = [], volet = null;
   P.aide = function (ctx) {
     contexte = ctx;
@@ -124,17 +156,24 @@
     if (volet) { volet.remove(); volet = null; }
     let b = $('#demander');
     if (!ctx) { if (b) b.remove(); return; }
-    if (!b) { b = elt('<button id="demander" class="b">' + ico('bulle') + '<span>Demander à l\'IA</span></button>'); document.body.append(b); b.onclick = ouvre; }
+    if (!b) { b = elt('<button id="demander" class="b" aria-label="Poser une question à Tôpe"><span class="d-trou">' + Tope.svg('repos') + '</span><span class="d-txt"><span class="d-long">Poser une question </span><span class="d-a">à </span>Tôpe</span></button>'); document.body.append(b); b.onclick = ouvre; }
   };
   function ouvre() {
-    if (!IA.active()) { P.proposeIA(); return; }
+    Tope.tait();
     if (volet) { volet.remove(); volet = null; return; }
-    volet = elt('<aside class="volet" aria-label="Demander à l\'IA"><header><h2>Demander à l\'IA</h2><button class="b-ico" aria-label="Fermer">' + ico('croix') + '</button></header><div class="fil-ia" aria-live="polite"><p class="petit">Pose ta question sur ce que tu as sous les yeux. Elle t\'aide sans te donner la réponse.</p></div><form><textarea class="saisie" rows="2" aria-label="Ta question" placeholder="Pourquoi range(5) s\'arrête à 4 ?"></textarea><button class="b plein">Envoyer</button></form></aside>');
+    Son.joue('tope');
+    const avec = IA.active();
+    volet = elt('<aside class="volet" aria-label="Poser une question à Tôpe"><header><span class="v-trou">' + Tope.svg('salut') + '</span><h2>Tôpe</h2><button class="b-ico" aria-label="Fermer">' + ico('croix') + '</button></header><div class="fil-ia" aria-live="polite"><p class="petit">' + (avec ? 'Demande-moi ce que tu veux sur ce que tu as sous les yeux. Je t\'aide sans te donner la réponse.' : 'Pour te répondre, il me faut une IA. C\'est gratuit : tu crées une clé, tu la colles dans les réglages, et on discute. En attendant, je peux te raconter des choses.') + '</p></div>' + (avec ? '' : '<form class="v-sans"><a class="b plein" href="#/reglages">Donner une clé à Tôpe</a><button class="b" type="button" data-raconte>Raconte-moi quelque chose</button></form>') + '<form' + (avec ? '' : ' hidden') + '><textarea class="saisie" rows="2" aria-label="Ta question" placeholder="Pourquoi range(5) s\'arrête à 4 ?"></textarea><button class="b plein">Envoyer</button></form></aside>');
     document.body.append(volet);
-    const z = $('.fil-ia', volet), t = $('textarea', volet), f = $('form', volet);
+    const z = $('.fil-ia', volet), t = $('textarea', volet), f = $('form:last-of-type', volet), tete = $('.tope', volet);
     $('.b-ico', volet).onclick = ouvre;
     const bulle = (r, h) => { const e = elt('<div class="bulle ' + r + '">' + h + '</div>'); z.append(e); z.scrollTop = z.scrollHeight; return e; };
     fil.forEach((m) => bulle(m.role, MD.rendre(m.texte)));
+    if (!avec) {
+      const m = (/^#\/(?:module|cours|fiches)\/(\w+)/.exec(location.hash) || /^#\/exo\/(\w+)/.exec(location.hash) || [])[1];
+      $('[data-raconte]', volet).onclick = () => { Son.joue('tope'); Tope.change(tete, 'content'); bulle('ia', MD.rendre(Tope.info(m))); };
+      return;
+    }
     f.onsubmit = async (e) => {
       e.preventDefault();
       const q = t.value.trim();
@@ -143,7 +182,8 @@
       fil.push({ role: 'moi', texte: q });
       bulle('moi', MD.rendre(q));
       const r = bulle('ia', UI.attend(''));
-      try { const x = await IA.discute(contexte ? contexte() : '', fil.slice(-10)); fil.push({ role: 'ia', texte: x }); r.innerHTML = MD.rendre(x); $$('.essai', r).forEach((k) => k.replaceWith(elt('<pre class="code"><code>' + MD.colore(k.dataset.code) + '</code></pre>'))); } catch (x) { fil.pop(); r.innerHTML = '<p class="petit">' + esc(x.message) + '</p>'; }
+      tete.dataset.h = 'pense';
+      try { const x = await IA.discute(contexte ? contexte() : '', fil.slice(-10)); fil.push({ role: 'ia', texte: x }); r.innerHTML = MD.rendre(x); Son.joue('tope'); tete.dataset.h = 'content'; $$('.essai', r).forEach((k) => k.replaceWith(elt('<pre class="code"><code>' + MD.colore(k.dataset.code) + '</code></pre>'))); } catch (x) { fil.pop(); r.innerHTML = '<p class="petit">' + esc(x.message) + '</p>'; tete.dataset.h = 'triste'; }
       z.scrollTop = z.scrollHeight;
       delete f.dataset.o;
     };

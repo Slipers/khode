@@ -2,8 +2,8 @@
 (function () {
   const { ico, esc, $, $$, elt } = UI;
   const P = window.Pages;
-  let chrono = null;
-  P.quitte = () => { clearInterval(chrono); chrono = null; document.body.classList.remove('en-seance'); };
+  let chrono = null, veille = null;
+  P.quitte = () => { clearInterval(chrono); clearTimeout(veille); chrono = null; document.body.classList.remove('en-seance'); };
 
   /* ---------- Un exercice, question par question ---------- */
   P.rendExo = function (zone, ex, o) {
@@ -28,23 +28,30 @@
       }
       if (clos) return;
       clos = true;
+      clearTimeout(veille);
       const tot = ex.questions.reduce((a, q) => a + q.points, 0);
       const score = cases.reduce((a, c) => a + (c.R.note || 0) * c.q.points, 0) / tot;
       o.fini(score, pied, { secondes: (Date.now() - t0) / 1000, notes: cases.map((c) => c.R.note || 0), vif: k !== undefined });
       if (k !== undefined) setTimeout(() => pied.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 200);
     }
     etat();
+    /* Deux minutes et demie sans rien écrire : Tôpe passe la tête, une fois */
+    let dit = false;
+    const guette = () => { clearTimeout(veille); if (dit || clos) return; veille = setTimeout(() => { if (!zone.isConnected || document.hidden || clos) return; dit = true; const c = cases.find((x) => !x.R.fini); Tope.bulle(c && c.q.indices.length > c.R.indices ? 'Bloqué ? La question ' + (cases.indexOf(c) + 1) + ' a un indice. Le prendre coûte moins cher qu\'abandonner.' : 'Bloqué ? Déroule le code à la main sur un tout petit exemple. Ou pose-moi une question.', { h: 'pense' }); }, 150000); };
+    ['keydown', 'pointerdown'].forEach((n) => zone.addEventListener(n, guette));
+    guette();
     if (!refait) { const p = cases.find((c) => !c.R.fini); if (p && matchMedia('(min-width:800px)').matches && cases[0] === p) p.focus(); }
     P.aide(() => 'Exercice « ' + ex.titre + ' » :\n' + ex.intro + '\n' + ex.questions.map((q, i) => (i + 1) + ') ' + q.enonce + (cases[i].R.v ? '\nRéponse actuelle de l\'élève :\n' + cases[i].R.v : '')).join('\n'));
     return cases;
   };
 
-  const bilan = (r, ex, score) => {
+  const bilan = (r, ex, score, vif) => {
     const M = Contenu.mods[ex.mod], mieux = r.apres > r.avant, moins = r.apres < r.avant;
-    return '<div class="bilan ' + (score >= 0.8 ? 'juste' : score >= 0.5 ? 'moyen' : 'faux') + '"><p class="manus">' + (score >= 0.95 ? 'Très bien' : score >= 0.8 ? 'Bien' : score >= 0.5 ? 'Encore un effort' : 'À retravailler') + '</p><div><p><strong>+' + r.xp + ' XP</strong></p><p>' +
-      (mieux ? esc(M.titre) + ' : tu passes au niveau ' + r.apres + '.' : moins ? esc(M.titre) + ' : on redescend au niveau ' + r.apres + ' pour consolider.' : score >= 0.8 ? 'Encore une réussite comme celle-ci pour monter de niveau.' : 'Tu restes au niveau ' + r.apres + ' : le prochain exercice sera du même genre.') + '</p></div>' + Pages.pastilles(ex.mod) + '</div>';
+    if (vif) Son.joue(mieux ? 'niveau' : score >= 0.8 ? 'reussi' : score >= 0.5 ? 'moyen' : 'faux', 420);
+    return '<div class="bilan ' + (score >= 0.8 ? 'juste' : score >= 0.5 ? 'moyen' : 'faux') + '">' + Tope.svg(mieux ? 'fete' : Tope.humeur(score)) + '<p class="manus">' + (score >= 0.95 ? 'Très bien' : score >= 0.8 ? 'Bien' : score >= 0.5 ? 'Encore un effort' : 'À retravailler') + '</p><div><p><strong>+' + r.xp + ' XP</strong></p><p>' +
+      (mieux ? esc(M.titre) + ' : tu passes au niveau ' + r.apres + '.' : moins ? esc(M.titre) + ' : on redescend au niveau ' + r.apres + ' pour consolider.' : score >= 0.8 ? 'Encore une réussite comme celle-ci pour monter de niveau.' : 'Tu restes au niveau ' + r.apres + ' : le prochain exercice sera du même genre.') + '</p><p class="mot">' + esc(Tope.mot(score)) + '</p></div>' + Pages.pastilles(ex.mod) + '</div>';
   };
-  P.feteBadges = (l) => (l || []).forEach((b) => UI.toast('Badge obtenu : ' + b.nom, 'juste'));
+  P.feteBadges = (l) => (l || []).forEach((b, i) => { UI.toast('Badge obtenu : ' + b.nom, 'juste'); Son.joue('badge', 1250 + i * 500); });
 
   /* Exercice choisi dans la liste d'un module */
   P.exo = function (app, id) {
@@ -59,7 +66,7 @@
       fini: (score, pied, i) => {
         let h = '';
         if (i.vif) {
-          if (ex.genre) { const r = Moteur.noteDS({ ex: ex.id, titre: ex.titre, genre: ex.genre, mods: ex.mods, note: score * 20, libre: true, n: ex.questions.length, s: i.secondes }); h = '<div class="bilan juste"><p class="manus">' + UI.nombre(score * 20) + '/20</p><div><p><strong>+' + r.xp + ' XP</strong></p></div></div>'; P.feteBadges(r.badges); } else { const r = Moteur.resultat(ex, score); h = bilan(r, ex, score); P.feteBadges(r.badges); }
+          if (ex.genre) { const r = Moteur.noteDS({ ex: ex.id, titre: ex.titre, genre: ex.genre, mods: ex.mods, note: score * 20, libre: true, n: ex.questions.length, s: i.secondes }); h = '<div class="bilan juste"><p class="manus">' + UI.nombre(score * 20) + '/20</p><div><p><strong>+' + r.xp + ' XP</strong></p></div></div>'; P.feteBadges(r.badges); } else { const r = Moteur.resultat(ex, score); h = bilan(r, ex, score, true); P.feteBadges(r.badges); }
         }
         pied.innerHTML = h + '<div class="rangee"><button class="b" data-r>' + ico('recommence') + 'Refaire</button><a class="b plein" href="' + retour + '">Terminer</a></div>';
         $('[data-r]', pied).onclick = () => { lance(true); scrollTo(0, 0); };
@@ -113,9 +120,10 @@
         neuf,
         passe: () => { s.passes = (s.passes || []).concat(ex.id); s.cur = null; va('exos'); },
         fini: (score, pied, i) => {
+          const vif = i.vif || !s.res;
           let r = s.res;
           if (i.vif || !r) { r = Moteur.resultat(ex, score); s.res = r; s.xp += r.xp; P.feteBadges(r.badges); r = s.res = { xp: r.xp, avant: r.avant, apres: r.apres }; sauve(); }
-          pied.innerHTML = bilan(r, ex, score) + '<div class="rangee"></div>';
+          pied.innerHTML = bilan(r, ex, score, vif) + '<div class="rangee"></div>';
           const der = s.faits.length + 1 >= s.nb, b = elt('<button class="b plein">' + (der ? 'Continuer' : 'Exercice suivant') + ico('fleche') + '</button>');
           b.onclick = () => { s.faits.push({ id: ex.id, mod: ex.mod, niv: ex.niveau, score }); s.cur = null; s.res = null; va('exos'); };
           $('.rangee', pied).append(b);
@@ -128,7 +136,7 @@
     function finExos(vide) {
       const ok = s.faits.filter((f) => f.score >= 0.8).length;
       info.textContent = '';
-      z.innerHTML = '<div class="page"><header class="page-t"><h1>' + (vide && !s.faits.length ? 'Tu as fait le tour des exercices' : 'Entraînement terminé') + '</h1><p>' + (s.faits.length ? ok + ' réussi' + UI.s(ok) + ' sur ' + s.faits.length + '. ' : '') + (ok >= s.faits.length * 0.6 ? 'Tu es prêt pour le mini-DS.' : 'Tu peux encore t\'entraîner, ou tenter le mini-DS.') + '</p></header>' +
+      z.innerHTML = '<div class="page"><header class="page-t"><h1>' + (vide && !s.faits.length ? 'Tu as fait le tour des exercices' : 'Entraînement terminé') + '</h1><p>' + (s.faits.length ? ok + ' réussi' + UI.s(ok) + ' sur ' + s.faits.length + '. ' : '') + (ok >= s.faits.length * 0.6 ? 'Tu es prêt pour le mini-DS.' : 'Tu peux encore t\'entraîner, ou tenter le mini-DS.') + '</p></header>' + Tope.carteInfo(s.mods[Math.floor(Math.random() * s.mods.length)], { h: ok >= s.faits.length * 0.6 ? 'content' : 'repos', titre: 'Une pause ? Le savais-tu :' }) +
         '<ol class="liste">' + s.faits.map((f) => { const e = Moteur.exo(f.id); return e ? '<li><div><span class="l-niv">' + f.niv + '</span><span class="l-t">' + esc(e.titre) + '</span><span class="l-e ' + (f.score >= 0.8 ? 'juste' : f.score >= 0.5 ? 'moyen' : 'faux') + '">' + (f.score >= 0.8 ? 'réussi' : f.score >= 0.5 ? 'presque' : 'à revoir') + '</span></div></li>' : ''; }).join('') + '</ol>' +
         '<div class="rangee"><button class="b plein" data-ds>Passer au mini-DS' + ico('fleche') + '</button><button class="b" data-plus>Encore 3 exercices</button><button class="b leger" data-ia>' + ico('plus') + 'Un exercice inédit (IA)</button></div></div>';
       $('[data-ds]', z).onclick = () => va('ds');
@@ -150,8 +158,8 @@
         return;
       }
       const d = Moteur.composeDS(s.mods, s.mods.length > 1 ? 40 : 30), parts = d.parts.map(Contenu.trouve);
-      z.innerHTML = '<div class="page"><header class="page-t"><h1>Mini-DS</h1><p>' + d.duree + ' minutes, noté sur 20. Aucun retour avant de rendre la copie : comme en vrai.</p></header><ul class="liste">' + parts.map((p) => '<li><div><span class="l-t">' + esc(p.titre) + '</span><span class="l-q">' + p.questions.length + ' questions</span></div></li>').join('') + '</ul><div class="rangee"><button class="b plein" data-go>' + ico('horloge') + 'Commencer, le temps tourne</button><button class="b leger" data-passe>Passer au problème' + ico('fleche') + '</button></div></div>';
-      $('[data-go]', z).onclick = () => { Donnees.copie({ cle: 'ds' + Date.now(), seance: s.id, parts: d.parts, duree: d.duree, debut: Date.now(), titre: 'Mini-DS : ' + s.mods.slice(0, 3).map((m) => Contenu.mods[m].titre).join(', ') + (s.mods.length > 3 ? '…' : ''), mods: s.mods, genre: 'ds' }); va('ds'); };
+      z.innerHTML = '<div class="page"><header class="page-t"><h1>Mini-DS</h1><p>' + d.duree + ' minutes, noté sur 20. Aucun retour avant de rendre la copie : comme en vrai.</p></header>' + Tope.carte('<p>Pendant le DS, je rentre dans mon trou et je me tais. Un conseil avant : lis tout le sujet, et commence par ce que tu sais faire.</p>', 'salut') + '<ul class="liste">' + parts.map((p) => '<li><div><span class="l-t">' + esc(p.titre) + '</span><span class="l-q">' + p.questions.length + ' questions</span></div></li>').join('') + '</ul><div class="rangee"><button class="b plein" data-go>' + ico('horloge') + 'Commencer, le temps tourne</button><button class="b leger" data-passe>Passer au problème' + ico('fleche') + '</button></div></div>';
+      $('[data-go]', z).onclick = () => { Son.joue('cloche'); Donnees.copie({ cle: 'ds' + Date.now(), seance: s.id, parts: d.parts, duree: d.duree, debut: Date.now(), titre: 'Mini-DS : ' + s.mods.slice(0, 3).map((m) => Contenu.mods[m].titre).join(', ') + (s.mods.length > 3 ? '…' : ''), mods: s.mods, genre: 'ds' }); va('ds'); };
       $('[data-passe]', z).onclick = () => va('probleme');
       return;
     }
@@ -161,7 +169,7 @@
       let pb = s.pb && Contenu.problemes[s.pb];
       if (!pb) {
         if (!l.length) return finir();
-        z.innerHTML = '<div class="page"><header class="page-t"><h1>Problème type concours</h1><p>Un sujet long qui mélange plusieurs notions. Il est corrigé question par question : prends ton temps.</p></header><ol class="liste">' + l.slice(0, 4).map((x, i) => '<li><a href="#" data-pb="' + esc(x.id) + '"><span class="l-t">' + esc(x.titre) + (i ? '' : ' <small>conseillé</small>') + '</span><span class="l-q">' + x.questions.length + ' questions, ' + x.duree + ' min</span></a></li>').join('') + '</ol><div class="rangee"><button class="b" data-fin>Terminer la séance</button></div></div>';
+        z.innerHTML = '<div class="page"><header class="page-t"><h1>Problème type concours</h1><p>Un sujet long qui mélange plusieurs notions. Il est corrigé question par question : prends ton temps.</p></header>' + Tope.carte('<p>Un problème de concours se mange par petits bouts. Si une question résiste, admets son résultat et passe à la suivante.</p>', 'repos') + '<ol class="liste">' + l.slice(0, 4).map((x, i) => '<li><a href="#" data-pb="' + esc(x.id) + '"><span class="l-t">' + esc(x.titre) + (i ? '' : ' <small>conseillé</small>') + '</span><span class="l-q">' + x.questions.length + ' questions, ' + x.duree + ' min</span></a></li>').join('') + '</ol><div class="rangee"><button class="b" data-fin>Terminer la séance</button></div></div>';
         $$('[data-pb]', z).forEach((a) => { a.onclick = (e) => { e.preventDefault(); s.pb = a.dataset.pb; const r = Donnees.reponses(s.pb); s.neuf = Contenu.problemes[s.pb].questions.every((q, i) => r[i] && r[i].fini); va('probleme'); }; });
         $('[data-fin]', z).onclick = finir;
         return;
@@ -189,7 +197,7 @@
     if (s.etape === 'fin') {
       const revoir = [...new Set(s.faits.filter((f) => f.score < 0.6).map((f) => f.id))].map(Moteur.exo).filter(Boolean);
       const der = Contenu.ORDRE.indexOf(s.mods[s.mods.length - 1]), suiv = Contenu.ORDRE.slice(der + 1).concat(Contenu.ORDRE).find((m) => Moteur.mod(m).niv < 3 && !s.mods.includes(m)) || Moteur.conseil();
-      z.innerHTML = '<div class="page fin"><header class="page-t"><h1>Séance terminée</h1></header><div class="chiffres"><div><b>+' + s.xp + '</b><span>XP</span></div>' + (s.bilan.n ? '<div><b>' + s.bilan.ok + '/' + s.bilan.n + '</b><span>exercices réussis</span></div>' : '') + (s.bilan.note !== null ? '<div><b class="manus rouge">' + UI.nombre(s.bilan.note) + '/20</b><span>au mini-DS</span></div>' : '') + '</div>' +
+      z.innerHTML = '<div class="page fin"><header class="page-t"><h1>Séance terminée</h1></header>' + Tope.carte('<p>' + (s.bilan.note !== null && s.bilan.note >= 14 ? 'Beau travail. ' : '') + (revoir.length ? 'Avant demain, refais « ' + esc(revoir[0].titre) + ' » sans regarder le corrigé. C\'est ce qui te fera le plus progresser.' : 'Rien à revoir. Reviens demain : un peu chaque jour vaut mieux que tout le dimanche soir.') + '</p>', revoir.length ? 'salut' : 'fete') + '<div class="chiffres"><div><b>+' + s.xp + '</b><span>XP</span></div>' + (s.bilan.n ? '<div><b>' + s.bilan.ok + '/' + s.bilan.n + '</b><span>exercices réussis</span></div>' : '') + (s.bilan.note !== null ? '<div><b class="manus rouge">' + UI.nombre(s.bilan.note) + '/20</b><span>au mini-DS</span></div>' : '') + '</div>' +
         '<section><h2>Où tu en es</h2><ul class="liste">' + s.mods.map((m) => '<li><a href="#/module/' + m + '"><span class="l-t">' + esc(Contenu.mods[m].titre) + '</span>' + P.pastilles(m) + '</a></li>').join('') + '</ul></section>' +
         (revoir.length ? '<section><h2>À refaire</h2><ul class="liste">' + revoir.map((e) => '<li><a href="#/exo/' + encodeURIComponent(e.id) + '"><span class="l-niv">' + e.niveau + '</span><span class="l-t">' + esc(e.titre) + '</span></a></li>').join('') + '</ul></section>' : '') +
         '<div class="rangee"><button class="b plein" data-s>Continuer avec : ' + esc(Contenu.mods[suiv].titre) + ico('fleche') + '</button><button class="b" data-m>Refaire une séance identique</button><a class="b leger" href="#/">Choisir autre chose</a></div></div>';
@@ -222,7 +230,7 @@
       const r = (fin - Date.now()) / 1000;
       montre.textContent = r >= 0 ? UI.duree(r) : '+' + UI.duree(-r);
       montre.parentElement.classList.toggle('presse', r < 300);
-      if (r < 0 && !prevenu) { prevenu = true; UI.toast('Temps écoulé. Termine ta ligne et rends ta copie.'); }
+      if (r < 0 && !prevenu) { prevenu = true; Son.joue('cloche'); UI.toast('Temps écoulé. Termine ta ligne et rends ta copie.'); }
     };
     clearInterval(chrono);
     tic();
@@ -232,6 +240,7 @@
       const f = compte();
       if (f < N && !(await UI.confirme('Rendre la copie ?', '<p>' + (N - f) + ' question' + UI.s(N - f) + ' sans réponse.</p>', 'Rendre'))) return;
       encours = true;
+      Son.joue('papier');
       clearInterval(chrono);
       cases.forEach((x) => { if (x.ed) x.R.v = x.ed.valeur(); });
       const t = await corrigeCopie(z, c, parts, cases);
@@ -242,7 +251,7 @@
 
   async function corrigeCopie(z, c, parts, cases) {
     const ia = IA.active();
-    z.innerHTML = '<div class="page attente-ds"><h1>Correction en cours</h1><p></p><div class="jauge"><i></i></div></div>';
+    z.innerHTML = '<div class="page attente-ds">' + Tope.svg('pense') + '<h1>Tôpe corrige ta copie</h1><p></p><div class="jauge"><i></i></div></div>';
     const det = [];
     let pts = 0, tot = 0, n = 0;
     for (const p of parts) {
@@ -264,18 +273,29 @@
     const note = 20 * pts / tot, s = (Date.now() - c.debut) / 1000;
     const r = Moteur.noteDS({ cle: c.cle, parts: c.parts, ex: c.parts.length === 1 ? c.parts[0] : '', titre: c.titre, genre: c.genre, mods: c.mods, duree: c.duree, note, det, n: det.length, s });
     P.feteBadges(r.badges);
+    Son.joue(note >= 14 ? 'niveau' : note >= 10 ? 'reussi' : 'moyen', 350);
     Donnees.copie(null);
     return Donnees.d.ds[Donnees.d.ds.length - 1].t;
   }
   const allege = (r) => { if (!r) return r; const c = JSON.parse(JSON.stringify(r)); delete c.images; if (c.lignes) c.lignes = c.lignes.slice(0, 12); if (c.sortie) c.sortie = c.sortie.slice(0, 800); return c; };
 
   /* ---------- Copie corrigée ---------- */
+  /* Tôpe commente la copie à partir de ce qu'elle contient vraiment */
+  function motCopie(d) {
+    const N = d.det.length, vides = d.det.filter((x) => x.vide).length, attente = d.det.filter((x) => x.attente).length, presque = d.det.filter((x) => !x.vide && x.note > 0 && x.note < 0.8).length;
+    if (attente) return 'Il me reste ' + attente + ' réponse' + UI.s(attente) + ' rédigée' + UI.s(attente) + ' à noter : compare avec la réponse type et dis-moi. Ta note va bouger.';
+    if (vides >= N * 0.4) return vides + ' questions sans réponse : c\'est là que sont tes points. Même incomplète, une réponse rapporte souvent quelque chose.';
+    if (presque >= 2) return presque + ' réponses étaient presque justes. Regarde les tests en rouge : il manque souvent un seul cas.';
+    if (d.note >= 16) return 'Voilà une copie que j\'accrocherais dans ma galerie.';
+    if (d.note >= 12) return 'C\'est solide. Refais demain les questions ratées, sans le corrigé.';
+    return 'On ne s\'arrête pas à la note. Choisis une seule question ratée, comprends-la à fond, et refais-la.';
+  }
   P.rendCopie = function (z, t, boutons) {
     const d = Donnees.d.ds.find((x) => x.t === t);
     if (!d || !d.det) { z.innerHTML = '<div class="page"><p>Cette copie n\'est plus disponible.</p><a class="b" href="#/ds">DS et problèmes</a></div>'; return; }
     const parts = partsDe(d);
     const mention = d.note >= 18 ? 'Excellent' : d.note >= 16 ? 'Très bien' : d.note >= 14 ? 'Bien' : d.note >= 12 ? 'Assez bien' : d.note >= 10 ? 'Passable, à consolider' : 'À reprendre';
-    z.innerHTML = '<article class="feuille copie seyes"><header class="exo-t ds-t"><div><p class="surtitre">Copie corrigée · rendue en ' + UI.duree(d.s || 0) + '</p><h1>' + esc(d.titre) + '</h1><p class="manus rouge mention">' + mention + '</p></div><div class="ds-note" aria-label="Note : ' + UI.nombre(d.note) + ' sur 20"><span class="manus rouge">' + UI.nombre(d.note) + '</span><small>/20</small></div></header><div class="ds-c"></div><footer class="exo-f"><div class="rangee">' + (boutons || '<a class="b plein" href="#/ds">DS et problèmes</a>') + '</div></footer></article>';
+    z.innerHTML = '<article class="feuille copie seyes"><header class="exo-t ds-t"><div><p class="surtitre">Copie corrigée · rendue en ' + UI.duree(d.s || 0) + '</p><h1>' + esc(d.titre) + '</h1><p class="manus rouge mention">' + mention + '</p></div><div class="ds-note" aria-label="Note : ' + UI.nombre(d.note) + ' sur 20"><span class="manus rouge">' + UI.nombre(d.note) + '</span><small>/20</small></div></header>' + Tope.carte('<p>' + motCopie(d) + '</p>', d.note >= 16 ? 'fete' : d.note >= 12 ? 'content' : d.note >= 8 ? 'pense' : 'triste') + '<div class="ds-c"></div><footer class="exo-f"><div class="rangee">' + (boutons || '<a class="b plein" href="#/ds">DS et problèmes</a>') + '</div></footer></article>';
     const corps = $('.ds-c', z);
     let n = 0;
     parts.forEach((p, k) => {
@@ -304,7 +324,7 @@
   };
   P.ds = function (app) {
     const c = Donnees.copie(), hist = Donnees.d.ds.filter((d) => d.det).slice(-8).reverse();
-    app.innerHTML = '<div class="page"><header class="page-t"><h1>DS et problèmes</h1><p>Des sujets entiers, chronométrés et notés, ou corrigés au fur et à mesure.</p></header>' +
+    app.innerHTML = '<div class="page"><header class="page-t"><h1>DS et problèmes</h1><p>Des sujets entiers, chronométrés et notés, ou corrigés au fur et à mesure.</p></header>' + (hist.length ? '' : Tope.carte('<p>Premier DS ? Prends « Interro de vocabulaire » : 15 minutes, et tu verras comment je note.</p>', 'salut', { classe: 'petite' })) +
       (c ? '<div class="carte reprise"><h2>DS en cours</h2><p>' + esc(c.titre) + '</p><a class="b plein" href="' + (c.seance ? '#/seance' : '#/ds/en-cours') + '">Reprendre' + ico('fleche') + '</a></div>' : '') +
       '<section><h2>Composer un DS</h2><p>Coche des modules sur le <a href="#/">parcours</a>, ou prends ceux-ci : ' + (Donnees.reglages().choix || []).map((m) => Contenu.mods[m] && esc(Contenu.mods[m].titre)).filter(Boolean).join(', ') + '</p><div class="rangee">' + [20, 40, 60].map((n) => '<button class="b" data-d="' + n + '">' + n + ' minutes</button>').join('') + '</div></section>' +
       '<section><h2>Mini-DS</h2><ol class="liste">' + Object.values(Contenu.ds).map(P.ligneSujet).join('') + '</ol></section><section><h2>Problèmes type concours</h2><ol class="liste">' + Object.values(Contenu.problemes).map(P.ligneSujet).join('') + '</ol></section>' +

@@ -12,7 +12,8 @@
       '<h1>L\'info de prépa,<br>copie après copie.</h1>' +
       '<p class="pub-txt">Choisis tes modules. Lis le cours ou saute-le. Écris du vrai Python, corrigé tout de suite, de plus en plus dur à mesure que tu réussis.</p>' +
       '<div class="demo" aria-hidden="true"><div class="demo-marge"><span class="q-num">2</span><span class="manus rouge">presque</span></div><div class="demo-code"><pre><code>' +
-      MD.colore('def maximum(L):\n    m = 0\n    for x in L:\n        if x > m:\n            m = x\n    return m') + '</code></pre><p class="manus rouge">et si L = [-3, -1] ?</p></div></div></section>' +
+      MD.colore('def maximum(L):\n    m = 0\n    for x in L:\n        if x > m:\n            m = x\n    return m') + '</code></pre><p class="manus rouge">et si L = [-3, -1] ?</p></div></div>' +
+      Tope.carte('<p>Moi, c\'est <strong>Tôpe</strong>. Je corrige tes copies, et je sais des trucs. Clique sur moi.</p>', 'salut', { mod: 'general' }).replace('Une autre', 'Raconte') + '</section>' +
       '<section class="porte"><div class="porte-cadre"></div></section></div>';
     const z = $('.porte-cadre', app);
     const champ = (id, nom, type, auto) => '<label class="champ"><span>' + nom + '</span><input id="' + id + '" type="' + type + '" autocomplete="' + auto + '" required></label>';
@@ -94,6 +95,7 @@
       }).join('') + '</div><aside class="cote"><div class="cote-in"></div></aside></div>';
 
     const cote = $('.cote-in', app);
+    let coin = '';
     function rendCote() {
       const l = [...sel].sort((a, b) => Contenu.ORDRE.indexOf(a) - Contenu.ORDRE.indexOf(b));
       const nb = Donnees.reglages().nbExos || 5;
@@ -103,12 +105,14 @@
         '<ol class="suite"><li>Cours <small>tu peux le passer</small></li><li><span>Exercices</span> <span class="segment" role="radiogroup" aria-label="Nombre d\'exercices">' + [3, 5, 8, 12].map((n) => '<button role="radio" aria-checked="' + (n === nb) + '" data-nb="' + n + '">' + n + '</button>').join('') + '</span></li><li>Mini-DS noté</li><li>Problème type concours</li></ol>' +
         '<button class="b plein large go"' + (l.length ? '' : ' disabled') + '>Commencer' + ico('fleche') + '</button></div>' +
         '<div class="carte jour"><h2>Aujourd\'hui</h2><div class="batons" aria-hidden="true">' + Array.from({ length: Math.max(obj, Math.min(auj[1], 12)) }, (_, i) => '<i class="' + (i < auj[1] ? 'p' : '') + '"></i>').join('') + '</div><p>' + (auj[1] >= obj ? 'Objectif atteint : ' + auj[1] + ' exercice' + UI.s(auj[1]) + '.' : auj[1] + ' exercice' + UI.s(auj[1]) + ' sur ' + obj + '.') + '</p></div>' +
-        (IA.active() ? '' : '<a class="carte ia-c" href="#/reglages"><h2>Brancher un correcteur IA</h2><p>Gratuit, avec ta propre clé. Sans IA, les tests et les corrigés marchent quand même.</p></a>');
+        (coin = coin || Tope.carteInfo(l[0] || 'general')) +
+        (IA.active() ? '' : '<a class="carte ia-c" href="#/reglages"><h2>Donner une IA à Tôpe</h2><p>Avec ta propre clé gratuite, il répond à tes questions et commente ton code.</p></a>');
       $$('[data-x]', cote).forEach((b) => { b.onclick = () => bascule(b.dataset.x, false); });
       $$('[data-nb]', cote).forEach((b) => { b.onclick = () => { Donnees.regle('nbExos', +b.dataset.nb); rendCote(); $('[data-nb="' + b.dataset.nb + '"]', cote).focus(); }; });
       $('.go', cote).onclick = async () => {
         if (enCours && !(await UI.confirme('Commencer une nouvelle séance ?', '<p>Elle remplacera la séance en cours. Tes exercices déjà faits restent enregistrés.</p>', 'Commencer'))) return;
         Moteur.creeSeance(l, { nb });
+        Son.joue('depart');
         Route.va('#/seance');
       };
       let bar = $('.barre-go', app);
@@ -123,6 +127,7 @@
       if (on) sel.add(id); else sel.delete(id);
       const i = $('[data-mod="' + id + '"] input', app);
       if (i) i.checked = on;
+      Son.joue(on ? 'coche' : 'decoche');
       Donnees.regle('choix', [...sel]);
       rendCote(); chaps();
     }
@@ -145,7 +150,7 @@
       '<section><h2>Exercices</h2><ol class="liste">' + exos.slice().sort((a, b) => a.niveau - b.niveau).map((e) => {
         const r = Donnees.d.exos[e.id];
         return '<li><a href="#/exo/' + encodeURIComponent(e.id) + '"><span class="l-niv" title="Niveau ' + e.niveau + '">' + e.niveau + '</span><span class="l-t">' + esc(e.titre) + (e.ia ? ' <small>créé par l\'IA</small>' : '') + (e.source ? ' <small>TP de cours</small>' : '') + '</span><span class="l-q">' + e.questions.length + ' question' + UI.s(e.questions.length) + '</span><span class="l-e ' + (!r ? '' : r.mieux >= 0.8 ? 'juste' : 'moyen') + '">' + (!r ? '' : r.mieux >= 0.8 ? 'réussi' : 'à revoir') + '</span></a></li>';
-      }).join('') + '</ol><button class="b" data-ia>' + ico('plus') + 'Créer un exercice inédit avec l\'IA</button></section>' +
+      }).join('') + '</ol><button class="b" data-ia>' + ico('plus') + 'Demander un exercice inédit à Tôpe</button></section>' +
       (sujets.length ? '<section><h2>DS et problèmes</h2><ol class="liste">' + sujets.map((x) => P.ligneSujet(x)).join('') + '</ol></section>' : '') +
       (suiv && Contenu.mods[suiv] ? '<p class="suivant">Ensuite : <a href="#/module/' + suiv + '">' + esc(Contenu.mods[suiv].titre) + '</a></p>' : '') + '</div>';
     $('[data-go]', app).onclick = () => { Moteur.creeSeance([id], { nb: Donnees.reglages().nbExos || 5 }); Route.va('#/seance'); };
@@ -155,11 +160,11 @@
     if (!IA.active()) { P.proposeIA(); return null; }
     const t = bt.innerHTML;
     bt.disabled = true;
-    bt.innerHTML = UI.attend('L\'IA écrit, Python vérifie…');
+    bt.innerHTML = UI.attend('Tôpe écrit, Python vérifie…');
     try { return await IA.genere(mod, niv, Moteur.exosDe(mod).map((e) => e.titre)); } catch (e) { UI.toast(e.message, 'faux'); return null; } finally { bt.disabled = false; bt.innerHTML = t; }
   };
-  P.proposeIA = () => UI.fenetre({ titre: 'Il faut connecter une IA', html: '<p>C\'est gratuit : tu crées une clé chez Google, Groq, Mistral ou OpenRouter, et tu la colles dans les réglages. Tu la retrouves ensuite sur tous tes appareils.</p>', boutons: [{ nom: 'Plus tard' }, { nom: 'Ouvrir les réglages', genre: 'plein', fait: () => { Route.va('#/reglages'); } }] });
-  P.introuvable = (app) => { app.innerHTML = '<div class="page"><header class="page-t"><h1>Page introuvable</h1><p>Ce lien ne mène nulle part.</p></header><a class="b plein" href="#/">Revenir au parcours</a></div>'; };
+  P.proposeIA = () => UI.fenetre({ titre: 'Tôpe a besoin d\'une clé', html: Tope.carte('<p>Pour ça, il me faut une IA.</p>', 'pense', { classe: 'petite' }) + '<p>C\'est gratuit : tu crées une clé chez Google, Groq, Mistral ou OpenRouter, et tu la colles dans les réglages. Tu la retrouves ensuite sur tous tes appareils.</p>', boutons: [{ nom: 'Plus tard' }, { nom: 'Ouvrir les réglages', genre: 'plein', fait: () => { Route.va('#/reglages'); } }] });
+  P.introuvable = (app) => { app.innerHTML = '<div class="page"><header class="page-t"><h1>Page introuvable</h1></header>' + Tope.carte('<p>J\'ai creusé partout : ce lien ne mène nulle part.</p>', 'surpris') + '<a class="b plein" href="#/">Revenir au parcours</a></div>'; };
 
   /* ==================== Cours ==================== */
   P.rendCours = function (zone, id, o) {
@@ -178,6 +183,11 @@
       });
       c.append(e);
     });
+    if (Tope.parle()) {
+      const secs = $$('.sec', c);
+      if (secs.length > 3) secs[Math.floor(secs.length / 2) - 1].append(elt(Tope.carteInfo(id, { classe: 'petite' })));
+      c.append(elt(Tope.carteInfo(id, { classe: 'petite', titre: 'Avant de partir', h: 'content' })));
+    }
     P.essais(c);
     $$('[data-s]', zone).forEach((a) => { a.onclick = (ev) => { ev.preventDefault(); $('#s' + a.dataset.s, zone).scrollIntoView({ behavior: 'smooth' }); }; });
     if (o.passe) $('[data-passe]', zone).onclick = o.passe;
@@ -231,6 +241,6 @@
       $('[data-p]', app).onclick = () => window.print();
       return;
     }
-    app.innerHTML = '<div class="page"><header class="page-t"><h1>Fiches</h1><p>L\'essentiel de chaque module sur une page, à relire avant une interro.</p></header>' + Contenu.CHAPITRES.map((c) => '<section><h2>' + esc(c.nom) + '</h2><ul class="liste">' + c.mods.filter((m) => Contenu.mods[m]).map((m) => '<li><a href="#/fiches/' + m + '"><span class="l-t">' + esc(Contenu.mods[m].titre) + '</span><span class="l-q">' + esc(Contenu.mods[m].court) + '</span></a></li>').join('') + '</ul></section>').join('') + '</div>';
+    app.innerHTML = '<div class="page"><header class="page-t"><h1>Fiches</h1><p>L\'essentiel de chaque module sur une page, à relire avant une interro.</p></header>' + Tope.carte('<p>Cache la fiche avec ta main et récite-la. Relire donne l\'impression de savoir, réciter le prouve.</p>', 'repos', { classe: 'petite' }) + Contenu.CHAPITRES.map((c) => '<section><h2>' + esc(c.nom) + '</h2><ul class="liste">' + c.mods.filter((m) => Contenu.mods[m]).map((m) => '<li><a href="#/fiches/' + m + '"><span class="l-t">' + esc(Contenu.mods[m].titre) + '</span><span class="l-q">' + esc(Contenu.mods[m].court) + '</span></a></li>').join('') + '</ul></section>').join('') + '</div>';
   };
 })();

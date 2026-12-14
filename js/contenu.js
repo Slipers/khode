@@ -145,9 +145,9 @@
     p.ds.forEach((e) => { C.ds[e.id] = e; });
     p.problemes.forEach((e) => { C.problemes[e.id] = e; });
   };
-  C.charge = async (v) => {
+  C.charge = async (v, pas) => {
     const noms = ORDRE.concat(['sujets']);
-    const textes = await Promise.all(noms.map((n) => fetch('content/' + n + '.txt?v=' + v).then((r) => { if (r.status === 404) { console.warn('Contenu absent : ' + n); return ''; } if (!r.ok) throw new Error(n + ' : ' + r.status); return r.text(); })));
+    const textes = await Promise.all(noms.map((n) => fetch('content/' + n + '.txt?v=' + v).then((r) => { if (r.status === 404) { console.warn('Contenu absent : ' + n); return ''; } if (!r.ok) throw new Error(n + ' : ' + r.status); return r.text(); }).then((t) => { if (pas) pas(); return t; })));
     textes.forEach((t) => C.ajoute(lire(t)));
   };
   C.trouve = (id) => C.exos[id] || C.ds[id] || C.problemes[id] || null;

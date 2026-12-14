@@ -13,18 +13,22 @@
   <link rel="preload" href="vendor/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
   <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/tope.css">
   <script src="js/theme.js"></script>
 </head>
 <body>
+  <div id="charge" role="status"><p class="charge">Ouverture de Khôde…</p></div>
+  <script src="js/tope.js"></script>
   <a class="saut" href="#app">Aller au contenu</a>
   <header id="barre" hidden></header>
-  <main id="app" tabindex="-1"><p class="charge">Ouverture de Khôde…</p></main>
+  <main id="app" tabindex="-1"></main>
   <div id="toasts" role="status" aria-live="polite"></div>
   <script src="vendor/katex/katex.min.js"></script>
   <script src="vendor/supabase/supabase.js"></script>
   <script src="js/contenu.js"></script>
   <script src="js/md.js"></script>
   <script src="js/donnees.js"></script>
+  <script src="js/sons.js"></script>
   <script src="js/python.js"></script>
   <script src="js/editeur.js"></script>
   <script src="js/moteur.js"></script>

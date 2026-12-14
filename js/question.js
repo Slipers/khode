@@ -55,7 +55,7 @@
     });
   }
   function rendCommentaire(c) {
-    return '<div class="stylo"><h4>Le correcteur</h4>' + (c.resume ? MD.rendre(String(c.resume)) : '') +
+    return '<div class="stylo"><h4>' + Tope.svg('repos') + 'Tôpe</h4>' + (c.resume ? MD.rendre(String(c.resume)) : '') +
       ((c.lignes || []).length ? '<ul>' + c.lignes.slice(0, 5).map((l) => '<li><b>ligne ' + esc(l.n) + '</b> ' + MD.ligne(String(l.texte || '')) + '</li>').join('') + '</ul>' : '') +
       ((c.manque || []).length ? '<ul>' + c.manque.slice(0, 5).map((l) => '<li>' + MD.ligne(String(l)) + '</li>').join('') + '</ul>' : '') +
       (c.conseil ? '<p>' + MD.ligne(String(c.conseil)) + '</p>' : '') + '</div>';
@@ -168,6 +168,7 @@
     }
 
     /* ---------- Verdict et corrigé ---------- */
+    const sonne = (n) => Son.joue(n >= 0.8 ? 'juste' : n > 0.2 ? 'moyen' : 'faux');
     function marque(n, txt) {
       racine.classList.remove('juste', 'faux', 'moyen');
       if (n === null) { verdict.textContent = ''; return; }
@@ -186,7 +187,7 @@
     const repliable = (ouvert, titre) => elt('<details class="voir"' + (ouvert ? ' open' : '') + '><summary>' + (titre || 'Corrigé') + '</summary>' + corrigeHTML(true) + '</details>');
 
     async function demandeIA(res) {
-      const z = elt('<div><p class="petit">' + attend('L\'IA relit ta réponse…') + '</p></div>');
+      const z = elt('<div><p class="petit">' + attend('Tôpe relit ta réponse…') + '</p></div>');
       retour.append(z);
       try { R.com = await IA.corrigeCode(ex, q, String(R.v), res); z.innerHTML = rendCommentaire(R.com); garde(); } catch (e) { z.innerHTML = '<p class="petit">' + esc(e.message) + '</p>'; }
     }
@@ -208,7 +209,7 @@
       const deja = R.fini;
       if (!deja) R.essais++;
       marque(null);
-      patiente(q.type === 'texte' ? 'L\'IA lit ta réponse…' : 'Vérification…');
+      patiente(q.type === 'texte' ? 'Tôpe lit ta réponse…' : 'Vérification…');
 
       if (q.type === 'texte') {
         try {
@@ -216,6 +217,7 @@
           R.com = c;
           retour.innerHTML = rendCommentaire(c) + corrigeHTML();
           marque(c.note);
+          sonne(c.note);
           termine(c.note);
         } catch (e) { R.essais--; message(e.message); autoEval(); }
         occupe = false;
@@ -231,6 +233,8 @@
         retour.innerHTML = r.erreur ? rendErreur(r.erreur) : (r.ok ? '' : '<p class="contrainte">' + esc(r.remarque || '') + '</p><p class="petit">Ton résultat :</p>') + rendTable(r.colonnes, r.lignes) + (r.ok ? '' : '<p class="petit">Résultat attendu :</p>' + rendTable(r.attendu.colonnes, r.attendu.lignes, r.attendu.total));
       } else { if (r.sortie !== undefined) R.sortie = r.sortie; retour.innerHTML = ''; }
       marque(c.note);
+      sonne(c.note);
+      if (code && c.note < 1 && R.essais === 3 && mode === 'exo' && !o.libre) Tope.bulle(R.indices < q.indices.length ? 'Trois essais : c\'est le bon moment pour prendre l\'indice.' : 'Trois essais. Prends un exemple minuscule et écris la valeur de chaque variable, tour par tour.', { h: 'pense' });
 
       const reg = Donnees.reglages().iaAuto, ia = IA.active() && code;
       if (c.note === 1) {
@@ -249,7 +253,7 @@
       boutons();
     }
     function avisSurDemande(r) {
-      const b = elt('<button type="button" class="b leger">' + ico('bulle') + 'Avis de l\'IA</button>');
+      const b = elt('<button type="button" class="b leger">' + ico('bulle') + 'L\'avis de Tôpe</button>');
       b.onclick = () => { b.remove(); demandeIA(r); };
       retour.append(b);
     }
@@ -266,7 +270,7 @@
       const n = R.indices + 1;
       let t = q.indices[n - 1];
       if (!t) {
-        const z = elt('<p class="petit">' + attend('L\'IA prépare un indice…') + '</p>');
+        const z = elt('<p class="petit">' + attend('Tôpe cherche un indice…') + '</p>');
         retour.prepend(z);
         try { t = await IA.indice(ex, Object.assign({}, q, q.type === 'sortie' ? { enonce: q.enonce + '\n' + src } : {}), ed ? ed.valeur() : String(R.v || ''), n); } catch (e) { z.textContent = e.message; return; }
         z.remove();

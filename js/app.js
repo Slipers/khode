@@ -33,6 +33,7 @@
     if (!pret) return;
     Pages.quitte();
     Pages.aide(null);
+    Tope.tait();
     if (!Compte.uid()) {
       barre.hidden = true;
       document.body.classList.add('dehors');
@@ -44,6 +45,7 @@
     const r = PAGES.map(([re, f, n]) => [re.exec(h), f, n]).find((x) => x[0]);
     rendBarre(r ? r[2] : '');
     app.innerHTML = '';
+    Pages.aide(() => 'L\'élève est sur la page « ' + document.title.replace(' · Khôde', '') + ' » de Khôde, une application de cours et d\'exercices. Ses modules en cours : ' + (Contenu.ORDRE.filter((m) => Moteur.mod(m).t).map((m) => Contenu.mods[m].titre + ' (niveau ' + Moteur.mod(m).niv + ' sur 5)').join(', ') || 'aucun pour l\'instant') + '.');
     try { if (r) r[1](app, r[0]); else Pages.introuvable(app); } catch (e) { console.error(e); app.innerHTML = '<div class="page"><h1>Un problème est survenu</h1><p>' + esc(e.message) + '</p><a class="b plein" href="#/">Revenir au parcours</a></div>'; }
     if (!garde) { scrollTo(0, 0); if (courant !== null) app.focus({ preventScroll: true }); }
     courant = h;
@@ -64,16 +66,25 @@
     let m = null;
     Donnees.surSauve(() => { clearTimeout(m); m = setTimeout(() => { if (Compte.uid()) Route.barre(); }, 60); });
     try {
-      await Promise.all([Contenu.charge(VERSION), fetch('content/base.sql?v=' + VERSION).then((r) => r.text()).then((t) => { window.BASE_SQL = t; window.SCHEMA_SQL = Pages.litSchema(t); }), Compte.init()]);
+      Charge.total(Contenu.ORDRE.length + 4);
+      const texte = (f) => fetch('content/' + f + '?v=' + VERSION).then((r) => { if (!r.ok) throw new Error(f + ' : ' + r.status); return r.text(); }).then((t) => { Charge.pas(); return t; });
+      await Promise.all([
+        Contenu.charge(VERSION, Charge.pas),
+        texte('base.sql').then((t) => { window.BASE_SQL = t; window.SCHEMA_SQL = Pages.litSchema(t); }),
+        texte('tope.txt').then(Tope.pose, () => Charge.pas()),
+        Compte.init().then(Charge.pas),
+      ]);
     } catch (e) {
       console.error(e);
       app.innerHTML = '<div class="page"><h1>Khôde n\'a pas pu s\'ouvrir</h1><p>Le contenu ne s\'est pas chargé. Vérifie ta connexion, puis réessaie.</p><button class="b plein">Réessayer</button></div>';
       $('.b', app).onclick = () => location.reload();
+      Charge.fini(true);
       return;
     }
     pret = true;
     avant = Compte.uid();
     rend();
+    Charge.fini().then(() => Pages.bonjour());
     addEventListener('hashchange', () => { if (!/^#s\d+$/.test(location.hash)) rend(); });
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   }

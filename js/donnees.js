@@ -2,7 +2,7 @@
    navigateur (une case par compte), puis synchronisées par compte.js. */
 (function () {
   const NEUF = () => ({ v: 1, mods: {}, exos: {}, jours: {}, ds: [], rep: {}, gen: {}, ia: {}, badges: {}, seance: null, copie: null, reglages: {}, t: {} });
-  const DEFAUT = { theme: 'auto', coloration: true, indentation: true, objectif: 3, iaAuto: 'toujours', iaSuit: true, sons: false };
+  const DEFAUT = { theme: 'auto', coloration: true, indentation: true, objectif: 3, iaAuto: 'toujours', iaSuit: true, volume: 2, tope: true };
   let qui = null, D = NEUF();
   const suivi = new Set();
   const appareil = (() => { let a = localStorage.getItem('khode:appareil'); if (!a) { a = Math.random().toString(36).slice(2, 8); localStorage.setItem('khode:appareil', a); } return a; })();

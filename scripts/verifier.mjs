@@ -99,5 +99,13 @@ for (const n of C.ORDRE.concat(['sujets'])) {
   }
   console.log(n.padEnd(14) + ' exos par niveau ' + niv.slice(1).join('/') + '  ds ' + p.ds.length + '  problèmes ' + p.problemes.length);
 }
+if (!seuls.length) {
+  const T = {}; let k = null;
+  fs.readFileSync(new URL('../content/tope.txt', import.meta.url), 'utf8').split(/\r?\n/).forEach((l) => { const m = /^%% (\w+)/.exec(l); if (m) T[k = m[1]] = []; else if (k && /^- /.test(l)) T[k].push(l.slice(2)); });
+  for (const m of C.ORDRE.concat('general', 'brouillon')) if ((T[m] || []).length < 4) rate('tope.txt ' + m, 'moins de 4 infos');
+  for (const m of Object.keys(T)) if (!C.ORDRE.concat('general', 'brouillon').includes(m)) rate('tope.txt ' + m, 'module inconnu');
+  for (const l of T.brouillon || []) { const c = l.split(' :: ')[1]; const r = c && appel('executer', { code: c.replace(/\\n/g, '\n'), fourni: '' }); if (!r || r.erreur || (!r.sortie && !r.images.length)) rate('tope.txt brouillon', l.slice(0, 60) + ' → ' + JSON.stringify(r && r.erreur)); else if (bavard) console.log(r.sortie.slice(0, 300)); }
+  console.log('Tôpe'.padEnd(14) + ' ' + Object.values(T).flat().length + ' infos');
+}
 console.log((faux ? faux + ' problème(s)' : 'Tout est bon') + ' : ' + ids.size + ' sujets, ' + nq + ' questions, ' + nc + ' exemples de cours exécutés');
 process.exit(faux ? 1 : 0);

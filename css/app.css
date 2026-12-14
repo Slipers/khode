@@ -430,7 +430,7 @@ input.saisie { max-width: 420px; }
   .etapes { padding: 4px 6px; gap: 2px; } .etapes ol { margin: 0; overflow-x: auto; } .etapes button { padding: 8px 7px; font-size: .92rem; } .etapes li + li::before { width: 8px; } .etapes-i { display: none; }
   .ds-t { flex-direction: column-reverse; align-items: flex-start; gap: 12px; } .ds-note { height: 66px; }
   .deux, .fourn, .ajout { grid-template-columns: 1fr; } .cle { flex-wrap: wrap; }
-  #demander { left: 12px; bottom: 12px; padding: 10px; min-width: 46px; } #demander span { display: none; }
+  #demander { left: 12px; bottom: 12px; }
   .editeur { grid-template-columns: 34px minmax(0, 1fr); font-size: 16px; } .e-num { padding-right: 7px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }

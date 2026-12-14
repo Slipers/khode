@@ -1,0 +1,127 @@
+/* Tôpe, l'écran d'ouverture et les bulles. */
+:root { --t-poil: #474c86; --t-ventre: #7177b6; --t-trait: #15193b; --t-rose: #f59bb1; --t-ongle: #fff3ea; --t-verre: #fff; --t-rouge: #d8334a; --t-jaune: #f3cf2d; }
+[data-theme=sombre] { --t-poil: #7a82cc; --t-ventre: #a6adec; --t-trait: #10142b; --t-rose: #f7a6ba; --t-verre: #f3f5ff; --t-rouge: #ff6478; --t-jaune: #ffe75a; }
+
+.tope { display: block; width: 96px; height: auto; overflow: visible; flex: none; }
+.tope text { animation: t-ronfle 2.4s infinite; } .tope text:last-child { animation-delay: .5s; }
+/* Ce qui se montre selon l'humeur */
+.tope .b-ouvre, .tope .b-triste, .tope .b-o, .tope .y-rit, .tope .y-dort, .tope .t-sourcils, .tope .t-fete, .tope .t-z { display: none; }
+.tope:is([data-h=content], [data-h=fete]) :is(.y-rit, .b-ouvre) { display: inline; } .tope:is([data-h=content], [data-h=fete]) :is(.y-ouverts, .b-sourit) { display: none; }
+.tope[data-h=fete] .t-fete { display: inline; }
+.tope[data-h=salut] .b-ouvre { display: inline; } .tope[data-h=salut] .b-sourit { display: none; }
+.tope[data-h=triste] :is(.b-triste, .t-sourcils) { display: inline; } .tope[data-h=triste] .b-sourit { display: none; }
+.tope:is([data-h=pense], [data-h=surpris]) .b-o { display: inline; } .tope:is([data-h=pense], [data-h=surpris]) .b-sourit { display: none; }
+.tope[data-h=dort] :is(.y-dort, .t-z, .b-o) { display: inline; } .tope[data-h=dort] :is(.y-ouverts, .b-sourit) { display: none; }
+
+/* Mouvements. Les origines sont dans le repère du dessin (120 × 124). */
+.tope .t-tout { transform-origin: 60px 124px; animation: t-souffle 3.600s ease-in-out infinite; }
+.tope .t-clin { transform-origin: 60px 61px; animation: t-clin 5.200s infinite; }
+.tope .t-nez { transform-origin: 60px 76px; animation: t-renifle 6.500s infinite; }
+.tope .t-chapeau { transform-origin: 60px 33px; transform: rotate(-5deg); }
+.tope .t-patte.d { transform-origin: 101px 122px; } .tope .t-patte.g { transform-origin: 19px 122px; }
+.tope[data-h=salut] .t-patte.d { animation: t-salue 1s ease-in-out 3; }
+.tope[data-h=content] .t-tout { animation: t-saute .5s ease-out 2; } .tope[data-h=content] .t-chapeau { animation: t-coiffe .5s ease-out 2; }
+.tope[data-h=fete] .t-tout { animation: t-saute .55s ease-out 4; } .tope[data-h=fete] .t-chapeau { animation: t-coiffe .55s ease-out 4; }
+.tope[data-h=fete] .t-fete { transform-origin: 60px 50px; animation: t-eclat .7s ease-out; }
+.tope[data-h=fete] .t-patte.g { transform: translateY(-26px) rotate(8deg); } .tope[data-h=fete] .t-patte.d { transform: translateY(-26px) rotate(-8deg); }
+.tope[data-h=triste] .t-tete { transform: translateY(4px) rotate(-3deg); transform-origin: 60px 100px; } .tope[data-h=triste] .t-chapeau { transform: translateY(7px) rotate(-14deg); }
+.tope[data-h=pense] .t-clin { animation: t-cherche 3.200s ease-in-out infinite; } .tope[data-h=pense] .t-patte.d { transform: translate(-27px, -5px) rotate(-38deg); }
+.tope[data-h=dort] .t-tout { animation-duration: 5s; } .tope[data-h=dort] .t-chapeau { transform: translateY(5px) rotate(-13deg); }
+.tope[data-h=creuse] .t-patte { animation: t-creuse .34s ease-in-out infinite alternate; } .tope[data-h=creuse] .t-patte.d { animation-delay: -.34s; }
+.tope[data-h=creuse] .t-tete, .tope[data-h=creuse] .t-chapeau { animation: t-hoche .34s ease-in-out infinite alternate; }
+@keyframes t-souffle { 50% { transform: scaleY(1.022) scaleX(.994); } }
+@keyframes t-clin { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.06); } }
+@keyframes t-renifle { 0%, 88%, 100% { transform: none; } 91%, 97% { transform: translateY(-1.800px) scale(1.06); } 94% { transform: translateY(.6px); } }
+@keyframes t-salue { 0%, 100% { transform: translateY(-30px) rotate(0); } 25% { transform: translateY(-34px) rotate(20deg); } 75% { transform: translateY(-34px) rotate(-16deg); } }
+@keyframes t-saute { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.06, .9); } 50% { transform: translateY(-13px) scale(.97, 1.05); } 85% { transform: scale(1.04, .94); } }
+@keyframes t-coiffe { 0%, 100% { transform: rotate(-5deg); } 55% { transform: translateY(-15px) rotate(9deg); } }
+@keyframes t-eclat { from { transform: scale(.4); opacity: 0; } }
+@keyframes t-cherche { 0%, 100% { transform: translate(2.500px, -4px); } 45%, 55% { transform: translate(-5px, -4px); } }
+@keyframes t-creuse { from { transform: translateY(3px); } to { transform: translateY(-15px); } }
+@keyframes t-hoche { from { transform: rotate(-3deg); } to { transform: translateY(-2px) rotate(3deg); } }
+@keyframes t-ronfle { 0% { opacity: 0; transform: translate(-6px, 8px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(5px, -7px); } }
+
+/* ---------- Tôpe et sa bulle, dans une page ---------- */
+.tope-dit { display: flex; align-items: flex-end; gap: 16px; margin: 30px 0; }
+.tope-tap { border: 0; background: none; padding: 0; flex: none; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
+.tope-tap[tabindex] { cursor: default; }
+.tope-dit[data-mod] .tope-tap:hover .t-chapeau { transform: translateY(-5px) rotate(4deg); transition: transform .18s; }
+.dit { position: relative; flex: 0 1 auto; min-width: 0; max-width: 60ch; background: var(--feuille); border: 1.5px solid var(--ligne); border-radius: 16px 16px 16px 4px; padding: 13px 17px; margin-bottom: 14px; }
+.dit p { margin: 0; } .dit-t { font-weight: 700; margin-bottom: 3px !important; } .dit-a { font-size: .92rem; margin-top: 4px; min-height: 30px; }
+.dit-c.neuf { animation: t-mot .28s ease-out; }
+@keyframes t-mot { from { opacity: 0; transform: translateY(5px); } }
+.feuille .dit { background: var(--creux); }
+.cote-in .tope-dit { flex-direction: column-reverse; align-items: flex-start; gap: 4px; margin: 4px 0 0; }
+.cote-in .dit { margin: 0; border-radius: 16px 16px 16px 16px; width: 100%; } .cote-in .tope { width: 104px; margin-left: 18px; }
+.cote-in .dit::after { content: ''; position: absolute; left: 54px; bottom: -8.500px; width: 14px; height: 14px; background: inherit; border: solid var(--ligne); border-width: 0 1.500px 1.500px 0; transform: rotate(45deg); }
+.tope-dit.petite .tope { width: 74px; } .tope-dit.petite { margin: 18px 0; }
+.bilan .tope { width: 84px; align-self: flex-end; margin: -22px 0 -6px; } .bilan .mot { color: var(--encre2); }
+
+/* ---------- Le bouton, en bas à gauche ---------- */
+#demander { padding-left: 16px; border-radius: 14px; }
+.d-trou { position: absolute; left: 16px; bottom: calc(100% + 1px); width: 104px; height: 80px; overflow: hidden; pointer-events: none; }
+.d-trou .tope { width: 84px; margin: 12px auto 0; transform: translateY(9px); transition: transform .3s cubic-bezier(.3, 1.5, .5, 1); }
+#demander:hover .d-trou .tope, #demander:focus-visible .d-trou .tope { transform: translateY(-2px); }
+.tope-bulle { position: fixed; left: 20px; bottom: 152px; z-index: 18; width: min(330px, calc(100vw - 40px)); display: flex; align-items: flex-start; gap: 4px; padding: 14px 6px 14px 17px; background: var(--feuille); border: 1.5px solid var(--ligne); border-radius: 16px; box-shadow: var(--ombre); animation: t-mot .25s ease-out; }
+.tope-bulle p { margin: 0; flex: 1; } .tope-bulle .b-ico { width: 34px; height: 34px; margin-top: -6px; flex: none; }
+.tope-bulle::after { content: ''; position: absolute; left: 60px; bottom: -8.500px; width: 14px; height: 14px; background: inherit; border: solid var(--ligne); border-width: 0 1.500px 1.500px 0; transform: rotate(45deg); }
+
+/* ---------- Volet ---------- */
+.volet form[hidden] { display: none; }
+.volet header { align-items: flex-end; padding-top: 14px; padding-bottom: 0; } .volet header h2 { flex: 1; align-self: center; padding: 0 4px 14px 12px; } .volet header .tope { width: 66px; margin-bottom: -1.500px; } .volet header .b-ico { align-self: center; margin-bottom: 14px; }
+.v-trou { height: 62px; overflow: hidden; }
+.stylo h4 { display: flex; align-items: center; gap: 8px; } .stylo h4 .tope { width: 34px; }
+
+/* ---------- Connexion ---------- */
+.pub .tope-dit { margin: 26px 0 0; max-width: 520px; position: relative; } .pub .tope { width: 118px; } .pub .dit { margin-bottom: 26px; }
+
+/* ---------- Écran d'ouverture ---------- */
+#charge { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--feuille); color: var(--encre);
+  background-image: linear-gradient(var(--ligne2) 1px, transparent 1px); background-size: 100% 32px; transition: transform .55s cubic-bezier(.7, 0, .3, 1); }
+#charge::before { content: ''; position: absolute; inset: 0 auto 0 clamp(22px, 9vw, 140px); width: 2px; background: var(--marge); }
+#charge::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 26px; background: linear-gradient(rgba(15, 20, 50, .22), transparent); }
+body:has(#charge:not(.parti)) { overflow: hidden; }
+#charge.parti { transform: translateY(calc(-100% - 30px)); pointer-events: none; }
+.ch { width: min(520px, 76vw); margin-left: clamp(22px, 5vw, 60px); position: relative; }
+.ch-t { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 78px; }
+.ch .logo { font-size: clamp(2.600rem, 2rem + 4vw, 4.400rem); line-height: 1; background: var(--feuille); padding-right: 14px; }
+.ch .ds-note { width: 118px; height: 84px; } .ch .ds-note .manus { font-size: 1.800rem; font-variant-numeric: tabular-nums; }
+/* La terre, et la galerie qui avance */
+.ch-terre { --x: calc(var(--p, 0) * (100% - 64px)); position: relative; height: 50px; border-radius: 8px 8px 16px 16px; background: var(--bleu-p); box-shadow: inset 0 3px 0 var(--bleu); }
+.ch-trou { position: absolute; left: 0; top: 3px; bottom: 9px; width: calc(var(--p, 0) * (100% - 64px) + 46px); border-radius: 4px 20px 20px 14px; background: var(--bleu); opacity: .9; }
+.ch-tope { position: absolute; left: calc(var(--p, 0) * (100% - 64px) - 18px); bottom: 18px; width: 100px; }
+.ch-tope .tope { width: 100px; }
+.ch-tope b { position: absolute; right: 2px; bottom: 16px; width: 8px; height: 8px; border-radius: 3px; background: var(--bleu); animation: t-terre .68s linear infinite; }
+.ch-tope b:nth-of-type(2) { animation-delay: -.2s; width: 6px; height: 6px; --dx: 34px; --dy: -34px; } .ch-tope b:nth-of-type(3) { animation-delay: -.36s; --dx: 12px; --dy: -50px; } .ch-tope b:nth-of-type(4) { animation-delay: -.52s; width: 5px; height: 5px; --dx: 44px; --dy: -20px; }
+@keyframes t-terre { 0% { transform: none; opacity: 1; } 55% { transform: translate(var(--dx, 24px), var(--dy, -44px)) rotate(120deg); opacity: 1; } 100% { transform: translate(calc(var(--dx, 24px) * 1.5), 6px) rotate(240deg); opacity: 0; } }
+.ch-tope:has([data-h=fete]) b { display: none; }
+.ch-dit { margin: 16px 0 0; color: var(--encre2); font-weight: 600; background: var(--feuille); width: fit-content; padding-right: 10px; }
+
+@media (max-width: 980px) { body:has(.barre-go) #demander { bottom: 78px; } body:has(.barre-go) .tope-bulle { bottom: 210px; } .cote-in .tope-dit { flex-direction: row; align-items: flex-end; } .cote-in .dit { margin-bottom: 14px; width: auto; } .cote-in .dit::after { display: none; } .cote-in .tope { margin-left: 0; width: 84px; } }
+@media (max-width: 640px) {
+  /* Sur téléphone, il ne reste que la tête de Tôpe, dans un rond */
+  #demander { width: 58px; height: 58px; padding: 0; border-radius: 50%; overflow: hidden; } #demander .d-txt { display: none; }
+  .d-trou { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; border-radius: 50%; } .d-trou .tope { width: 50px; margin-top: 9px; transform: none; }
+  .tope-bulle { left: 12px; bottom: 82px; } .tope-bulle::after { left: 22px; }
+  .tope-dit { gap: 10px; } .tope-dit .tope { width: 74px; } .dit { padding: 11px 14px; }
+  .bilan .tope { width: 66px; margin-top: 0; } .ch-t { margin-bottom: 70px; } .ch .ds-note { width: 92px; height: 70px; }
+}
+@media print { .tope-dit, .tope-bulle, #charge { display: none !important; } }
+.dit .rangee { margin: 8px 0 0; }
+.exo-f { scroll-margin-bottom: 100px; }
+/* Hors du parcours, le bouton ne doit pas cacher la copie : phrase sur deux
+   lignes sur un ordinateur, « Tôpe » seul sur un écran étroit, et tout se
+   déplie quand on s'en approche */
+@media (min-width: 641px) and (max-width: 1420px) {
+  body:not(:has(.parcours)) #demander { left: 12px; min-width: 92px; }
+  body:not(:has(.parcours)) .d-trou { left: -5px; }
+  body:not(:has(.parcours)) .tope-bulle { left: 12px; }
+  body:not(:has(.parcours)) .tope-bulle::after { left: 40px; }
+}
+@media (min-width: 1180px) and (max-width: 1420px) {
+  body:not(:has(.parcours)) #demander { padding: 8px 11px; font-size: .84rem; line-height: 1.3; text-align: left; }
+  body:not(:has(.parcours)) .d-long { display: block; }
+}
+@media (min-width: 641px) and (max-width: 1179px) {
+  body:not(:has(.parcours)) #demander:not(:hover, :focus-visible) :is(.d-long, .d-a) { display: none; }
+}
