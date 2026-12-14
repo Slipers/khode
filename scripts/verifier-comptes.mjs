@@ -39,7 +39,7 @@ async function ouvre(S, stock, uid = 'u1') {
     location: { hostname: 'slipers.github.io', origin: 'https://slipers.github.io', pathname: '/khode/', hash: '', search: '' },
     document: { hidden: false, addEventListener() {}, body: { classList: { contains: () => false } } },
     addEventListener() {}, UI: { toast() {} },
-    fetch: async () => (T.refus ? { ok: false, status: 429, json: async () => T.refus() } : { ok: true, json: async () => (T.reponse ? T.reponse() : { models: [{ name: 'models/gemini-9.0-flash-lite', supportedGenerationMethods: ['generateContent'] }], data: [{ id: 'llama-3-70b:free' }] }) }),
+    fetch: async () => (T.refus ? { ok: false, status: T.code || 429, json: async () => T.refus() } : { ok: true, json: async () => (T.reponse ? T.reponse() : { models: [{ name: 'models/gemini-9.0-flash-lite', supportedGenerationMethods: ['generateContent'] }], data: [{ id: 'llama-3-70b:free' }] }) }),
   };
   g.window = g;
   g.Route = { rafraichit() {} };
@@ -106,6 +106,13 @@ const essais = {
     A.refus = () => { appels++; return { error: { message: 'Quota exceeded', details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', quotaValue: '42' }] }] } }; };
     for (let i = 0; i < 2; i++) await assert.rejects(A.IA.discute('', [{ role: 'moi', texte: '?' }]), /du jour sont finies. Elles reviennent à (\d+ h|minuit)/);
     assert.equal(appels, 1); const c = A.IA.credits(); assert.deepEqual([c.reste, c.max], [0, 42]);
+  },
+  async 'une IA surchargée un instant répond à la question suivante'() {
+    S = serveur(); const A = await ouvre(S, {}); await A.IA.ajoute('AIzaA', 'gemini');
+    A.code = 503; A.refus = () => ({ error: { message: 'overloaded' } });
+    await assert.rejects(A.IA.discute('', [{ role: 'moi', texte: '?' }]), /débordée/);
+    A.refus = null; A.reponse = () => ({ candidates: [{ content: { parts: [{ text: 'oui' }] } }] });
+    assert.equal(await A.IA.discute('', [{ role: 'moi', texte: '?' }]), 'oui');
   },
   async 'OpenRouter donne le compte exact'() {
     S = serveur(); const A = await ouvre(S, {}); await A.IA.ajoute('sk-or-X', 'openrouter');

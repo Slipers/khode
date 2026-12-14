@@ -78,7 +78,8 @@
     try { const j = await r.json(); brut = JSON.stringify(j); m = (j.error && (j.error.message || j.error)) || j.message || ''; } catch (e) { /* pas de détail */ }
     if (r.status === 429) throw new ErreurIA('Limite gratuite atteinte pour le moment.', 'limite', limiteJour(brut));
     if (r.status === 401 || r.status === 403 || (r.status === 400 && /api.?key/i.test(m))) throw new ErreurIA('Clé refusée : vérifie qu\'elle est complète et active.', 'cle');
-    throw new ErreurIA('L\'IA a renvoyé une erreur (' + r.status + '). ' + String(m).slice(0, 160), r.status === 404 || r.status >= 500 || r.status === 400 ? 'modele' : 'autre');
+    if (r.status >= 500) throw new ErreurIA('L\'IA est débordée en ce moment. Réessaie dans quelques secondes.', 'charge');
+    throw new ErreurIA('L\'IA a renvoyé une erreur (' + r.status + '). ' + String(m).slice(0, 160), r.status === 404 || r.status === 400 ? 'modele' : 'autre');
   }
 
   /* ---------- Crédits : combien de demandes il reste aujourd'hui ----------
@@ -243,16 +244,17 @@
     const l = lire();
     if (!l.length) throw new ErreurIA('Aucune clé d\'IA n\'est connectée.', 'sans');
     let derniere = null, jour = null;
-    for (const k of l) {
+    /* Au second tour, on retente même un modèle mis au repos : rien d'autre n'est disponible */
+    for (let tour = 0; tour < 2 && !derniere; tour++) for (const k of l) {
       for (const m of listeModeles(k)) {
         if (conso(k).fin[groupe(k.f, m)]) { jour = jour || k.f; continue; }
-        if ((repos.get(k.f + m) || 0) > Date.now()) continue;
+        if (!tour && (repos.get(k.f + m) || 0) > Date.now()) continue;
         try { const r = await unAppel(k, m, sys, msgs, o); compte1(k, m); return r; } catch (e) {
           derniere = e;
           if (e.jour) { epuise(k, m, e.jour); jour = jour || k.f; continue; }
           if (e.genre === 'reseau') throw e;
           if (e.genre === 'cle') break;
-          repos.set(k.f + m, Date.now() + (e.genre === 'limite' ? 60000 : 300000));
+          repos.set(k.f + m, Date.now() + ({ limite: 60000, charge: 15000 }[e.genre] || 300000));
         }
       }
     }

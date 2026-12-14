@@ -162,6 +162,13 @@
 
   /* ==================== Poser une question à Tôpe ==================== */
   let contexte = null, fil = [], volet = null;
+  /* Une page redessinée sur place (synchronisation) ne ferme pas la discussion :
+     on met le volet de côté, puis on le rend si la page a encore droit à Tôpe. */
+  P.gardeVolet = function () {
+    const v = volet, f = fil;
+    volet = null;
+    return () => { if (contexte) { if (volet) volet.remove(); volet = v; fil = f; } else if (v) v.remove(); };
+  };
   P.aide = function (ctx) {
     contexte = ctx;
     fil = [];
@@ -172,13 +179,18 @@
   };
   function ouvre() {
     Tope.tait();
-    if (volet) { volet.remove(); volet = null; return; }
-    Son.joue('tope');
     const avec = IA.active();
+    if (volet && !volet.hidden) { volet.hidden = true; const b = $('#demander'); if (b) b.focus(); return; }
+    Son.joue('tope');
+    if (volet && volet.dataset.ia === String(avec)) { volet.hidden = false; const z = $('.fil-ia', volet); z.scrollTop = z.scrollHeight; if (avec) $('textarea', volet).focus(); return; }
+    if (volet) { volet.remove(); volet = null; }
     volet = elt('<aside class="volet" aria-label="Poser une question à Tôpe"><header><span class="v-trou">' + Tope.svg('salut') + '</span><h2>Tôpe</h2><button class="b-ico" aria-label="Fermer">' + ico('croix') + '</button></header><div class="fil-ia" aria-live="polite"><p class="petit">' + (avec ? 'Demande-moi ce que tu veux sur ce que tu as sous les yeux. Je t\'aide sans te donner la réponse.' : 'Pour te répondre, il me faut une IA. C\'est gratuit : tu crées une clé, tu la colles dans les réglages, et on discute. En attendant, je peux te raconter des choses.') + '</p></div>' + (avec ? '' : '<form class="v-sans"><a class="b plein" href="#/reglages">Donner une clé à Tôpe</a><button class="b" type="button" data-raconte>Raconte-moi quelque chose</button></form>') + '<form' + (avec ? '' : ' hidden') + '><textarea class="saisie" rows="2" aria-label="Ta question" placeholder="Pourquoi range(5) s\'arrête à 4 ?"></textarea><button class="b plein">Envoyer</button><a class="petit v-reste" href="#/reglages"></a></form></aside>');
-    const reste = () => { const c = IA.credits(); $('.v-reste', volet).textContent = c.cles.length ? (c.large ? IA.resteTexte() : 'Il te reste ' + IA.resteTexte() + ' aujourd\'hui') : ''; };
+    volet.dataset.ia = avec;
+    const v = volet, sien = fil;
+    v.onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); ouvre(); } };
+    const reste = () => { const c = IA.credits(); $('.v-reste', v).textContent = c.cles.length ? (c.large ? IA.resteTexte() : 'Il te reste ' + IA.resteTexte() + ' aujourd\'hui') : ''; };
     reste();
-    if (avec) { const v = volet; IA.actualise().then(() => { if (volet === v) reste(); }); }
+    if (avec) IA.actualise().then(reste);
     document.body.append(volet);
     const z = $('.fil-ia', volet), t = $('textarea', volet), f = $('form:last-of-type', volet), tete = $('.tope', volet);
     $('.b-ico', volet).onclick = ouvre;
@@ -194,13 +206,13 @@
       const q = t.value.trim();
       if (!q || f.dataset.o) return;
       f.dataset.o = '1'; t.value = '';
-      fil.push({ role: 'moi', texte: q });
+      sien.push({ role: 'moi', texte: q });
       bulle('moi', MD.rendre(q));
       const r = bulle('ia', UI.attend(''));
       tete.dataset.h = 'pense';
-      try { const x = await IA.discute(contexte ? contexte() : '', fil.slice(-10)); fil.push({ role: 'ia', texte: x }); r.innerHTML = MD.rendre(x); Son.joue('tope'); tete.dataset.h = 'content'; $$('.essai', r).forEach((k) => k.replaceWith(elt('<pre class="code"><code>' + MD.colore(k.dataset.code) + '</code></pre>'))); } catch (x) { fil.pop(); r.innerHTML = '<p class="petit">' + esc(x.message) + '</p>'; tete.dataset.h = 'triste'; }
+      try { const x = await IA.discute(contexte ? contexte() : '', sien.slice(-9)); sien.push({ role: 'ia', texte: x }); r.innerHTML = MD.rendre(x); Son.joue('tope'); tete.dataset.h = 'content'; $$('.essai', r).forEach((k) => k.replaceWith(elt('<pre class="code"><code>' + MD.colore(k.dataset.code) + '</code></pre>'))); } catch (x) { sien.pop(); r.innerHTML = '<p class="petit">' + esc(x.message) + '</p>'; tete.dataset.h = 'triste'; if (!t.value) t.value = q; }
       z.scrollTop = z.scrollHeight;
-      if (volet) reste();
+      reste();
       delete f.dataset.o;
     };
     t.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };

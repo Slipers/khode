@@ -109,7 +109,7 @@
   function bulle(texte, o) {
     o = o || {};
     const b = document.getElementById('demander');
-    if (!b || (!o.force && !parle()) || document.querySelector('.volet, dialog[open]')) return;
+    if (!b || (!o.force && !parle()) || document.querySelector('.volet:not([hidden]), dialog[open]')) return;
     tait();
     ouverte = document.createElement('div');
     ouverte.className = 'tope-bulle';

@@ -67,7 +67,7 @@
       (dedans ? '<a class="b" href="#/">Mon parcours</a>' : '<a class="b" href="#/connexion">Se connecter</a>') + '</div></header>' +
 
       '<section class="v-haut" id="v-haut"><div class="v-in"><div class="v-scene"><div class="v-papiers" aria-hidden="true"><span class="v-p a"><code>for x in L:</code></span><span class="v-p b"><b class="manus rouge">18</b>/20</span><span class="v-p c"><code>L[-1]</code></span><span class="v-p d"><code>O(n log n)</code></span></div>' +
-      '<div class="v-trou"><i class="v-fosse"></i><button class="v-tope" type="button" aria-label="Tôpe, la taupe de Khôde : lui faire dire quelque chose">' + Tope.svg('creuse') + '</button><svg class="v-butte" viewBox="0 0 560 130" preserveAspectRatio="none" aria-hidden="true"><path d="M0 130C60 128 96 92 130 58c12-12 24-14 38-6 60 34 164 34 224 0 14-8 26-6 38 6 34 34 70 70 130 72z"/></svg><b></b><b></b><b></b><b></b><b></b></div>' +
+      '<div class="v-terrier"><i class="v-fosse"></i><button class="v-tope" type="button" aria-label="Tôpe, la taupe de Khôde : lui faire dire quelque chose">' + Tope.svg('creuse') + '</button><svg class="v-butte" viewBox="0 0 560 130" preserveAspectRatio="none" aria-hidden="true"><path d="M0 130C60 128 96 92 130 58c12-12 24-14 38-6 60 34 164 34 224 0 14-8 26-6 38 6 34 34 70 70 130 72z"/></svg><b></b><b></b><b></b><b></b><b></b></div>' +
       '<div class="v-bulle" role="status"><p></p></div></div>' +
       '<div class="v-titre"><h1>Code comme<br>au <mark>concours</mark>.</h1><p>Les cours, les exercices et les DS d\'informatique de prépa. Tu écris du vrai Python, et il est corrigé tout de suite.</p><div class="rangee">' + action + '<button class="b" data-vers="essai">' + (dedans ? 'Voir un exercice' : 'Essayer sans compte') + '</button></div></div></div></section>' +
 
@@ -96,7 +96,7 @@
     $$('[data-vers]', page).forEach((b) => { b.onclick = (e) => { e.preventDefault(); $('#v-' + b.dataset.vers, page).scrollIntoView({ behavior: calme() ? 'auto' : 'smooth', block: 'start' }); }; });
 
     /* ---------- Tôpe sort de terre, une fois l'écran d'ouverture parti ---------- */
-    const trou = $('.v-trou', page), grand = $('.v-tope .tope', page), bulle = $('.v-bulle', page);
+    const trou = $('.v-terrier', page), grand = $('.v-tope .tope', page), bulle = $('.v-bulle', page);
     let tait = null;
     const dit = (t) => { clearTimeout(tait); tait = setTimeout(() => bulle.classList.remove('vue'), 3500 + t.length * 60); bulle.firstElementChild.innerHTML = MD.ligne(t); bulle.classList.remove('vue'); void bulle.offsetWidth; bulle.classList.add('vue'); };
     (function attend() {

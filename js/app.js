@@ -71,7 +71,7 @@
 
   window.Route = {
     va: (h) => { if (location.hash === h) rend(); else location.hash = h; },
-    rafraichit: () => { const y = scrollY; rend(true); scrollTo(0, y); },
+    rafraichit: () => { const y = scrollY, rends = Pages.gardeVolet(); rend(true); rends(); scrollTo(0, y); },
     barre: () => { if (!barre.hidden) rendBarre((PAGES.find((x) => x[0].test(location.hash || '#/')) || [])[2]); },
   };
 

@@ -105,6 +105,9 @@ if (!seuls.length) {
   for (const m of C.ORDRE.concat('general', 'brouillon')) if ((T[m] || []).length < 4) rate('tope.txt ' + m, 'moins de 4 infos');
   for (const m of Object.keys(T)) if (!C.ORDRE.concat('general', 'brouillon').includes(m)) rate('tope.txt ' + m, 'module inconnu');
   for (const l of T.brouillon || []) { const c = l.split(' :: ')[1]; const r = c && appel('executer', { code: c.replace(/\\n/g, '\n'), fourni: '' }); if (!r || r.erreur || (!r.sortie && !r.images.length)) rate('tope.txt brouillon', l.slice(0, 60) + ' → ' + JSON.stringify(r && r.erreur)); else if (bavard) console.log(r.sortie.slice(0, 300)); }
+  const lis = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const ailleurs = fs.readdirSync(new URL('../js', import.meta.url)).filter((f) => f.endsWith('.js') && f !== 'pages-accueil.js').map((f) => lis('js/' + f)).join('\n');
+  for (const c of new Set(lis('css/accueil.css').match(/\.[vo]-[a-z]+/g))) if (new RegExp('class="[^"]*\\b' + c.slice(1) + '(?![\\w-])').test(ailleurs)) rate('accueil.css', 'le style ' + c + ' déborde sur une autre page');
   console.log('Tôpe'.padEnd(14) + ' ' + Object.values(T).flat().length + ' infos');
 }
 console.log((faux ? faux + ' problème(s)' : 'Tout est bon') + ' : ' + ids.size + ' sujets, ' + nq + ' questions, ' + nc + ' exemples de cours exécutés');

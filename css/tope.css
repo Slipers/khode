@@ -67,7 +67,7 @@
 .tope-bulle::after { content: ''; position: absolute; left: 60px; bottom: -8.500px; width: 14px; height: 14px; background: inherit; border: solid var(--ligne); border-width: 0 1.500px 1.500px 0; transform: rotate(45deg); }
 
 /* ---------- Volet ---------- */
-.volet form[hidden] { display: none; }
+.volet[hidden], .volet form[hidden] { display: none; }
 .volet header { align-items: flex-end; padding-top: 14px; padding-bottom: 0; } .volet header h2 { flex: 1; align-self: center; padding: 0 4px 14px 12px; } .volet header .tope { width: 66px; margin-bottom: -1.500px; } .volet header .b-ico { align-self: center; margin-bottom: 14px; }
 .v-trou { height: 62px; overflow: hidden; }
 .stylo h4 { display: flex; align-items: center; gap: 8px; } .stylo h4 .tope { width: 34px; }
