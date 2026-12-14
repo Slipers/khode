@@ -133,7 +133,9 @@
         if (modifs === avant) envoye = avant; else encore = true;
         dernier = E.vu = Date.now();
         E.statut = 'ok'; E.erreur = '';
-        return dire();
+        dire();
+        if (window.Pages && Pages.demandeCle) Pages.demandeCle();
+        return;
       }
       throw new Error('Trop de modifications en même temps.');
     } catch (e) {
@@ -159,7 +161,8 @@
     razEnLigne: async () => { Donnees.efface(); if (!E.essai) await synchro(); },
     sortir: async () => {
       if (E.essai) { sessionStorage.removeItem('khode:essai'); location.reload(); return; }
-      if (modifs !== envoye) await synchro();
+      if (modifs !== envoye || E.statut !== 'ok') await synchro();
+      if (E.statut === 'ok' && modifs === envoye) Donnees.oublieIA();
       Donnees.ecrit();
       try { await client().auth.signOut({ scope: 'local' }); } catch (e) { /* session déjà fermée */ }
       E.session = null; E.profil = null; Donnees.ferme(); dire();

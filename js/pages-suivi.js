@@ -54,8 +54,9 @@
     const seg = (k, v, l) => '<span class="segment" role="radiogroup">' + l.map(([x, n]) => '<button role="radio" aria-checked="' + (x === v) + '" data-seg="' + k + '" data-v="' + x + '">' + n + '</button>').join('') + '</span>';
     const etat = { ok: 'Ta progression est sauvegardée en ligne.', envoi: 'Synchronisation…', horsligne: 'Hors ligne : tout est gardé sur cet appareil et sera envoyé plus tard.', serveur: E.erreur, erreur: E.erreur, arret: E.essai ? 'Mode essai local.' : '' }[E.statut];
     app.innerHTML = '<div class="page reglages"><header class="page-t"><h1>Réglages</h1></header>' +
-      '<section id="ia"><h2>Correcteur IA</h2><p>L\'IA explique tes erreurs, corrige les réponses rédigées, donne des indices et invente des exercices. Chacun utilise sa propre clé gratuite. La clé reste dans ce navigateur : elle n\'est ni sauvegardée en ligne, ni partagée.</p><div class="cles"></div>' +
+      '<section id="ia"><h2>Correcteur IA</h2><p>L\'IA explique tes erreurs, corrige les réponses rédigées, donne des indices et invente des exercices. Chacun utilise sa propre clé gratuite, qu\'aucun autre utilisateur ne peut voir.</p><div class="cles"></div>' +
       '<form class="ajout"><label class="champ"><span>Colle ta clé ici</span><input type="password" autocomplete="off" spellcheck="false" data-cle placeholder="AIza… , gsk_… , sk-or-…"></label><label class="champ"><span>Fournisseur</span><select data-f><option value="">Reconnu tout seul</option>' + Object.entries(IA.FOURNISSEURS).map(([k, f]) => '<option value="' + k + '">' + f.nom + '</option>').join('') + '</select></label><button class="b plein">Connecter</button><p class="champ-err" role="alert"></p></form>' +
+      '<div class="suit">' + inter('iaSuit', 'Retrouver ma clé sur mes autres appareils', '&nbsp;') + '</div>' +
       '<h3>Où trouver une clé gratuite</h3><ul class="fourn">' + Object.values(IA.FOURNISSEURS).map((f) => '<li><a href="' + f.lien + '" target="_blank" rel="noopener noreferrer">' + f.nom + '</a>' + (f.conseil ? ' <span class="etq">Conseillé</span>' : '') + '<p>' + f.note + '</p></li>').join('') + '</ul><p class="petit">Les offres gratuites peuvent réutiliser ce que tu envoies pour améliorer leurs modèles : n\'écris rien de personnel dans tes réponses. Avec deux clés, Khôde passe à la seconde quand la première est à sa limite.</p>' +
       '<div class="ligne-r"><b>Quand l\'IA commente ton code</b>' + seg('iaAuto', r.iaAuto, [['toujours', 'Toujours'], ['erreur', 'Si c\'est faux'], ['demande', 'À la demande']]) + '</div></section>' +
       '<section><h2>Éditeur</h2><p>Aucune autocomplétion, jamais : c\'est toi qui écris.</p>' + inter('coloration', 'Colorer le code', 'Décoche pour écrire comme sur papier.') + inter('indentation', 'Décaler tout seul après « : »', 'Sans ça, tu fais toi-même tes espaces.') + '</section>' +
@@ -79,10 +80,18 @@
       if (!ch.value.trim()) { err.textContent = 'Colle d\'abord une clé.'; return; }
       const b = $('button', f);
       b.disabled = true; b.innerHTML = UI.attend('Vérification');
-      try { const x = await IA.ajoute(ch.value, sel.value); ch.value = ''; sel.value = ''; rendCles(); UI.toast(IA.FOURNISSEURS[x.f].nom + ' est connecté', 'juste'); } catch (x) { err.textContent = x.message; }
+      try { const x = await IA.ajoute(ch.value, sel.value); ch.value = ''; sel.value = ''; rendCles(); UI.toast(IA.FOURNISSEURS[x.f].nom + ' est connecté', 'juste'); if (IA.suit()) Compte.synchro(); } catch (x) { err.textContent = x.message; }
       b.disabled = false; b.textContent = 'Connecter';
     };
     $$('[data-k]', app).forEach((i) => { i.onchange = () => Donnees.regle(i.dataset.k, i.checked); });
+    const suit = $('[data-k="iaSuit"]', app), dit = $('.suit small', app);
+    const ditSuit = () => {
+      dit.textContent = !IA.suit() ? 'Ta clé reste seulement dans ce navigateur.'
+        : Compte.E.statut === 'serveur' ? 'Pas encore possible : la sauvegarde en ligne n\'est pas installée sur le serveur. En attendant, ta clé reste ici.'
+          : 'Elle est enregistrée en ligne avec ta progression : connecte-toi ailleurs, elle y sera déjà.';
+    };
+    ditSuit();
+    suit.onchange = () => { IA.suivre(suit.checked); rendCles(); ditSuit(); Compte.synchro(); };
     $$('[data-seg]', app).forEach((b) => { b.onclick = () => {
       const k = b.dataset.seg, v = k === 'objectif' ? +b.dataset.v : b.dataset.v;
       if (k === 'theme') poseTheme(v); else Donnees.regle(k, v);
@@ -91,6 +100,20 @@
     $('[data-s]', app).onclick = async () => { await Compte.synchro(); Route.rafraichit(); };
     $('[data-out]', app).onclick = () => Compte.sortir();
     $('[data-raz]', app).onclick = async () => { if (await UI.confirme('Effacer toute ta progression ?', '<p>Niveaux, XP, badges, copies et réponses seront supprimés, ici et en ligne. C\'est définitif.</p>', 'Tout effacer')) { await Compte.razEnLigne(); UI.toast('Progression effacée'); Route.va('#/'); } };
+  };
+
+  /* Une clé collée quand elle ne quittait pas le navigateur : on demande avant de
+     l'enregistrer en ligne, une seule fois, et jamais pendant un exercice. */
+  let demande = false;
+  P.demandeCle = function () {
+    if (demande || document.body.classList.contains('en-seance') || $('dialog[open]') || !IA.aDecider()) return;
+    demande = true;
+    const fait = (oui) => () => { IA.suivre(oui); if (/^#\/reglages/.test(location.hash)) Route.rafraichit(); Compte.synchro(); };
+    UI.fenetre({
+      titre: 'Retrouver ta clé d\'IA partout ?',
+      html: '<p>Jusqu\'ici, ta clé restait dans ce navigateur. Elle peut maintenant suivre ton compte : tu la retrouves sur chaque appareil où tu te connectes.</p><p class="petit">Elle est alors enregistrée en ligne avec ta progression. Aucun autre utilisateur ne peut la voir. Tu peux changer d\'avis dans les réglages.</p>',
+      boutons: [{ nom: 'La garder ici', fait: fait(false) }, { nom: 'Oui, partout', genre: 'plein', fait: fait(true) }],
+    });
   };
 
   /* ==================== Demander à l'IA ==================== */

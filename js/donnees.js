@@ -1,8 +1,8 @@
 /* Données de l'utilisateur : progression, réponses, réglages. Rangées dans le
    navigateur (une case par compte), puis synchronisées par compte.js. */
 (function () {
-  const NEUF = () => ({ v: 1, mods: {}, exos: {}, jours: {}, ds: [], rep: {}, gen: {}, badges: {}, seance: null, copie: null, reglages: {}, t: {} });
-  const DEFAUT = { theme: 'auto', coloration: true, indentation: true, objectif: 3, iaAuto: 'toujours', sons: false };
+  const NEUF = () => ({ v: 1, mods: {}, exos: {}, jours: {}, ds: [], rep: {}, gen: {}, ia: {}, badges: {}, seance: null, copie: null, reglages: {}, t: {} });
+  const DEFAUT = { theme: 'auto', coloration: true, indentation: true, objectif: 3, iaAuto: 'toujours', iaSuit: true, sons: false };
   let qui = null, D = NEUF();
   const suivi = new Set();
   const appareil = (() => { let a = localStorage.getItem('khode:appareil'); if (!a) { a = Math.random().toString(36).slice(2, 8); localStorage.setItem('khode:appareil', a); } return a; })();
@@ -62,11 +62,15 @@
     if (!b) return a;
     if (!a) return b;
     /* Une remise à zéro efface aussi ce que gardent les autres appareils */
-    if ((a.raz || 0) !== (b.raz || 0)) return (a.raz || 0) > (b.raz || 0) ? a : b;
+    const recent = (x, y) => (!x ? y : !y ? x : (y.t || 0) > (x.t || 0) ? y : x);
+    const reunit = (k) => { const r = {}; new Set([...Object.keys(a[k] || {}), ...Object.keys(b[k] || {})]).forEach((i) => { r[i] = recent((a[k] || {})[i], (b[k] || {})[i]); }); return r; };
+    /* Clés d'IA : une par fournisseur, la plus récente gagne ; une clé retirée
+       laisse une trace { t, x: 1 }, sinon l'autre appareil la ferait revenir. */
+    const cles = (regl) => { const r = reunit('ia'); if (regl && regl.iaSuit === false) Object.keys(r).forEach((f) => { r[f] = { t: r[f].t, x: 1 }; }); return r; };
+    if ((a.raz || 0) !== (b.raz || 0)) { const g = (a.raz || 0) > (b.raz || 0) ? a : b; return Object.assign({}, g, { ia: cles(g.reglages) }); }
     const o = NEUF();
     o.raz = a.raz || 0;
-    const recent = (x, y) => (!x ? y : !y ? x : (y.t || 0) > (x.t || 0) ? y : x);
-    ['mods', 'exos', 'rep', 'gen'].forEach((k) => { new Set([...Object.keys(a[k] || {}), ...Object.keys(b[k] || {})]).forEach((i) => { o[k][i] = recent((a[k] || {})[i], (b[k] || {})[i]); }); });
+    ['mods', 'exos', 'rep', 'gen'].forEach((k) => { o[k] = reunit(k); });
     new Set([...Object.keys(a.jours || {}), ...Object.keys(b.jours || {})]).forEach((j) => {
       o.jours[j] = {};
       const x = (a.jours || {})[j] || {}, y = (b.jours || {})[j] || {};
@@ -80,6 +84,7 @@
     const ta = (a.t || {}), tb = (b.t || {});
     o.seance = (tb.seance || 0) > (ta.seance || 0) ? b.seance : a.seance;
     o.reglages = (tb.reglages || 0) > (ta.reglages || 0) ? b.reglages : a.reglages;
+    o.ia = cles(o.reglages);
     o.copie = (tb.copie || 0) > (ta.copie || 0) ? b.copie : a.copie;
     o.t = { copie: Math.max(ta.copie || 0, tb.copie || 0), seance: Math.max(ta.seance || 0, tb.seance || 0), reglages: Math.max(ta.reglages || 0, tb.reglages || 0) };
     return o;
@@ -98,6 +103,8 @@
     touche: () => { D.t.seance = Date.now(); sauve(); },
     note: (ex, i, v) => { const r = D.rep[ex] = D.rep[ex] || { q: {} }; r.q[i] = v; r.t = Date.now(); sauve(true); },
     reponses: (ex) => (D.rep[ex] || { q: {} }).q,
-    efface: () => { const r = D.reglages; D = NEUF(); D.reglages = r; D.raz = Date.now(); D.t = { reglages: Date.now(), seance: Date.now() }; ecrit(); sauve(); },
+    /* À la déconnexion : la clé reste sur le compte, pas sur cet appareil */
+    oublieIA: () => { D.ia = {}; },
+    efface: () => { const r = D.reglages, ia = D.ia; D = NEUF(); D.reglages = r; D.ia = ia; D.raz = Date.now(); D.t = { reglages: Date.now(), seance: Date.now() }; ecrit(); sauve(); },
   };
 })();

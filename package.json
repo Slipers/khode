@@ -1,12 +1,12 @@
 {
   "name": "khode",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Khôde : s'entraîner à l'informatique de prépa (ITC)",
   "type": "module",
   "scripts": {
     "start": "node scripts/serveur.mjs",
-    "test": "node scripts/verifier.mjs"
+    "test": "node scripts/verifier.mjs && node scripts/verifier-comptes.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.1",

@@ -158,7 +158,7 @@
     bt.innerHTML = UI.attend('L\'IA écrit, Python vérifie…');
     try { return await IA.genere(mod, niv, Moteur.exosDe(mod).map((e) => e.titre)); } catch (e) { UI.toast(e.message, 'faux'); return null; } finally { bt.disabled = false; bt.innerHTML = t; }
   };
-  P.proposeIA = () => UI.fenetre({ titre: 'Il faut connecter une IA', html: '<p>C\'est gratuit : tu crées une clé chez Google, Groq, Mistral ou OpenRouter, et tu la colles dans les réglages. Elle reste dans ton navigateur.</p>', boutons: [{ nom: 'Plus tard' }, { nom: 'Ouvrir les réglages', genre: 'plein', fait: () => { Route.va('#/reglages'); } }] });
+  P.proposeIA = () => UI.fenetre({ titre: 'Il faut connecter une IA', html: '<p>C\'est gratuit : tu crées une clé chez Google, Groq, Mistral ou OpenRouter, et tu la colles dans les réglages. Tu la retrouves ensuite sur tous tes appareils.</p>', boutons: [{ nom: 'Plus tard' }, { nom: 'Ouvrir les réglages', genre: 'plein', fait: () => { Route.va('#/reglages'); } }] });
   P.introuvable = (app) => { app.innerHTML = '<div class="page"><header class="page-t"><h1>Page introuvable</h1><p>Ce lien ne mène nulle part.</p></header><a class="b plein" href="#/">Revenir au parcours</a></div>'; };
 
   /* ==================== Cours ==================== */

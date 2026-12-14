@@ -1,6 +1,7 @@
-/* Correcteur IA. Chacun met SA clé (gratuite) : elle reste dans ce navigateur et
-   ne part que chez le fournisseur choisi. Plusieurs clés possibles : si une
-   limite gratuite est atteinte, on passe au modèle puis à la clé suivante. */
+/* Correcteur IA. Chacun met SA clé (gratuite). Elle suit son compte (Donnees.d.ia,
+   synchronisé avec la progression), ou reste dans ce navigateur si le réglage
+   « iaSuit » est coupé. Plusieurs clés possibles : si une limite gratuite est
+   atteinte, on passe au modèle puis à la clé suivante. */
 (function () {
   const FOURNISSEURS = {
     gemini: {
@@ -24,10 +25,45 @@
     },
   };
 
+  /* Deux rangements : le compte, et ce navigateur (réglage coupé, ou clé collée
+     avant la version 1.1 et dont on n'a pas encore demandé si elle doit suivre). */
   const place = () => 'khode:ia:' + (Donnees.qui() || '');
-  const lire = () => { try { return JSON.parse(localStorage.getItem(place())) || []; } catch (e) { return []; } };
-  const ecrire = (l) => { localStorage.setItem(place(), JSON.stringify(l)); ecoute.forEach((f) => f()); };
-  const ecoute = new Set();
+  const ici = () => { try { return JSON.parse(localStorage.getItem(place())) || []; } catch (e) { return []; } };
+  const ecrireIci = (l) => { if (l.length) localStorage.setItem(place(), JSON.stringify(l)); else localStorage.removeItem(place()); };
+  const suit = () => Donnees.reglages().iaSuit;
+  const compte = () => Donnees.d.ia;
+  const duCompte = () => Object.keys(compte()).filter((f) => FOURNISSEURS[f] && compte()[f].cle).map((f) => Object.assign({ f }, compte()[f])).sort((a, b) => (b.p || 0) - (a.p || 0) || (a.a || 0) - (b.a || 0));
+  const lire = () => { const l = ici(); if (!suit()) return l; const c = duCompte(); return c.concat(l.filter((k) => !c.some((x) => x.f === k.f))); };
+  const range = (k, t) => ({ cle: k.cle, ids: k.ids, choix: k.choix || '', a: k.a || k.t || t, p: k.p || 0, t });
+  /* Change une clé là où elle est rangée */
+  function change(f, o) {
+    const k = suit() && compte()[f];
+    if (k && k.cle) { compte()[f] = Object.assign({}, k, o, { t: Date.now() }); Donnees.sauve(); } else ecrireIci(ici().map((x) => (x.f === f ? Object.assign(x, o) : x)));
+  }
+  function retire(f) {
+    ecrireIci(ici().filter((k) => k.f !== f));
+    if (compte()[f] && compte()[f].cle) { compte()[f] = { t: Date.now(), x: 1 }; Donnees.sauve(); }
+  }
+  /* Réglage « Retrouver ma clé sur mes autres appareils » */
+  function suivre(oui) {
+    const l = lire(), t = Date.now();
+    Donnees.regle('iaSuit', oui);
+    if (oui) { l.forEach((k, i) => { compte()[k.f] = range(Object.assign({}, k, { a: t + i, p: 0 }), t); }); ecrireIci([]); } else {
+      ecrireIci(l);
+      Object.keys(compte()).forEach((f) => { compte()[f] = { t, x: 1 }; });
+    }
+    Donnees.sauve();
+  }
+  /* Clés restées dans ce navigateur : vrai s'il faut demander quoi en faire */
+  function aDecider() {
+    const l = ici(), choix = Donnees.d.reglages.iaSuit;
+    if (!l.length || choix === false) return false;
+    if (choix === undefined) return true;
+    l.forEach((k) => { const c = compte()[k.f]; if (!c || (c.t || 0) < (k.t || 0)) compte()[k.f] = range(k, k.t || 1); });
+    ecrireIci([]);
+    Donnees.sauve();
+    return false;
+  }
   const active = () => lire().length > 0;
   const devine = (cle) => Object.keys(FOURNISSEURS).find((f) => FOURNISSEURS[f].cle.test(cle.trim())) || null;
 
@@ -70,9 +106,8 @@
     if (!f) throw new ErreurIA('Je ne reconnais pas cette clé : choisis le fournisseur dans la liste.', 'inconnu');
     const ids = await modeles(f, cle);
     if (!ids.length) throw new ErreurIA('Cette clé marche, mais aucun modèle gratuit n\'est disponible avec.', 'modele');
-    const l = lire().filter((k) => k.f !== f);
-    l.push({ f, cle, ids, choix: '', t: Date.now() });
-    ecrire(l);
+    const t = Date.now(), k = { cle, ids, choix: '', a: t, p: 0, t };
+    if (suit()) { compte()[f] = k; ecrireIci(ici().filter((x) => x.f !== f)); Donnees.sauve(); } else ecrireIci(ici().filter((x) => x.f !== f).concat(Object.assign({ f }, k)));
     return { f, modele: ids[0] };
   }
 
@@ -210,9 +245,8 @@
 
   window.IA = {
     FOURNISSEURS, active, lire, devine, ajoute, corrigeCode, corrigeTexte, indice, discute, genere,
-    retire: (f) => ecrire(lire().filter((k) => k.f !== f)),
-    choisit: (f, m) => ecrire(lire().map((k) => (k.f === f ? Object.assign(k, { choix: m }) : k))),
-    premier: (f) => { const l = lire(); ecrire(l.filter((k) => k.f === f).concat(l.filter((k) => k.f !== f))); },
-    surChange: (f) => ecoute.add(f),
+    retire, suit, suivre, aDecider,
+    choisit: (f, m) => change(f, { choix: m }),
+    premier: (f) => { const l = ici(); ecrireIci(l.filter((k) => k.f === f).concat(l.filter((k) => k.f !== f))); change(f, { p: Date.now() }); },
   };
 })();

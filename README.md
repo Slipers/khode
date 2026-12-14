@@ -17,7 +17,7 @@ Python tourne dans le navigateur ([Pyodide](https://pyodide.org)) : le code n'es
 
 Les tests automatiques et les corrigés marchent sans IA. Avec une clé, l'IA explique les erreurs, note les réponses rédigées, donne des indices et invente des exercices.
 
-Chacun met **sa propre clé gratuite** dans les réglages : Google Gemini (conseillé), Groq, Mistral ou OpenRouter. Elle reste dans le navigateur et n'est jamais synchronisée.
+Chacun met **sa propre clé gratuite** dans les réglages : Google Gemini (conseillé), Groq, Mistral ou OpenRouter. Elle suit le compte : on la retrouve sur chaque appareil où l'on se connecte. Elle est rangée avec la progression, illisible pour les autres comptes (mais pas pour l'administrateur de la base). Un réglage permet de la garder seulement dans le navigateur.
 
 ## Comptes
 

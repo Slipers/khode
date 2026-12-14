@@ -12,8 +12,9 @@
 --    · les écritures passent par khode_save(), qui vérifie le compte et le
 --      numéro de version (un autre appareil ne peut pas écraser sans le savoir
 --      une version plus récente : l'appli fusionne puis réessaie) ;
---    · les clés d'IA ne sont JAMAIS envoyées ici : elles restent dans le
---      navigateur de chacun ;
+--    · la clé d'IA de chacun est rangée avec sa progression (sauf s'il coupe le
+--      réglage) : les autres comptes ne peuvent pas la lire, mais un
+--      administrateur du projet Supabase le peut, comme toute donnée de la base ;
 --    · limite : 3 millions de caractères par compte.
 -- ============================================================================
 
