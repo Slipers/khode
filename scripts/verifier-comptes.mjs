@@ -31,6 +31,7 @@ async function ouvre(S, stock, uid = 'u1') {
   const memoire = {
     getItem: (k) => (k in stock ? stock[k] : null), setItem: (k, v) => { stock[k] = String(v); }, removeItem: (k) => { delete stock[k]; },
   };
+  const T = { demandes: 0 };
   const auth = { session: { user: { id: uid, email: 'test@example.org' } } };
   const g = {
     console, setTimeout, clearTimeout, setInterval: () => 0, clearInterval, URLSearchParams, AbortController, Promise,
@@ -38,10 +39,9 @@ async function ouvre(S, stock, uid = 'u1') {
     location: { hostname: 'slipers.github.io', origin: 'https://slipers.github.io', pathname: '/khode/', hash: '', search: '' },
     document: { hidden: false, addEventListener() {}, body: { classList: { contains: () => false } } },
     addEventListener() {}, UI: { toast() {} },
-    fetch: async () => ({ ok: true, json: async () => ({ models: [{ name: 'models/gemini-9.0-flash-lite', supportedGenerationMethods: ['generateContent'] }], data: [{ id: 'llama-3-70b' }] }) }),
+    fetch: async () => (T.refus ? { ok: false, status: 429, json: async () => T.refus() } : { ok: true, json: async () => (T.reponse ? T.reponse() : { models: [{ name: 'models/gemini-9.0-flash-lite', supportedGenerationMethods: ['generateContent'] }], data: [{ id: 'llama-3-70b:free' }] }) }),
   };
   g.window = g;
-  const T = { demandes: 0 };
   g.Route = { rafraichit() {} };
   g.Pages = { demandeCle: () => { if (g.IA.aDecider()) T.demandes++; } };
   g.supabase = { createClient: () => S.client(auth) };
@@ -89,6 +89,28 @@ const essais = {
     const A = await ouvre(S, a); assert.equal(A.demandes, 1); assert.equal(A.cles(), 'gemini:AIzaVIEILLE'); await A.C.synchro(); assert.ok(!S.lignes.u1.data.includes('VIEILLE'));
     A.IA.suivre(true); await A.C.synchro();
     const B = await ouvre(S, b); assert.equal(B.cles(), 'gemini:AIzaVIEILLE'); assert.ok(!a['khode:ia:u1']);
+  },
+  async 'les demandes d\'IA de tous les appareils s\'additionnent'() {
+    S = serveur(); a = {}; b = {};
+    const A = await ouvre(S, a); await A.IA.ajoute('AIzaA', 'gemini'); await A.C.synchro();
+    const B = await ouvre(S, b);
+    for (const [X, n] of [[A, 3], [B, 2]]) { X.reponse = () => ({ candidates: [{ content: { parts: [{ text: 'oui' }] } }] }); for (let i = 0; i < n; i++) await X.IA.discute('', [{ role: 'moi', texte: '?' }]); }
+    await A.C.synchro(); await B.C.synchro(); await A.C.synchro();
+    for (const X of [A, B]) { const c = X.IA.credits(); assert.deepEqual([c.faits, c.reste, c.max, c.sur], [5, 495, 500, false]); }
+    assert.ok(!JSON.stringify(A.D.d.conso).includes('AIzaA'));
+    await A.C.razEnLigne(); assert.equal(A.IA.credits().faits, 5);
+  },
+  async 'un refus « par jour » donne la vraie limite et arrête les essais'() {
+    S = serveur(); const A = await ouvre(S, {}); await A.IA.ajoute('AIzaA', 'gemini');
+    let appels = 0;
+    A.refus = () => { appels++; return { error: { message: 'Quota exceeded', details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', quotaValue: '42' }] }] } }; };
+    for (let i = 0; i < 2; i++) await assert.rejects(A.IA.discute('', [{ role: 'moi', texte: '?' }]), /du jour sont finies. Elles reviennent à (\d+ h|minuit)/);
+    assert.equal(appels, 1); const c = A.IA.credits(); assert.deepEqual([c.reste, c.max], [0, 42]);
+  },
+  async 'OpenRouter donne le compte exact'() {
+    S = serveur(); const A = await ouvre(S, {}); await A.IA.ajoute('sk-or-X', 'openrouter');
+    A.reponse = () => ({ data: { free_model_daily_requests: { limit: 50, remaining: 38, used: 12 } } });
+    const c = await A.IA.actualise(); assert.deepEqual([c.reste, c.max, c.sur], [38, 50, true]);
   },
   async 'serveur pas installé : la clé reste utilisable, même après déconnexion'() {
     S = serveur(); S.installe = false; a = {}; console.warn = () => {};

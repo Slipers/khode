@@ -1,8 +1,8 @@
 /* Données de l'utilisateur : progression, réponses, réglages. Rangées dans le
    navigateur (une case par compte), puis synchronisées par compte.js. */
 (function () {
-  const NEUF = () => ({ v: 1, mods: {}, exos: {}, jours: {}, ds: [], rep: {}, gen: {}, ia: {}, badges: {}, seance: null, copie: null, reglages: {}, t: {} });
-  const DEFAUT = { theme: 'auto', coloration: true, indentation: true, objectif: 3, iaAuto: 'toujours', iaSuit: true, volume: 2, tope: true };
+  const NEUF = () => ({ v: 1, mods: {}, exos: {}, jours: {}, ds: [], rep: {}, gen: {}, ia: {}, conso: {}, badges: {}, seance: null, copie: null, reglages: {}, t: {} });
+  const DEFAUT = { theme: 'auto', coloration: true, indentation: true, objectif: 3, iaSuit: true, volume: 2, tope: true };
   let qui = null, D = NEUF();
   const suivi = new Set();
   const appareil = (() => { let a = localStorage.getItem('khode:appareil'); if (!a) { a = Math.random().toString(36).slice(2, 8); localStorage.setItem('khode:appareil', a); } return a; })();
@@ -35,6 +35,9 @@
     if (k.length > 250) k.sort((a, b) => (D.rep[a].t || 0) - (D.rep[b].t || 0)).slice(0, k.length - 250).forEach((x) => delete D.rep[x]);
     const g = Object.keys(D.gen);
     if (g.length > 60) g.sort((a, b) => D.gen[a].t - D.gen[b].t).slice(0, g.length - 60).forEach((x) => delete D.gen[x]);
+    /* Demandes d'IA : seuls les derniers jours servent */
+    const vieux = jour(new Date(Date.now() - 3 * 864e5));
+    Object.keys(D.conso).forEach((x) => { if (x.slice(-10) < vieux) delete D.conso[x]; });
     if (D.ds.length > 100) D.ds = D.ds.slice(-100);
   }
 
@@ -67,7 +70,17 @@
     /* Clés d'IA : une par fournisseur, la plus récente gagne ; une clé retirée
        laisse une trace { t, x: 1 }, sinon l'autre appareil la ferait revenir. */
     const cles = (regl) => { const r = reunit('ia'); if (regl && regl.iaSuit === false) Object.keys(r).forEach((f) => { r[f] = { t: r[f].t, x: 1 }; }); return r; };
-    if ((a.raz || 0) !== (b.raz || 0)) { const g = (a.raz || 0) > (b.raz || 0) ? a : b; return Object.assign({}, g, { ia: cles(g.reglages) }); }
+    /* Demandes d'IA : chaque appareil a son compteur, on garde le plus grand */
+    const conso = () => {
+      const r = {};
+      [a.conso, b.conso].forEach((c) => Object.keys(c || {}).forEach((id) => {
+        const e = r[id] = r[id] || { n: {}, fin: {} };
+        Object.assign(e.fin, c[id].fin);
+        Object.keys(c[id].n || {}).forEach((ap) => { const x = e.n[ap] = e.n[ap] || {}; Object.keys(c[id].n[ap]).forEach((m) => { x[m] = Math.max(x[m] || 0, c[id].n[ap][m]); }); });
+      }));
+      return r;
+    };
+    if ((a.raz || 0) !== (b.raz || 0)) { const g = (a.raz || 0) > (b.raz || 0) ? a : b; return Object.assign({}, g, { ia: cles(g.reglages), conso: conso() }); }
     const o = NEUF();
     o.raz = a.raz || 0;
     ['mods', 'exos', 'rep', 'gen'].forEach((k) => { o[k] = reunit(k); });
@@ -85,6 +98,7 @@
     o.seance = (tb.seance || 0) > (ta.seance || 0) ? b.seance : a.seance;
     o.reglages = (tb.reglages || 0) > (ta.reglages || 0) ? b.reglages : a.reglages;
     o.ia = cles(o.reglages);
+    o.conso = conso();
     o.copie = (tb.copie || 0) > (ta.copie || 0) ? b.copie : a.copie;
     o.t = { copie: Math.max(ta.copie || 0, tb.copie || 0), seance: Math.max(ta.seance || 0, tb.seance || 0), reglages: Math.max(ta.reglages || 0, tb.reglages || 0) };
     return o;
@@ -94,6 +108,7 @@
     ouvre, ferme, sauve, ecrit, elague, fusion, jour, ajoute, somme, total, serie,
     get d() { return D; },
     qui: () => qui,
+    appareil,
     remplace: (n) => { D = Object.assign(NEUF(), n); ecrit(); },
     surSauve: (f) => suivi.add(f),
     reglages: () => Object.assign({}, DEFAUT, D.reglages),
@@ -105,6 +120,6 @@
     reponses: (ex) => (D.rep[ex] || { q: {} }).q,
     /* À la déconnexion : la clé reste sur le compte, pas sur cet appareil */
     oublieIA: () => { D.ia = {}; },
-    efface: () => { const r = D.reglages, ia = D.ia; D = NEUF(); D.reglages = r; D.ia = ia; D.raz = Date.now(); D.t = { reglages: Date.now(), seance: Date.now() }; ecrit(); sauve(); },
+    efface: () => { const r = D.reglages, ia = D.ia, conso = D.conso; D = NEUF(); D.reglages = r; D.ia = ia; D.conso = conso; D.raz = Date.now(); D.t = { reglages: Date.now(), seance: Date.now() }; ecrit(); sauve(); },
   };
 })();

@@ -9,7 +9,8 @@ S'entraîner à l'informatique de prépa (ITC) : cours, exercices corrigés par 
 - **Choisir** un ou plusieurs modules parmi 24 : vocabulaire, bases de Python, listes, dictionnaires, tris, récursivité, complexité, gloutons, graphes, binaire, calcul numérique, images, SQL.
 - **Avancer dans l'ordre** : cours (qu'on peut sauter), exercices, mini-DS, problème. Dans le cours, on peut modifier et exécuter les exemples, et ajouter ses propres notes.
 - **Répondre question par question**, en code, en SQL ou en texte. Aucune autocomplétion : on écrit tout.
-- **Discuter avec Tôpe**, la taupe de Khôde : elle raconte l'histoire et les pièges de l'informatique, commente les copies et répond aux questions (avec une IA). Ses bulles et les sons se coupent dans les réglages.
+- **Demander de l'aide** : sur un exercice de code, le bouton « Aide » envoie Tôpe, la taupe de Khôde, marcher sur ton programme. Il surligne la ligne qui pose problème et y laisse un indice, sans donner la solution (avec une IA).
+- **Discuter avec Tôpe** : il raconte l'histoire et les pièges de l'informatique et répond aux questions (avec une IA). Ses bulles et les sons se coupent dans les réglages.
 - **Progresser** : la difficulté monte quand on réussit, reste ou baisse quand on échoue. XP, niveaux, série de jours et badges.
 
 Python tourne dans le navigateur ([Pyodide](https://pyodide.org)) : le code n'est envoyé nulle part pour être exécuté.
@@ -17,6 +18,10 @@ Python tourne dans le navigateur ([Pyodide](https://pyodide.org)) : le code n'es
 ## Le correcteur IA (facultatif)
 
 Les tests automatiques et les corrigés marchent sans IA. Avec une clé, l'IA explique les erreurs, note les réponses rédigées, donne des indices et invente des exercices.
+
+Elle ne relit un code que si on le demande (« Demander à Tôpe de relire »). Dans un DS, elle note les réponses rédigées quand on rend la copie.
+
+Khôde compte les demandes et affiche ce qu'il reste pour la journée, tous appareils confondus. Le nombre est exact chez OpenRouter, qui le publie, et estimé ailleurs. Il ne voit pas ce que la même clé sert à faire hors de Khôde.
 
 Chacun met **sa propre clé gratuite** dans les réglages : Google Gemini (conseillé), Groq, Mistral ou OpenRouter. Elle suit le compte : on la retrouve sur chaque appareil où l'on se connecte. Elle est rangée avec la progression, illisible pour les autres comptes (mais pas pour l'administrateur de la base). Un réglage permet de la garder seulement dans le navigateur.
 
@@ -34,7 +39,7 @@ npm start      # http://localhost:8790
 npm test       # vérifie tous les corrigés avec le vrai Python
 ```
 
-En local, `http://localhost:8790/#essai` ouvre un compte fictif, sans serveur.
+En local, `http://localhost:8790/#essai` ouvre un compte fictif, sans serveur. La page d'accueil s'ouvre aussi une fois connecté, à l'adresse `#/accueil`.
 
 | Dossier | Contenu |
 | --- | --- |

@@ -6,15 +6,15 @@
   P.logo = logo;
 
   /* ==================== Connexion ==================== */
-  P.connexion = function (app) {
-    let mode = 'entrer';
-    app.innerHTML = '<div class="accueil"><section class="pub"><p class="pub-logo">' + logo + '</p>' +
+  P.connexion = function (app, debut) {
+    let mode = debut || 'entrer';
+    app.innerHTML = '<div class="accueil"><section class="pub"><p class="pub-logo"><a href="#/accueil">' + logo + '</a></p>' +
       '<h1>L\'info de prépa,<br>copie après copie.</h1>' +
       '<p class="pub-txt">Choisis tes modules. Lis le cours ou saute-le. Écris du vrai Python, corrigé tout de suite, de plus en plus dur à mesure que tu réussis.</p>' +
       '<div class="demo" aria-hidden="true"><div class="demo-marge"><span class="q-num">2</span><span class="manus rouge">presque</span></div><div class="demo-code"><pre><code>' +
       MD.colore('def maximum(L):\n    m = 0\n    for x in L:\n        if x > m:\n            m = x\n    return m') + '</code></pre><p class="manus rouge">et si L = [-3, -1] ?</p></div></div>' +
       Tope.carte('<p>Moi, c\'est <strong>Tôpe</strong>. Je corrige tes copies, et je sais des trucs. Clique sur moi.</p>', 'salut', { mod: 'general' }).replace('Une autre', 'Raconte') + '</section>' +
-      '<section class="porte"><div class="porte-cadre"></div></section></div>';
+      '<section class="porte"><a class="porte-r" href="#/accueil">' + ico('retour') + 'Accueil</a><div class="porte-cadre"></div></section></div>';
     const z = $('.porte-cadre', app);
     const champ = (id, nom, type, auto) => '<label class="champ"><span>' + nom + '</span><input id="' + id + '" type="' + type + '" autocomplete="' + auto + '" required></label>';
 
@@ -163,7 +163,7 @@
     bt.innerHTML = UI.attend('Tôpe écrit, Python vérifie…');
     try { return await IA.genere(mod, niv, Moteur.exosDe(mod).map((e) => e.titre)); } catch (e) { UI.toast(e.message, 'faux'); return null; } finally { bt.disabled = false; bt.innerHTML = t; }
   };
-  P.proposeIA = () => UI.fenetre({ titre: 'Tôpe a besoin d\'une clé', html: Tope.carte('<p>Pour ça, il me faut une IA.</p>', 'pense', { classe: 'petite' }) + '<p>C\'est gratuit : tu crées une clé chez Google, Groq, Mistral ou OpenRouter, et tu la colles dans les réglages. Tu la retrouves ensuite sur tous tes appareils.</p>', boutons: [{ nom: 'Plus tard' }, { nom: 'Ouvrir les réglages', genre: 'plein', fait: () => { Route.va('#/reglages'); } }] });
+  P.proposeIA = (texte) => UI.fenetre({ titre: 'Tôpe a besoin d\'une clé', html: Tope.carte('<p>' + (texte || 'Pour ça, il me faut une IA.') + '</p>', 'pense', { classe: 'petite' }) + '<p>C\'est gratuit : tu crées une clé chez Google, Groq, Mistral ou OpenRouter, et tu la colles dans les réglages. Tu la retrouves ensuite sur tous tes appareils.</p>', boutons: [{ nom: 'Plus tard' }, { nom: 'Ouvrir les réglages', genre: 'plein', fait: () => { Route.va('#/reglages'); } }] });
   P.introuvable = (app) => { app.innerHTML = '<div class="page"><header class="page-t"><h1>Page introuvable</h1></header>' + Tope.carte('<p>J\'ai creusé partout : ce lien ne mène nulle part.</p>', 'surpris') + '<a class="b plein" href="#/">Revenir au parcours</a></div>'; };
 
   /* ==================== Cours ==================== */

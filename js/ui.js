@@ -11,6 +11,7 @@
     flamme: '<path d="M12 3c.5 4 5 5.500 5 10.500a5 5 0 0 1-10 0c0-2 1-3 1.800-4 .4 1.300 1 2 1.900 2.300C10.200 9 10.500 6 12 3z"/>',
     horloge: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',
     livre: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+    eclair: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', crayon: '<path d="M4 20l1-5L16 4l4 4L9 19z"/>', monte: '<path d="M4 19h5v-5h5V9h6"/>', telecharge: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', copie: '<path d="M6 3h9l4 4v14H6z"/><path d="M9.500 3v18M12.500 11h4M12.500 15h4"/>',
     compte: '<circle cx="12" cy="8.500" r="3.500"/><path d="M5 20c.8-4 3.500-5.500 7-5.500s6.200 1.500 7 5.500"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', recommence: '<path d="M5 12a7 7 0 1 0 2.200-5.100M5 4v4h4"/>',

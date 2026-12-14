@@ -8,7 +8,8 @@
     trait('M-9-5L-13-13M-2-8L-3-17M6-7L8-15', 7.5, 'var(--t-rose)') + '<ellipse rx="14" ry="11.500" fill="var(--t-rose)"/>' + trait('M-13-14L-13.500-16M-3-18L-3-20.500M8.500-16L9-18', 3.6, 'var(--t-ongle)') + '</g></g>';
   const pupille = (x) => '<circle cx="' + x + '" cy="61" r="5.400" fill="#15193b"/><circle cx="' + (x + 1.9) + '" cy="58.900" r="1.800" fill="#fff"/>';
 
-  /* Humeurs : repos, salut, content, fete, triste, pense, dort, creuse, surpris */
+  /* Humeurs : repos, salut, content, fete, triste, pense, dort, creuse, surpris, marche.
+     Avec la classe « debout », on voit ses pieds. */
   const svg = (humeur, classe) => '<svg class="tope ' + (classe || '') + '" data-h="' + (humeur || 'repos') + '" viewBox="0 0 120 124" aria-hidden="true" focusable="false">' +
     '<g class="t-fete"><path d="M14 30v10M9 35h10M104 22v10M99 27h10" stroke="var(--t-jaune)" stroke-width="4" stroke-linecap="round"/><circle cx="22" cy="12" r="3.500" fill="var(--marge)"/><circle cx="98" cy="46" r="3" fill="var(--bleu)"/><circle cx="90" cy="8" r="3" fill="var(--vert)"/></g>' +
     '<g class="t-tout"><g class="t-corps"><path d="M15 126C10 74 24 35 60 35s50 39 45 91z" fill="var(--t-poil)"/><path d="M34 126c-2-22 9-31 26-31s28 9 26 31z" fill="var(--t-ventre)"/></g>' +
@@ -22,6 +23,7 @@
     '<g class="y-rit">' + trait('M36 62Q43 53 50 62M70 62Q77 53 84 62', 3.600, '#15193b') + '</g><g class="y-dort">' + trait('M37 60Q43 65 49 60M71 60Q77 65 83 60', 3.200, '#15193b') + '</g>' +
     '<g class="t-sourcils">' + trait('M34 43L50 39M86 43L70 39', 3.400) + '</g></g>' +
     '<g class="t-chapeau"><path d="M38 33L60 12L82 33" fill="none" stroke="var(--t-rouge)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+    '<g class="t-pieds"><ellipse class="t-pied g" cx="43" cy="119" rx="14" ry="6" fill="var(--t-rose)"/><ellipse class="t-pied d" cx="77" cy="119" rx="14" ry="6" fill="var(--t-rose)"/></g>' +
     patte('g', 19, 110, -24) + patte('d', 101, 110, 24) + '</g>' +
     '<g class="t-z" fill="var(--encre3)" font-family="Atkinson, sans-serif" font-weight="800"><text x="92" y="34" font-size="17">z</text><text x="104" y="18" font-size="13">z</text></g></svg>';
 

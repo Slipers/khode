@@ -37,7 +37,7 @@
     etat();
     /* Deux minutes et demie sans rien écrire : Tôpe passe la tête, une fois */
     let dit = false;
-    const guette = () => { clearTimeout(veille); if (dit || clos) return; veille = setTimeout(() => { if (!zone.isConnected || document.hidden || clos) return; dit = true; const c = cases.find((x) => !x.R.fini); Tope.bulle(c && c.q.indices.length > c.R.indices ? 'Bloqué ? La question ' + (cases.indexOf(c) + 1) + ' a un indice. Le prendre coûte moins cher qu\'abandonner.' : 'Bloqué ? Déroule le code à la main sur un tout petit exemple. Ou pose-moi une question.', { h: 'pense' }); }, 150000); };
+    const guette = () => { clearTimeout(veille); if (dit || clos) return; veille = setTimeout(() => { if (!zone.isConnected || document.hidden || clos) return; dit = true; const c = cases.find((x) => !x.R.fini); Tope.bulle(c && c.ed && IA.active() ? 'Bloqué à la question ' + (cases.indexOf(c) + 1) + ' ? Clique sur « Aide » : je viens lire ton code.' : c && c.q.indices.length > c.R.indices ? 'Bloqué ? La question ' + (cases.indexOf(c) + 1) + ' a un indice. Le prendre coûte moins cher qu\'abandonner.' : 'Bloqué ? Déroule le code à la main sur un tout petit exemple. Ou pose-moi une question.', { h: 'pense' }); }, 150000); };
     ['keydown', 'pointerdown'].forEach((n) => zone.addEventListener(n, guette));
     guette();
     if (!refait) { const p = cases.find((c) => !c.R.fini); if (p && matchMedia('(min-width:800px)').matches && cases[0] === p) p.focus(); }

@@ -84,25 +84,37 @@
     const seg = (k, v, l) => '<span class="segment" role="radiogroup">' + l.map(([x, n]) => '<button role="radio" aria-checked="' + (x === v) + '" data-seg="' + k + '" data-v="' + x + '">' + n + '</button>').join('') + '</span>';
     const etat = { ok: 'Ta progression est sauvegardée en ligne.', envoi: 'Synchronisation…', horsligne: 'Hors ligne : tout est gardé sur cet appareil et sera envoyé plus tard.', serveur: E.erreur, erreur: E.erreur, arret: E.essai ? 'Mode essai local.' : '' }[E.statut];
     app.innerHTML = '<div class="page reglages"><header class="page-t"><h1>Réglages</h1></header>' +
-      '<section id="ia"><h2>L\'IA de Tôpe</h2><p>Avec une IA, Tôpe répond à tes questions, explique tes erreurs, corrige les réponses rédigées, donne des indices et invente des exercices. Chacun utilise sa propre clé gratuite, qu\'aucun autre utilisateur ne peut voir.</p><div class="cles"></div>' +
+      '<section id="ia"><h2>L\'IA de Tôpe</h2><p>Avec une IA, Tôpe répond à tes questions, explique tes erreurs, corrige les réponses rédigées, donne des indices et invente des exercices. Chacun utilise sa propre clé gratuite, qu\'aucun autre utilisateur ne peut voir.</p><div class="cles"></div><p class="petit" data-cout hidden>Une demande par question à Tôpe, par indice, par relecture et par réponse rédigée à noter. Valider ou exécuter du code n\'en coûte aucune. Khôde ne voit pas ce que tu utilises ailleurs avec la même clé.</p>' +
       '<form class="ajout"><label class="champ"><span>Colle ta clé ici</span><input type="password" autocomplete="off" spellcheck="false" data-cle placeholder="AIza… , gsk_… , sk-or-…"></label><label class="champ"><span>Fournisseur</span><select data-f><option value="">Reconnu tout seul</option>' + Object.entries(IA.FOURNISSEURS).map(([k, f]) => '<option value="' + k + '">' + f.nom + '</option>').join('') + '</select></label><button class="b plein">Connecter</button><p class="champ-err" role="alert"></p></form>' +
       '<div class="suit">' + inter('iaSuit', 'Retrouver ma clé sur mes autres appareils', '&nbsp;') + '</div>' +
       '<h3>Où trouver une clé gratuite</h3><ul class="fourn">' + Object.values(IA.FOURNISSEURS).map((f) => '<li><a href="' + f.lien + '" target="_blank" rel="noopener noreferrer">' + f.nom + '</a>' + (f.conseil ? ' <span class="etq">Conseillé</span>' : '') + '<p>' + f.note + '</p></li>').join('') + '</ul><p class="petit">Les offres gratuites peuvent réutiliser ce que tu envoies pour améliorer leurs modèles : n\'écris rien de personnel dans tes réponses. Avec deux clés, Khôde passe à la seconde quand la première est à sa limite.</p>' +
-      '<div class="ligne-r"><b>Quand Tôpe commente ton code</b>' + seg('iaAuto', r.iaAuto, [['toujours', 'Toujours'], ['erreur', 'Si c\'est faux'], ['demande', 'À la demande']]) + '</div></section>' +
+      '</section>' +
       '<section><h2>Éditeur</h2><p>Aucune autocomplétion, jamais : c\'est toi qui écris.</p>' + inter('coloration', 'Colorer le code', 'Décoche pour écrire comme sur papier.') + inter('indentation', 'Décaler tout seul après « : »', 'Sans ça, tu fais toi-même tes espaces.') + '</section>' +
       '<section><h2>Affichage et rythme</h2><div class="ligne-r"><b>Thème</b>' + seg('theme', localStorage.getItem('khode:theme') || 'auto', [['auto', 'Automatique'], ['clair', 'Clair'], ['sombre', 'Sombre']]) + '</div><div class="ligne-r"><b>Objectif par jour</b>' + seg('objectif', r.objectif, [[1, '1'], [3, '3'], [5, '5'], [10, '10']]) + '</div></section>' +
       '<section><h2>Tôpe et les sons</h2><div class="ligne-r"><b>Sons</b>' + seg('volume', r.volume, [[0, 'Coupés'], [1, 'Discrets'], [2, 'Normaux']]) + '</div>' + inter('tope', 'Tôpe parle sans qu\'on lui demande', 'Décoche pour ne plus avoir ses bulles ni ses infos dans les cours.') + '</section>' +
       '<section><h2>Compte</h2><p><strong>' + esc(Compte.pseudo()) + '</strong>, ' + esc(Compte.email()) + '</p><p class="petit" data-sync>' + esc(etat || '') + '</p><div class="rangee"><button class="b" data-s>Synchroniser</button><a class="b" href="' + Compte.LHE + '" target="_blank" rel="noopener">Gérer le compte</a><button class="b" data-out>Se déconnecter</button><button class="b leger rouge" data-raz>Effacer ma progression</button></div></section></div>';
 
     const cles = $('.cles', app);
+    /* Ce qu'il reste aujourd'hui sur une clé */
+    const credit = (c) => {
+      if (!c) return '';
+      const env = c.sur ? '' : 'environ ', un = (n) => n + ' demande' + UI.s(n);
+      if (c.reste === null) return '<div class="credit"><p><b>' + un(c.faits) + '</b> aujourd\'hui. ' + (c.f === 'mistral' ? 'L\'offre gratuite de Mistral se compte en milliard de jetons par mois : tu as de la marge.' : 'Limite inconnue pour ce modèle.') + '</p><p class="petit"><a href="' + c.lien + '" target="_blank" rel="noopener noreferrer">Compte exact chez ' + c.chez + '</a></p></div>';
+      const p = c.max ? 100 * c.reste / c.max : 0;
+      return '<div class="credit' + (!c.reste ? ' vide' : p <= 10 ? ' bas' : '') + '"><p>' + (c.reste ? 'Il te reste ' + env + '<b>' + un(c.reste) + '</b> sur ' + c.max + ' aujourd\'hui.' : '<b>Plus de demandes gratuites aujourd\'hui.</b>') + '</p>' +
+        '<i class="jauge" aria-hidden="true"><i style="width:' + p + '%"></i></i><p class="petit">' + un(c.faits) + ' faite' + UI.s(c.faits) + ' avec Khôde. Remise à zéro à ' + c.retour + '. <a href="' + c.lien + '" target="_blank" rel="noopener noreferrer">Compte exact chez ' + c.chez + '</a></p>' +
+        (c.lignes.length > 1 ? '<details><summary>Détail par modèle</summary><ul>' + c.lignes.map((x) => '<li><code>' + esc(x.modele) + '</code> ' + (x.max === null ? x.faits + ' faites' : x.reste + ' sur ' + x.max) + '</li>').join('') + '</ul><p class="petit">Khôde prend le premier, et passe au suivant quand il est vide.</p></details>' : '') + '</div>';
+    };
     function rendCles() {
       const l = IA.lire();
-      cles.innerHTML = l.map((k, i) => '<div class="cle"><div><b>' + esc(IA.FOURNISSEURS[k.f].nom) + '</b><small>clé …' + esc(k.cle.slice(-4)) + (l.length > 1 ? i === 0 ? ', utilisée en premier' : ', en secours' : '') + '</small></div><label class="sr" for="m-' + k.f + '">Modèle</label><select id="m-' + k.f + '" data-m="' + k.f + '"><option value="">Automatique (' + esc(k.ids[0]) + ')</option>' + k.ids.map((m) => '<option' + (m === k.choix ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '</select>' + (i ? '<button class="b petit-b" data-p="' + k.f + '">En premier</button>' : '') + '<button class="b-ico" data-x="' + k.f + '" aria-label="Retirer cette clé">' + ico('croix') + '</button></div>').join('');
+      cles.innerHTML = l.map((k, i) => '<div class="cle"><div><b>' + esc(IA.FOURNISSEURS[k.f].nom) + '</b><small>clé …' + esc(k.cle.slice(-4)) + (l.length > 1 ? i === 0 ? ', utilisée en premier' : ', en secours' : '') + '</small></div><label class="sr" for="m-' + k.f + '">Modèle</label><select id="m-' + k.f + '" data-m="' + k.f + '"><option value="">Automatique (' + esc(k.ids[0]) + ')</option>' + k.ids.map((m) => '<option' + (m === k.choix ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '</select>' + (i ? '<button class="b petit-b" data-p="' + k.f + '">En premier</button>' : '') + '<button class="b-ico" data-x="' + k.f + '" aria-label="Retirer cette clé">' + ico('croix') + '</button>' + credit(IA.credits().cles.find((c) => c.f === k.f)) + '</div>').join('');
+      $('[data-cout]', app).hidden = !l.length;
       $$('[data-m]', cles).forEach((s) => { s.onchange = () => IA.choisit(s.dataset.m, s.value); });
-      $$('[data-x]', cles).forEach((b) => { b.onclick = () => { IA.retire(b.dataset.x); rendCles(); }; });
+      $$('[data-x]', cles).forEach((b) => { b.onclick = () => { IA.retire(b.dataset.x); rendCles(); Route.barre(); }; });
       $$('[data-p]', cles).forEach((b) => { b.onclick = () => { IA.premier(b.dataset.p); rendCles(); }; });
     }
     rendCles();
+    if (IA.active()) IA.actualise().then(() => { if (cles.isConnected) rendCles(); Route.barre(); });
     const f = $('.ajout', app), ch = $('[data-cle]', f), sel = $('[data-f]', f), err = $('.champ-err', f);
     ch.oninput = () => { const x = IA.devine(ch.value); if (x) sel.value = x; };
     f.onsubmit = async (e) => {
@@ -111,7 +123,7 @@
       if (!ch.value.trim()) { err.textContent = 'Colle d\'abord une clé.'; return; }
       const b = $('button', f);
       b.disabled = true; b.innerHTML = UI.attend('Vérification');
-      try { const x = await IA.ajoute(ch.value, sel.value); ch.value = ''; sel.value = ''; rendCles(); UI.toast(IA.FOURNISSEURS[x.f].nom + ' est connecté', 'juste'); if (IA.suit()) Compte.synchro(); } catch (x) { err.textContent = x.message; }
+      try { const x = await IA.ajoute(ch.value, sel.value); ch.value = ''; sel.value = ''; rendCles(); Route.barre(); IA.actualise().then(() => { if (cles.isConnected) rendCles(); }); UI.toast(IA.FOURNISSEURS[x.f].nom + ' est connecté', 'juste'); if (IA.suit()) Compte.synchro(); } catch (x) { err.textContent = x.message; }
       b.disabled = false; b.textContent = 'Connecter';
     };
     $$('[data-k]', app).forEach((i) => { i.onchange = () => Donnees.regle(i.dataset.k, i.checked); });
@@ -163,7 +175,10 @@
     if (volet) { volet.remove(); volet = null; return; }
     Son.joue('tope');
     const avec = IA.active();
-    volet = elt('<aside class="volet" aria-label="Poser une question à Tôpe"><header><span class="v-trou">' + Tope.svg('salut') + '</span><h2>Tôpe</h2><button class="b-ico" aria-label="Fermer">' + ico('croix') + '</button></header><div class="fil-ia" aria-live="polite"><p class="petit">' + (avec ? 'Demande-moi ce que tu veux sur ce que tu as sous les yeux. Je t\'aide sans te donner la réponse.' : 'Pour te répondre, il me faut une IA. C\'est gratuit : tu crées une clé, tu la colles dans les réglages, et on discute. En attendant, je peux te raconter des choses.') + '</p></div>' + (avec ? '' : '<form class="v-sans"><a class="b plein" href="#/reglages">Donner une clé à Tôpe</a><button class="b" type="button" data-raconte>Raconte-moi quelque chose</button></form>') + '<form' + (avec ? '' : ' hidden') + '><textarea class="saisie" rows="2" aria-label="Ta question" placeholder="Pourquoi range(5) s\'arrête à 4 ?"></textarea><button class="b plein">Envoyer</button></form></aside>');
+    volet = elt('<aside class="volet" aria-label="Poser une question à Tôpe"><header><span class="v-trou">' + Tope.svg('salut') + '</span><h2>Tôpe</h2><button class="b-ico" aria-label="Fermer">' + ico('croix') + '</button></header><div class="fil-ia" aria-live="polite"><p class="petit">' + (avec ? 'Demande-moi ce que tu veux sur ce que tu as sous les yeux. Je t\'aide sans te donner la réponse.' : 'Pour te répondre, il me faut une IA. C\'est gratuit : tu crées une clé, tu la colles dans les réglages, et on discute. En attendant, je peux te raconter des choses.') + '</p></div>' + (avec ? '' : '<form class="v-sans"><a class="b plein" href="#/reglages">Donner une clé à Tôpe</a><button class="b" type="button" data-raconte>Raconte-moi quelque chose</button></form>') + '<form' + (avec ? '' : ' hidden') + '><textarea class="saisie" rows="2" aria-label="Ta question" placeholder="Pourquoi range(5) s\'arrête à 4 ?"></textarea><button class="b plein">Envoyer</button><a class="petit v-reste" href="#/reglages"></a></form></aside>');
+    const reste = () => { const c = IA.credits(); $('.v-reste', volet).textContent = c.cles.length ? (c.large ? IA.resteTexte() : 'Il te reste ' + IA.resteTexte() + ' aujourd\'hui') : ''; };
+    reste();
+    if (avec) { const v = volet; IA.actualise().then(() => { if (volet === v) reste(); }); }
     document.body.append(volet);
     const z = $('.fil-ia', volet), t = $('textarea', volet), f = $('form:last-of-type', volet), tete = $('.tope', volet);
     $('.b-ico', volet).onclick = ouvre;
@@ -185,6 +200,7 @@
       tete.dataset.h = 'pense';
       try { const x = await IA.discute(contexte ? contexte() : '', fil.slice(-10)); fil.push({ role: 'ia', texte: x }); r.innerHTML = MD.rendre(x); Son.joue('tope'); tete.dataset.h = 'content'; $$('.essai', r).forEach((k) => k.replaceWith(elt('<pre class="code"><code>' + MD.colore(k.dataset.code) + '</code></pre>'))); } catch (x) { fil.pop(); r.innerHTML = '<p class="petit">' + esc(x.message) + '</p>'; tete.dataset.h = 'triste'; }
       z.scrollTop = z.scrollHeight;
+      if (volet) reste();
       delete f.dataset.o;
     };
     t.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };

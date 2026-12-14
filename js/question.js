@@ -95,7 +95,9 @@
       '<div class="q-marge"><span class="q-num">' + num + '</span>' + (mode !== 'exo' ? '<span class="q-pts">' + UI.nombre(Moteur.points(ex, q)) + ' pt' + UI.s(Moteur.points(ex, q)) + '</span>' : '') + '<span class="q-verdict" aria-live="polite"></span></div>' +
       '<div class="q-corps"><div class="q-enonce">' + MD.rendre(q.enonce || 'Qu\'affiche ce programme ?') + '</div><div class="q-rep"></div><div class="q-outils"></div><div class="q-retour" aria-live="polite"></div></div></section>');
     const zone = $('.q-rep', racine), outils = $('.q-outils', racine), retour = $('.q-retour', racine), verdict = $('.q-verdict', racine);
-    let ed = null, occupe = false;
+    if (o.valeur !== undefined && R.v === undefined) R.v = o.valeur;
+    let ed = null, cadre = null, occupe = false, cherche = false;
+    const pistes = [];
 
     const regles = [], inter = q.interdit.filter((x) => x !== 'comprehension');
     const noms = { '[:]': 'L[a:b]', recursif: 'récursivité', comprehension: 'liste en compréhension' };
@@ -118,7 +120,9 @@
         label: 'Réponse à la question ' + num, lecture: mode === 'copie', change: pose, valide: () => (mode === 'exo' ? valide() : essaie()), lance: () => essaie(),
       });
       if (mode === 'copie') ed.lecture(true);
-      zone.append(ed.el);
+      cadre = elt('<div class="ed-cadre"></div>');
+      cadre.append(ed.el);
+      zone.append(cadre);
     } else if (q.type === 'sortie') {
       zone.append(elt('<pre class="code"><code>' + MD.colore(src) + '</code></pre>'));
       zoneTexte(Math.min(6, 1 + (q.code.match(/print/g) || []).length), 'mono', 'Écris exactement ce qui s\'affiche');
@@ -197,7 +201,7 @@
       if (o.fini) o.fini(i, R);
     }
     /* Ce que vaut une bonne réponse : moins si on a tâtonné ou pris des indices */
-    const valeur = () => Math.max(0.4, 1 - 0.15 * Math.max(0, R.essais - 1) - 0.1 * R.indices);
+    const valeur = () => Math.max(0.4, 1 - 0.15 * Math.max(0, R.essais - 1) - 0.1 * Math.min(3, R.indices));
 
     async function valide() {
       const code = q.type === 'code' || q.type === 'sql';
@@ -234,14 +238,15 @@
       } else { if (r.sortie !== undefined) R.sortie = r.sortie; retour.innerHTML = ''; }
       marque(c.note);
       sonne(c.note);
-      if (code && c.note < 1 && R.essais === 3 && mode === 'exo' && !o.libre) Tope.bulle(R.indices < q.indices.length ? 'Trois essais : c\'est le bon moment pour prendre l\'indice.' : 'Trois essais. Prends un exemple minuscule et écris la valeur de chaque variable, tour par tour.', { h: 'pense' });
+      if (code && c.note < 1 && R.essais === 3 && mode === 'exo' && !o.libre) Tope.bulle(IA.active() ? 'Trois essais : clique sur « Aide », je viens lire ton code.' : R.indices < q.indices.length ? 'Trois essais : c\'est le bon moment pour prendre l\'indice.' : 'Trois essais. Prends un exemple minuscule et écris la valeur de chaque variable, tour par tour.', { h: 'pense' });
 
-      const reg = Donnees.reglages().iaAuto, ia = IA.active() && code;
+      /* Tôpe ne relit que si on le lui demande : chaque relecture coûte une demande d'IA */
+      const ia = IA.active() && code;
       if (c.note === 1) {
+        Balade.fete();
         if (deja) { garde(); boutons(); } else termine(valeur());
         retour.append(repliable(!code, code ? 'Comparer avec le corrigé' : 'Corrigé'));
-        if (ia && reg === 'toujours') demandeIA(r);
-        else if (ia && reg !== 'toujours') avisSurDemande(r);
+        if (ia) relireSurDemande(r);
         return;
       }
       garde();
@@ -249,13 +254,14 @@
         const max = q.type === 'qcm' && q.choix.length < 4 ? 1 : 2;
         if (R.essais >= max) { retour.innerHTML = corrigeHTML(); termine(0); return; }
         retour.innerHTML = '<p class="contrainte">Ce n\'est pas ça. Il te reste un essai.</p>';
-      } else if (ia) { if (reg === 'demande') avisSurDemande(r); else demandeIA(r); }
+      } else if (ia) relireSurDemande(r);
       boutons();
     }
-    function avisSurDemande(r) {
-      const b = elt('<button type="button" class="b leger">' + ico('bulle') + 'L\'avis de Tôpe</button>');
-      b.onclick = () => { b.remove(); demandeIA(r); };
-      retour.append(b);
+    function relireSurDemande(r) {
+      const z = elt('<p class="relire"><button type="button" class="b aide"><span class="aide-t">' + Tope.svg('repos') + '</span>Demander à Tôpe de relire</button><small></small></p>'), c = IA.credits();
+      $('small', z).textContent = '1 demande d\'IA.' + (c.large ? '' : ' Il t\'en reste ' + (c.sur || !c.reste ? '' : 'environ ') + c.reste + '.');
+      $('button', z).onclick = () => { z.remove(); demandeIA(r); };
+      retour.append(z);
     }
 
     /* Sans IA : la réponse type s'affiche et l'élève se note lui-même */
@@ -279,6 +285,41 @@
       retour.prepend(elt('<div class="indice">' + ico('ampoule') + '<div>' + MD.rendre(t) + '</div></div>'));
       garde(); boutons();
     }
+    /* ---------- Aide : Tôpe vient lire le code et laisse un indice dessus ---------- */
+    function aide() {
+      if (cherche) return;
+      if (!IA.active() && !o.aide) { Pages.proposeIA('Pour venir lire ton code et y laisser un indice, il me faut une IA.'); return; }
+      Balade.arrete(true);
+      cherche = true;
+      boutons();
+      Balade.lance({ ed, cadre, encore: aide, fin: () => { cherche = false; boutons(); }, cherche: () => chercheP().finally(() => { cherche = false; boutons(); }) });
+    }
+    async function chercheP() {
+      const code = ed.valeur(), dodo = (ms) => new Promise((r) => setTimeout(() => r(null), ms));
+      /* Les tests d'abord : l'IA sait alors ce qui rate vraiment. Si Python met
+         trop longtemps à démarrer, on s'en passe. */
+      let res = null;
+      if (!vide(q, code)) res = await Promise.race([q.type === 'sql' ? Python.sql(baseSQL(ex, q), code, q.solution) : Python.verifier(code, q.tests, { fourni: Contenu.fourniPour(ex, i), entrees: q.entrees || [], interdit: q.interdit, exige: q.exige }), dodo(Python.etat() === 'pret' ? 14000 : 8000)]);
+      if (res && res.panne) res = null;
+      if (res && res.ok) return { texte: 'J\'ai tout testé, et tout passe. Appuie sur **Valider**.', humeur: 'fete' };
+      let r;
+      try { r = o.aide ? await o.aide(code, res, pistes.length) : await IA.piste(ex, q, code, res, { n: R.indices + 1, deja: pistes.map((p) => p.texte) }); } catch (e) {
+        const t = q.indices[R.indices];
+        if (!t) throw e;
+        r = { texte: e.message + '\n\nVoici l\'indice prévu par le sujet : ' + t, humeur: 'pense', panne: true };
+      }
+      if (r.sansCout) return r;
+      pistes.push(r);
+      R.indices++;
+      garde(); revoir();
+      return Object.assign({ encore: !r.panne }, r);
+    }
+    const passees = elt('<details class="voir pistes" hidden><summary>Revoir les indices</summary><ul></ul></details>');
+    outils.after(passees);
+    function revoir() {
+      passees.hidden = false;
+      $('ul', passees).innerHTML = pistes.map((p) => '<li>' + (p.ligne ? '<b>ligne ' + esc(p.ligne) + '</b> ' : '') + MD.ligne(String(p.texte)) + '</li>').join('');
+    }
     async function montre() {
       if (!(await UI.confirme('Voir le corrigé ?', '<p>La question comptera comme non réussie. Tu pourras la refaire plus tard.</p>', 'Voir le corrigé'))) return;
       R.vu = true;
@@ -300,7 +341,13 @@
       bouton(q.type === 'texte' ? 'Faire corriger' : 'Valider', 'coche', valide, R.fini ? '' : 'plein');
       if (ed) bouton('Exécuter', 'lance', essaie);
       if (R.fini) return;
-      if (R.indices < q.indices.length || (IA.active() && R.indices < 3)) bouton('Indice', 'ampoule', donneIndice, 'leger');
+      if (ed) {
+        const b = bouton(cherche ? 'Tôpe lit ton code…' : 'Aide', null, aide, 'aide');
+        b.disabled = cherche;
+        b.title = 'Tôpe vient lire ton code et y laisse un indice (un peu d\'XP en moins)';
+        b.prepend(elt('<span class="aide-t">' + Tope.svg('repos') + '</span>'));
+      }
+      if (ed && (IA.active() || o.aide) ? false : R.indices < q.indices.length || (IA.active() && R.indices < 3)) bouton('Indice', 'ampoule', donneIndice, 'leger');
       if (!o.libre) bouton('Voir le corrigé', 'oeil', montre, 'leger');
     }
 

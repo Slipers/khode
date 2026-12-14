@@ -3,6 +3,7 @@
   const { ico, esc, $, $$, elt } = UI;
   const app = $('#app'), barre = $('#barre');
   let pret = false, courant = null;
+  const TITRE = document.title;
 
   const PAGES = [
     [/^#\/?$/, (a) => Pages.parcours(a), 'parcours'],
@@ -21,11 +22,18 @@
   ];
   const MENU = [['', 'parcours', 'Parcours'], ['ds', 'ds', 'DS'], ['fiches', 'fiches', 'Fiches'], ['brouillon', 'brouillon', 'Brouillon']];
 
+  /* Ce qu'il reste de demandes d'IA aujourd'hui */
+  function puceCredits() {
+    if (!IA.active()) return '';
+    const c = IA.credits(), bas = !c.large && c.reste <= Math.max(3, c.max * 0.1);
+    const t = c.large ? c.faits + ' demande' + UI.s(c.faits) + ' d\'IA aujourd\'hui' : 'Il te reste ' + IA.resteTexte() + ' d\'IA aujourd\'hui';
+    return '<a class="credits' + (bas ? c.reste ? ' bas' : ' vide' : '') + '" href="#/reglages" title="' + t + '" aria-label="' + t + '">' + ico('eclair') + (c.large ? c.faits : c.reste) + '</a>';
+  }
   function rendBarre(page) {
     barre.hidden = false;
     const j = Moteur.joueur(), s = Donnees.serie(), E = Compte.E;
     barre.innerHTML = '<div class="barre-in"><a href="#/" class="barre-logo">' + Pages.logo + '</a><nav aria-label="Pages">' + MENU.map(([h, id, n]) => '<a href="#/' + h + '"' + (id === page ? ' aria-current="page"' : '') + '>' + n + '</a>').join('') + '</nav>' +
-      '<div class="barre-d"><a class="serie" href="#/progres" title="' + s + ' jour' + UI.s(s) + ' de suite">' + ico('flamme') + s + '<span class="sr"> jours de suite</span></a><a class="xp" href="#/progres"' + (page === 'progres' ? ' aria-current="page"' : '') + '><span>Niv. ' + j.niv + '</span><i class="jauge" aria-hidden="true"><i style="width:' + (100 * (j.xp - j.bas) / (j.haut - j.bas)) + '%"></i></i></a>' +
+      '<div class="barre-d"><a class="serie" href="#/progres" title="' + s + ' jour' + UI.s(s) + ' de suite">' + ico('flamme') + s + '<span class="sr"> jours de suite</span></a>' + puceCredits() + '<a class="xp" href="#/progres"' + (page === 'progres' ? ' aria-current="page"' : '') + '><span>Niv. ' + j.niv + '</span><i class="jauge" aria-hidden="true"><i style="width:' + (100 * (j.xp - j.bas) / (j.haut - j.bas)) + '%"></i></i></a>' +
       '<a class="b-ico" href="#/reglages" aria-label="Réglages et compte"' + (page === 'reglages' ? ' aria-current="page"' : '') + ' title="' + esc(Compte.pseudo()) + '">' + ico('reglage') + (E.statut === 'serveur' || E.statut === 'erreur' ? '<i class="point"></i>' : '') + '</a></div></div>';
   }
 
@@ -34,14 +42,22 @@
     Pages.quitte();
     Pages.aide(null);
     Tope.tait();
-    if (!Compte.uid()) {
+    Balade.arrete(true);
+    let h = location.hash || '#/';
+    const dehors = !Compte.uid(), porte = /^#\/(connexion|inscription)$/.exec(h);
+    if (dehors || h === '#/accueil') {
       barre.hidden = true;
       document.body.classList.add('dehors');
-      Pages.connexion(app);
+      /* Une adresse précise (un exercice, un module) mène à la connexion, puis à cette page */
+      const vitrine = /^#\/?(accueil)?$/.test(h);
+      if (vitrine) Pages.accueil(app); else Pages.connexion(app, porte && porte[1] === 'inscription' ? 'creer' : 'entrer');
+      if (!garde) { scrollTo(0, 0); if (courant !== null) app.focus({ preventScroll: true }); }
+      courant = h;
+      document.title = vitrine ? TITRE : (porte && porte[1] === 'inscription' ? 'Inscription' : 'Connexion') + ' · Khôde';
       return;
     }
+    if (porte) { h = '#/'; history.replaceState(null, '', '#/'); }
     document.body.classList.remove('dehors');
-    const h = location.hash || '#/';
     const r = PAGES.map(([re, f, n]) => [re.exec(h), f, n]).find((x) => x[0]);
     rendBarre(r ? r[2] : '');
     app.innerHTML = '';

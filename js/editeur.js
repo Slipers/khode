@@ -9,10 +9,10 @@
     const reg = () => (window.Donnees ? Donnees.reglages() : {});
     const el = document.createElement('div');
     el.className = 'editeur' + (o.langue === 'sql' ? ' e-sql' : '');
-    el.innerHTML = '<div class="e-num" aria-hidden="true"></div><div class="e-corps"><pre class="e-fond" aria-hidden="true"></pre>' +
+    el.innerHTML = '<div class="e-num" aria-hidden="true"></div><div class="e-corps"><i class="e-stabilo" hidden></i><pre class="e-fond" aria-hidden="true"></pre>' +
       '<textarea class="e-texte" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-autocomplete="none" ' +
       'data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" data-lt-active="false" data-ms-editor="false" wrap="off"></textarea></div>';
-    const ta = el.querySelector('textarea'), fond = el.querySelector('.e-fond'), num = el.querySelector('.e-num');
+    const ta = el.querySelector('textarea'), fond = el.querySelector('.e-fond'), num = el.querySelector('.e-num'), corps = el.querySelector('.e-corps'), stab = el.querySelector('.e-stabilo');
     ta.setAttribute('aria-label', o.label || 'Ton code');
     if (o.lecture) ta.readOnly = true;
     let ligneErreur = null, sortTab = false;
@@ -32,6 +32,33 @@
       const w = Math.max(fond.scrollWidth, el.querySelector('.e-corps').clientWidth);
       ta.style.width = w + 'px';
     }
+    /* Largeur d'un caractère et marges, pour poser quelque chose sur le code */
+    let car = 0;
+    function geo() {
+      if (!car) { const s = document.createElement('span'); s.textContent = '0'.repeat(50); s.style.cssText = 'position:absolute;visibility:hidden;white-space:pre'; corps.append(s); car = s.getBoundingClientRect().width / 50; s.remove(); }
+      return { car, haut: 13.5, gauche: num.offsetWidth + 15.5, defile: corps.scrollLeft };
+    }
+    /* Surligneur de Tôpe : il suit sa ligne, et s'efface dès qu'on la modifie */
+    let st = null, vu = '';
+    function surligne() {
+      stab.hidden = !st;
+      if (!st) return;
+      const g = geo();
+      stab.style.cssText = 'top:' + (12 + (st.n - 1) * 24) + 'px;left:' + (14 + st.a * g.car - 2) + 'px;width:' + (Math.max(1, st.b - st.a) * g.car + 4) + 'px';
+    }
+    function suit() {
+      const v = ta.value, a = vu, m = Math.min(a.length, v.length);
+      vu = v;
+      if (!st) return;
+      let p = 0, s = 0;
+      while (p < m && a[p] === v[p]) p++;
+      while (s < m - p && a[a.length - 1 - s] === v[v.length - 1 - s]) s++;
+      const L = a.split('\n'), deb = L.slice(0, st.n - 1).reduce((n, l) => n + l.length + 1, 0), fin = deb + L[st.n - 1].length;
+      const otes = a.slice(p, a.length - s), mis = v.slice(p, v.length - s), bout = a.length - s;
+      if (bout < deb || (bout === deb && (mis.endsWith('\n') || (!mis && otes.endsWith('\n') && p && a[p - 1] === '\n')))) st.n += mis.split('\n').length - otes.split('\n').length;
+      else if (!(p > fin || (p === fin && (mis || otes).startsWith('\n') && mis))) st = null;
+      surligne();
+    }
     /* Remplacer en gardant l'historique Ctrl+Z du navigateur */
     function remplace(a, b, t) {
       ta.focus();
@@ -39,7 +66,7 @@
       if (!(t === '' ? document.execCommand('delete') : document.execCommand('insertText', false, t))) ta.setRangeText(t, a, b, 'end');
     }
 
-    ta.addEventListener('input', () => { ligneErreur = null; peint(); if (o.change) o.change(ta.value); });
+    ta.addEventListener('input', () => { ligneErreur = null; suit(); peint(); if (o.change) o.change(ta.value); });
     ta.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { sortTab = true; return; }
       const a = ta.selectionStart, b = ta.selectionEnd, v = ta.value;
@@ -75,16 +102,20 @@
     ta.addEventListener('scroll', () => { fond.scrollLeft = ta.scrollLeft; });
     ta.value = o.valeur || '';
     requestAnimationFrame(peint);
-    if (window.ResizeObserver) { let w = 0; new ResizeObserver((r) => { const n = r[0].contentRect.width; if (Math.abs(n - w) > 1) { w = n; peint(); } }).observe(el); }
+    if (window.ResizeObserver) { let w = 0; new ResizeObserver((r) => { const n = r[0].contentRect.width; if (Math.abs(n - w) > 1) { w = n; car = 0; peint(); surligne(); } }).observe(el); }
 
     return {
       el, ta,
       valeur: () => ta.value,
-      pose: (v) => { ta.value = v; ligneErreur = null; peint(); },
+      pose: (v) => { ta.value = v; ligneErreur = null; st = null; surligne(); peint(); },
       erreur: (n) => { ligneErreur = n || null; peint(); },
       lecture: (b) => { ta.readOnly = b; el.classList.toggle('e-fige', b); },
       focus: () => ta.focus(),
       repeint: peint,
+      geo,
+      marque: (n, a, b) => { if (n !== undefined) { st = n ? { n, a, b } : null; vu = ta.value; surligne(); } return st; },
+      /* Agrandir l'éditeur pour que ce qui est posé dessus tienne (0 : taille normale) */
+      place: (h) => { el.style.minHeight = h ? h + 'px' : ''; },
     };
   }
   window.Editeur = { cree };

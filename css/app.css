@@ -7,7 +7,7 @@
 @font-face { font-family: 'Atkinson Mono'; src: url(../vendor/fonts/atkinson-hyperlegible-mono-latin-wght-normal.woff2) format('woff2'); font-weight: 200 800; font-display: swap; }
 @font-face { font-family: Playwrite; src: url(../vendor/fonts/playwrite-fr-moderne-fallback-wght-normal.woff2) format('woff2'); font-weight: 100 400; font-display: swap; }
 
-:root {
+:root, [data-theme=clair] {
   --fond: #f1f4fb; --feuille: #fff; --creux: #f6f8fd;
   --encre: #15193b; --encre2: #4c5379; --encre3: #6d7499;
   --bleu: #2740c4; --bleu-h: #1c31a3; --bleu-p: #e3e9fc; --sur-bleu: #fff;

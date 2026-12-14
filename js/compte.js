@@ -51,7 +51,7 @@
     if (!/access_token=|error_description=|error_code=/.test(h)) return;
     const p = new URLSearchParams(h.replace(/^#\/?/, ''));
     retour = { a: p.get('access_token'), r: p.get('refresh_token'), type: p.get('type'), erreur: p.get('error_description') };
-    history.replaceState(null, '', location.pathname + location.search + '#/');
+    history.replaceState(null, '', location.pathname + location.search + (retour.erreur ? '#/connexion' : '#/'));
   }
 
   async function init() {
