@@ -121,8 +121,8 @@ li { margin: .25em 0; }
 .porte-liens { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .champ { display: block; margin-bottom: 14px; }
 .champ > span { display: block; font-weight: 600; font-size: .94rem; margin-bottom: 5px; }
-.champ input, .champ select, .saisie, .cle select { width: 100%; min-height: 46px; padding: 10px 13px; border: 1.5px solid var(--ligne); border-radius: var(--r); background: var(--feuille); }
-.champ input:focus, .champ select:focus, .saisie:focus { outline: none; border-color: var(--bleu); box-shadow: 0 0 0 3px var(--bleu-p); }
+.champ input, .champ select, .champ textarea, .saisie, .cle select { width: 100%; min-height: 46px; padding: 10px 13px; border: 1.5px solid var(--ligne); border-radius: var(--r); background: var(--feuille); }
+.champ input:focus, .champ select:focus, .champ textarea:focus, .saisie:focus { outline: none; border-color: var(--bleu); box-shadow: 0 0 0 3px var(--bleu-p); }
 .champ-err { color: var(--rouge); font-weight: 600; min-height: 0; }
 .champ-err:empty { display: none; }
 

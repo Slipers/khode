@@ -109,6 +109,13 @@ if (!seuls.length) {
   const ailleurs = fs.readdirSync(new URL('../js', import.meta.url)).filter((f) => f.endsWith('.js') && f !== 'pages-accueil.js').map((f) => lis('js/' + f)).join('\n');
   for (const c of new Set(lis('css/accueil.css').match(/\.[vo]-[a-z]+/g))) if (new RegExp('class="[^"]*\\b' + c.slice(1) + '(?![\\w-])').test(ailleurs)) rate('accueil.css', 'le style ' + c + ' déborde sur une autre page');
   console.log('Tôpe'.padEnd(14) + ' ' + Object.values(T).flat().length + ' infos');
+  /* Dans la discussion, « génère-moi un exercice » crée un exercice ; une question sur un exercice reste une question */
+  const s = lis('js/pages-suivi.js'), bloc = s.slice(s.indexOf('const V = '), s.indexOf('function sectionIci'));
+  const demande = new Function(bloc + 'return (q) => DEMANDE_EXO.test(q) && !QUESTION.test(q);')();
+  const cree = ['Genere moi un exercice sur les max et min en python à l\'aide de boucles for etc.', 'Génère-moi un exo sur les dictionnaires', 'tu peux me faire un exercice sur les graphes ?', 'Écris-moi un exercice difficile', 'je voudrais un exercice sur les piles', 'Propose moi des exercices sur while', 'crée moi un autre exo'];
+  const parle = ['pourquoi cet exercice est faux ?', 'comment je fais l\'exercice 2 ?', 'comment je fais un exercice récursif ?', 'donne moi un indice pour cet exercice', 'je veux comprendre cet exercice', 'fais moi une explication de l\'exercice', 'explique moi l\'exercice'];
+  for (const q of cree) if (!demande(q)) rate('discussion', 'devrait créer un exercice : ' + q);
+  for (const q of parle) if (demande(q)) rate('discussion', 'devrait rester une question : ' + q);
 }
 console.log((faux ? faux + ' problème(s)' : 'Tout est bon') + ' : ' + ids.size + ' sujets, ' + nq + ' questions, ' + nc + ' exemples de cours exécutés');
 process.exit(faux ? 1 : 0);

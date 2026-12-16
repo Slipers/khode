@@ -10,6 +10,7 @@ S'entraîner à l'informatique de prépa (ITC) : cours, exercices corrigés par 
 - **Avancer dans l'ordre** : cours (qu'on peut sauter), exercices, mini-DS, problème. Dans le cours, on peut modifier et exécuter les exemples, et ajouter ses propres notes.
 - **Répondre question par question**, en code, en SQL ou en texte. Aucune autocomplétion : on écrit tout.
 - **Demander de l'aide** : sur un exercice de code, le bouton « Aide » envoie Tôpe, la taupe de Khôde, marcher sur ton programme. Il surligne la ligne qui pose problème et y laisse un indice, sans donner la solution (avec une IA).
+- **Un exercice sur mesure** : dis à Tôpe sur quoi tu veux t'entraîner (« un exercice sur le max et le min avec une boucle for, sans max ni min »), choisis la section et le niveau, ou écris-le simplement dans la discussion. Python vérifie son corrigé, ses tests et ce qui est interdit ou imposé avant de te le donner (avec une IA).
 - **Discuter avec Tôpe** : il raconte l'histoire et les pièges de l'informatique et répond aux questions (avec une IA). Ses bulles et les sons se coupent dans les réglages.
 - **Progresser** : la difficulté monte quand on réussit, reste ou baisse quand on échoue. XP, niveaux, série de jours et badges.
 

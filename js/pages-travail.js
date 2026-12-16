@@ -8,7 +8,7 @@
   /* ---------- Un exercice, question par question ---------- */
   P.rendExo = function (zone, ex, o) {
     const refait = o.neuf, t0 = Date.now();
-    zone.innerHTML = '<article class="feuille copie"><header class="exo-t"><p class="surtitre">' + (ex.genre ? (ex.genre === 'ds' ? 'Mini-DS' : 'Problème') + ' · ' + ex.duree + ' min' : esc(Contenu.mods[ex.mod].titre) + ' · niveau ' + ex.niveau + (ex.ia ? ' · créé par l\'IA' : '') + (ex.source ? ' · d\'après le TP de cours' : '')) + '</p><h1>' + esc(ex.titre) + '</h1></header>' +
+    zone.innerHTML = '<article class="feuille copie"><header class="exo-t"><p class="surtitre">' + (ex.genre ? (ex.genre === 'ds' ? 'Mini-DS' : 'Problème') + ' · ' + ex.duree + ' min' : esc(Contenu.mods[ex.mod].titre) + ' · niveau ' + ex.niveau + (ex.ia ? ' · créé par l\'IA' : '') + (ex.source ? ' · d\'après le TP de cours' : '')) + '</p><h1>' + esc(ex.titre) + '</h1>' + (ex.demande ? '<p class="demande">Ta demande : « ' + esc(ex.demande) + ' »</p>' : '') + '</header>' +
       (ex.intro ? '<div class="exo-i txt">' + MD.rendre(ex.intro) + '</div>' : '') + (ex.fourni ? '<div class="exo-i"><p class="petit">Code fourni, déjà exécuté :</p><pre class="code"><code>' + MD.colore(ex.fourni) + '</code></pre></div>' : '') +
       (ex.questions.some((q) => q.type === 'sql') ? P.schemaSQL(ex) : '') + '<div class="questions"></div><footer class="exo-f"></footer></article>';
     const qs = $('.questions', zone), pied = $('.exo-f', zone), faits = new Set();
@@ -138,13 +138,12 @@
       info.textContent = '';
       z.innerHTML = '<div class="page"><header class="page-t"><h1>' + (vide && !s.faits.length ? 'Tu as fait le tour des exercices' : 'Entraînement terminé') + '</h1><p>' + (s.faits.length ? ok + ' réussi' + UI.s(ok) + ' sur ' + s.faits.length + '. ' : '') + (ok >= s.faits.length * 0.6 ? 'Tu es prêt pour le mini-DS.' : 'Tu peux encore t\'entraîner, ou tenter le mini-DS.') + '</p></header>' + Tope.carteInfo(s.mods[Math.floor(Math.random() * s.mods.length)], { h: ok >= s.faits.length * 0.6 ? 'content' : 'repos', titre: 'Une pause ? Le savais-tu :' }) +
         '<ol class="liste">' + s.faits.map((f) => { const e = Moteur.exo(f.id); return e ? '<li><div><span class="l-niv">' + f.niv + '</span><span class="l-t">' + esc(e.titre) + '</span><span class="l-e ' + (f.score >= 0.8 ? 'juste' : f.score >= 0.5 ? 'moyen' : 'faux') + '">' + (f.score >= 0.8 ? 'réussi' : f.score >= 0.5 ? 'presque' : 'à revoir') + '</span></div></li>' : ''; }).join('') + '</ol>' +
-        '<div class="rangee"><button class="b plein" data-ds>Passer au mini-DS' + ico('fleche') + '</button><button class="b" data-plus>Encore 3 exercices</button><button class="b leger" data-ia>' + ico('plus') + 'Un exercice inédit (IA)</button></div></div>';
+        '<div class="rangee"><button class="b plein" data-ds>Passer au mini-DS' + ico('fleche') + '</button><button class="b" data-plus>Encore 3 exercices</button><button class="b leger" data-ia>' + ico('plus') + 'Un exercice sur mesure (IA)</button></div></div>';
       $('[data-ds]', z).onclick = () => va('ds');
       $('[data-plus]', z).onclick = () => { s.nb = s.faits.length + 3; if (vide) s.passes = []; const e = Moteur.choisir(s.mods, s.faits.map((f) => f.id)); if (!e) { UI.toast('Plus d\'exercice disponible sur ces modules. Essaie un exercice inédit avec l\'IA.'); return; } va('exos'); };
-      $('[data-ia]', z).onclick = async (ev) => {
+      $('[data-ia]', z).onclick = () => {
         const m = s.mods.slice().sort((a, b) => Moteur.maitrise(a) - Moteur.maitrise(b))[0];
-        const e = await P.creeIA(m, Moteur.mod(m).niv, ev.currentTarget);
-        if (e) { s.nb = s.faits.length + 1; s.cur = e.id; s.neuf = false; va('exos'); }
+        P.inventer({ mod: m, apres: (e) => { if (!/^#\/seance/.test(location.hash)) return Route.va('#/exo/' + encodeURIComponent(e.id)); s.nb = s.faits.length + 1; s.cur = e.id; s.neuf = false; va('exos'); } });
       };
     }
 

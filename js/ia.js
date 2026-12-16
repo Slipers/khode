@@ -326,28 +326,74 @@
       'S\'il demande la réponse d\'un exercice en cours, guide-le sans la donner. Reste sur l\'informatique et les maths de prépa.\n\nCONTEXTE :\n' + contexte.slice(0, 6000), fil, { temp: 0.5 });
   }
 
-  /* Exercice inédit : l'IA le rédige, Python vérifie le corrigé avant de le montrer. */
-  async function genere(mod, niveau, deja) {
-    const M = Contenu.mods[mod];
-    const modele = (Contenu.parMod[mod] || []).find((e) => e.niveau >= Math.min(3, niveau) && e.questions.some((q) => q.type === 'code'));
-    const ex1 = modele ? modele.questions.filter((q) => q.type === 'code').slice(0, 2).map((q) => ({ enonce: q.enonce, depart: q.depart || '', solution: q.solution, tests: q.tests.filter((t) => t[0] !== '>') })) : [];
-    const sys = ROLE + '\nTu inventes un exercice ORIGINAL sur le module « ' + M.titre + ' » (' + M.court + '), niveau ' + niveau + ' sur 5 ' +
-      '(1 = application directe du cours, 3 = exercice de TP, 5 = question de concours). 2 ou 3 questions de code qui s\'enchaînent, la suivante pouvant utiliser les fonctions précédentes. ' +
-      'Change de contexte : physique, jeu, vie quotidienne, maths. Chaque question demande UNE fonction, avec son nom et ses paramètres donnés dans l\'énoncé, et un exemple.\n' +
-      'Chaque test est une expression Python sur une ligne, « appel == valeur », calculée avec exactitude. 4 à 6 tests par question, dont un cas limite. Uniquement la bibliothèque standard.\n' +
-      'Réponds uniquement en JSON : {"titre": "...", "intro": "contexte en 1 à 3 phrases", "questions": [{"enonce": "...", "depart": "def nom(parametres):\\n    ", "solution": "code complet", "tests": ["nom(1) == 2"], "indice": "..."}]}';
-    const msg = 'Exemple de format pour les questions :\n' + JSON.stringify(ex1).slice(0, 2500) + '\n\nTitres déjà utilisés, à éviter : ' + deja.join(', ');
+  /* Exercice inédit, sur mesure. L'IA le rédige ; Python vérifie le corrigé, les
+     tests et les contraintes avant de le montrer.
+     o : { mod (vide : l'IA choisit), niveau (vide : celui de l'élève), theme : sa
+     demande, ici : la section qu'il regarde }. */
+  const CONSTRUCTIONS = ['for', 'while', 'if', 'in', '**', 'comprehension', 'recursif', '[:]', '[::-1]'];
+  const SECTIONS_SQL = new Set(['sql', 'jointures']);
+  const NIVEAUX = '1 = application directe du cours, 2 = facile, 3 = exercice de TP, 4 = difficile, 5 = question de concours';
+  const nivDe = (m) => Math.max(1, Math.min(5, (window.Moteur && Moteur.mod(m).niv) || 1));
+  const regles = (l) => [...new Set((Array.isArray(l) ? l : []).map((x) => String(x).trim()))].filter((x) => CONSTRUCTIONS.includes(x) || /^[A-Za-z_]\w{0,30}$/.test(x)).slice(0, 6);
+  const schema = () => (window.SCHEMA_SQL || []).map((t) => t.nom + '(' + t.cols.map((c) => c.nom + (c.vers ? ' → ' + c.vers : '') + (c.cle ? ' clé' : '')).join(', ') + ')').join('\n');
+  function exemple(mod) {
+    const sql = SECTIONS_SQL.has(mod), e = (Contenu.parMod[mod] || []).find((x) => x.questions.some((q) => q.type === (sql ? 'sql' : 'code')));
+    if (!e) return [];
+    return e.questions.filter((q) => q.type === (sql ? 'sql' : 'code')).slice(0, 2).map((q) => (sql ? { type: 'sql', enonce: q.enonce, solution: q.solution }
+      : { type: 'code', enonce: q.enonce, depart: q.depart || '', solution: q.solution, tests: q.tests.filter((t) => t[0] !== '>'), interdit: q.interdit, exige: q.exige }));
+  }
+  async function genere(o) {
+    o = o || {};
+    const theme = String(o.theme || '').trim().slice(0, 400);
+    const toutes = Contenu.ORDRE.filter((m) => Contenu.mods[m]);
+    const choix = o.mod && Contenu.mods[o.mod] ? [o.mod] : toutes;
+    const M = choix.length === 1 ? Contenu.mods[choix[0]] : null;
+    const sys = ROLE + '\nTu inventes un exercice ORIGINAL pour l\'élève. ' +
+      (M ? 'Section imposée : « ' + M.titre + ' » (' + M.court + '). ' : 'Choisis la section qui correspond le mieux à sa demande, parmi (identifiant : titre, niveau actuel de l\'élève) :\n' + toutes.map((m) => m + ' : ' + Contenu.mods[m].titre + ', niveau ' + nivDe(m)).join('\n') + '\n' + (o.ici && Contenu.mods[o.ici] ? 'Il regarde en ce moment la section « ' + o.ici + ' » : préfère-la si sa demande ne désigne pas clairement une autre.\n' : '')) +
+      (o.niveau ? 'Niveau imposé : ' + o.niveau + ' sur 5' : 'Niveau : ' + (M ? nivDe(choix[0]) + ' sur 5 (celui de l\'élève)' : 'celui de l\'élève dans la section choisie') + ', sauf si sa demande en précise un') + ' (' + NIVEAUX + ').\n' +
+      'S\'il a écrit une demande, suis-la fidèlement : thème, notions, contraintes. Traduis chaque contrainte (« sans max ni min », « avec une boucle for », « récursif », « sans slicing ») dans "interdit" ou "exige". ' +
+      '"interdit" et "exige" sont des listes de noms Python (fonctions comme max, min, sum, sorted, len ; méthodes comme sort, index, count ; modules comme math) ou de constructions parmi : ' + CONSTRUCTIONS.join(', ') + '. Un nom interdit n\'apparaît nulle part dans ta solution ; une construction exigée y figure. Listes vides si rien n\'est imposé.\n' +
+      'Sans demande précise, choisis un sujet utile, dans un contexte varié (physique, jeu, vie quotidienne, maths).\n' +
+      'Questions de code (sections Python) : 1 à 3 questions, le plus souvent 2 ou 3 qui s\'enchaînent (la suivante peut utiliser les fonctions précédentes), une seule si l\'élève le demande. Chacune demande UNE fonction, avec son nom et ses paramètres dans l\'énoncé, et un exemple. ' +
+      'Chaque test est une expression Python sur une ligne, « appel == valeur », calculée avec exactitude. 4 à 6 tests par question, dont un cas limite. Uniquement la bibliothèque standard.\n' +
+      'Questions SQL (sections ' + [...SECTIONS_SQL].join(', ') + ' seulement) : chacune demande UNE requête SELECT (SQLite) sur cette base, sans la modifier, avec un résultat non vide ; ORDER BY si l\'ordre compte. Tables :\n' + schema() + '\n' +
+      'Si la demande n\'a rien à voir avec l\'informatique ou les maths de prépa, réponds seulement {"refus": "une phrase qui dit ce que tu peux faire"}.\n' +
+      'Sinon, réponds uniquement en JSON : {"module": "identifiant de la section", "niveau": 1 à 5, "titre": "...", "intro": "contexte en 1 à 3 phrases", "questions": [' +
+      '{"type": "code", "enonce": "...", "depart": "def nom(parametres):\\n    ", "solution": "code complet", "tests": ["nom(1) == 2"], "interdit": [], "exige": [], "indice": "..."} ou {"type": "sql", "enonce": "...", "solution": "SELECT ...", "indice": "..."}]}';
+    const deja = choix.flatMap((m) => Moteur.exosDe(m).map((e) => e.titre)).slice(-60);
+    const msg = 'DEMANDE DE L\'ÉLÈVE : ' + (theme || '(aucune : choisis toi-même)') + '\n\nExemple de format' + (M ? '' : ' (section ' + (o.ici || toutes[0]) + ')') + ' :\n' + JSON.stringify(exemple(M ? choix[0] : (o.ici && Contenu.mods[o.ici] ? o.ici : toutes[0]))).slice(0, 2500) + '\n\nTitres déjà utilisés, à éviter : ' + deja.join(', ');
+    let raison = '';
     for (let essai = 0; essai < 2; essai++) {
-      const j = await json(sys, msg, { temp: 0.9 });
-      const ex = { mod, mods: [mod], niveau, ia: true, titre: String(j.titre || 'Exercice inédit').slice(0, 80), intro: String(j.intro || ''), fourni: '', questions: [] };
-      for (const q of (j.questions || []).slice(0, 3)) {
-        const o = { type: 'code', enonce: String(q.enonce || ''), depart: String(q.depart || ''), solution: String(q.solution || ''), tests: (q.tests || []).map(String).filter((t) => !/\n/.test(t)), indices: q.indice ? [String(q.indice)] : [], points: 1, interdit: [], exige: [], avant: '' };
-        ex.questions.push(o);
-        const r = await Python.verifier(o.solution, o.tests, { fourni: Contenu.fourniPour(ex, ex.questions.length - 1) });
+      const j = await json(sys, msg + (raison ? '\n\nTa proposition précédente a été refusée : ' + raison + ' Corrige ce point.' : ''), { temp: 0.8 });
+      if (j.refus) throw new ErreurIA(String(j.refus).slice(0, 300), 'refus');
+      const mod = choix.includes(j.module) ? j.module : choix.length === 1 ? choix[0] : (o.ici && Contenu.mods[o.ici] ? o.ici : null);
+      if (!mod) { raison = 'la section « ' + String(j.module).slice(0, 40) + ' » n\'existe pas.'; continue; }
+      const sql = SECTIONS_SQL.has(mod);
+      const niveau = o.niveau || (Number.isInteger(+j.niveau) && j.niveau >= 1 && j.niveau <= 5 ? +j.niveau : nivDe(mod));
+      const ex = { mod, mods: [mod], niveau, ia: true, demande: theme.slice(0, 300), titre: String(j.titre || 'Exercice inédit').slice(0, 80), intro: String(j.intro || ''), fourni: '', questions: [] };
+      raison = '';
+      for (const q of (Array.isArray(j.questions) ? j.questions : []).slice(0, 3)) {
+        const base = { enonce: String(q.enonce || ''), solution: String(q.solution || ''), indices: q.indice ? [String(q.indice)] : [], points: 1, avant: '' };
+        if (sql) {
+          const s = Object.assign(base, { type: 'sql', interdit: [], exige: [] });
+          if (!/^\s*(select|with)\b/i.test(s.solution)) { raison = 'une question SQL doit avoir une requête SELECT pour solution.'; break; }
+          const r = await Python.sql(window.BASE_SQL || '', s.solution);
+          if (r.panne) throw new ErreurIA(r.erreur.message, 'reseau');
+          if (r.erreur || !r.lignes.length) { raison = 'la requête « ' + s.solution.slice(0, 120) + ' » ' + (r.erreur ? 'échoue : ' + r.erreur.message : 'ne renvoie aucune ligne') + '.'; break; }
+          ex.questions.push(s);
+          continue;
+        }
+        const c = Object.assign(base, { type: 'code', depart: String(q.depart || ''), tests: (Array.isArray(q.tests) ? q.tests : []).map(String).filter((t) => t && !/\n/.test(t)).slice(0, 8), interdit: regles(q.interdit), exige: regles(q.exige) });
+        ex.questions.push(c);
+        const r = await Python.verifier(c.solution, c.tests, { fourni: Contenu.fourniPour(ex, ex.questions.length - 1), interdit: c.interdit, exige: c.exige });
         if (r.panne) throw new ErreurIA(r.erreur.message, 'reseau');
-        const total = o.tests.length;
-        o.tests = o.tests.filter((t, i) => r.tests[i] && r.tests[i].ok);
-        if (r.erreur || o.tests.length < 3 || total - o.tests.length > 1) { ex.questions.pop(); break; }
+        const total = c.tests.length;
+        c.tests = c.tests.filter((t, i) => r.tests[i] && r.tests[i].ok);
+        if (r.erreur || (r.contraintes && r.contraintes.length) || c.tests.length < 3 || total - c.tests.length > 1) {
+          raison = r.erreur ? 'ta solution provoque une erreur (' + r.erreur.message + ').' : r.contraintes && r.contraintes.length ? 'ta solution ne respecte pas ses propres contraintes : ' + r.contraintes.join(' ') : 'trop de tests sont faux.';
+          ex.questions.pop();
+          break;
+        }
       }
       if (ex.questions.length) {
         const id = 'ia:' + mod + ':' + Date.now().toString(36);
@@ -355,8 +401,9 @@
         Donnees.sauve();
         return Moteur.exo(id);
       }
+      raison = raison || 'aucune question utilisable.';
     }
-    throw new ErreurIA('L\'IA n\'a pas réussi à écrire un exercice correct cette fois. Réessaie.', 'format');
+    throw new ErreurIA('Tôpe n\'a pas réussi à écrire un exercice correct cette fois. Réessaie, ou reformule ta demande.', 'format');
   }
 
   window.IA = {

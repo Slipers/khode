@@ -161,6 +161,18 @@
   };
 
   /* ==================== Poser une question à Tôpe ==================== */
+  /* « Génère-moi un exercice sur… », « tu peux me faire un exo de… » : Tôpe l'écrit
+     vraiment, Python vérifie son corrigé. Les vraies questions restent des questions. */
+  const V = '(?:^|[^\\wÀ-ÿ])', F = '(?![\\wÀ-ÿ])';
+  const DEMANDE_EXO = new RegExp(V + '(g[ée]n[èée]re?\\w*|cr[ée]e\\w*|invente?\\w*|fabrique?\\w*|propose?\\w*|donne?\\w*|fai(?:s|t|re)|pr[ée]pare?\\w*|[ée]cri(?:s|re|t)\\w*|veux|voudrais|aimerais)' + F + '[^?]{0,40}?' + V + '(?:un|une|des|d\'|plusieurs|\\d+)\\s*(?:(?:nouv|autre|petit|vrai)\\w*\\s+)?(?:exo|exercice)s?' + F, 'i');
+  const QUESTION = /^\s*(comment|pourquoi|quand|où|est-ce|qu'est|que |quel|c'est quoi)/i;
+  function sectionIci() {
+    const h = location.hash, m = /^#\/(?:module|cours|fiches)\/(\w+)/.exec(h);
+    if (m) return m[1];
+    const e = /^#\/exo\/([^/?]+)/.exec(h), s = Donnees.seance();
+    const x = e ? Moteur.exo(decodeURIComponent(e[1])) : /^#\/seance/.test(h) && s && s.cur ? Moteur.exo(s.cur) : null;
+    return x ? x.mod : null;
+  }
   let contexte = null, fil = [], volet = null;
   /* Une page redessinée sur place (synchronisation) ne ferme pas la discussion :
      on met le volet de côté, puis on le rend si la page a encore droit à Tôpe. */
@@ -184,7 +196,7 @@
     Son.joue('tope');
     if (volet && volet.dataset.ia === String(avec)) { volet.hidden = false; const z = $('.fil-ia', volet); z.scrollTop = z.scrollHeight; if (avec) $('textarea', volet).focus(); return; }
     if (volet) { volet.remove(); volet = null; }
-    volet = elt('<aside class="volet" aria-label="Poser une question à Tôpe"><header><span class="v-trou">' + Tope.svg('salut') + '</span><h2>Tôpe</h2><button class="b-ico" aria-label="Fermer">' + ico('croix') + '</button></header><div class="fil-ia" aria-live="polite"><p class="petit">' + (avec ? 'Demande-moi ce que tu veux sur ce que tu as sous les yeux. Je t\'aide sans te donner la réponse.' : 'Pour te répondre, il me faut une IA. C\'est gratuit : tu crées une clé, tu la colles dans les réglages, et on discute. En attendant, je peux te raconter des choses.') + '</p></div>' + (avec ? '' : '<form class="v-sans"><a class="b plein" href="#/reglages">Donner une clé à Tôpe</a><button class="b" type="button" data-raconte>Raconte-moi quelque chose</button></form>') + '<form' + (avec ? '' : ' hidden') + '><textarea class="saisie" rows="2" aria-label="Ta question" placeholder="Pourquoi range(5) s\'arrête à 4 ?"></textarea><button class="b plein">Envoyer</button><a class="petit v-reste" href="#/reglages"></a></form></aside>');
+    volet = elt('<aside class="volet" aria-label="Poser une question à Tôpe"><header><span class="v-trou">' + Tope.svg('salut') + '</span><h2>Tôpe</h2><button class="b-ico" aria-label="Fermer">' + ico('croix') + '</button></header><div class="fil-ia" aria-live="polite"><p class="petit">' + (avec ? 'Demande-moi ce que tu veux sur ce que tu as sous les yeux. Je t\'aide sans te donner la réponse. Je peux aussi t\'inventer un exercice : « Génère-moi un exercice sur… ».' : 'Pour te répondre, il me faut une IA. C\'est gratuit : tu crées une clé, tu la colles dans les réglages, et on discute. En attendant, je peux te raconter des choses.') + '</p></div>' + (avec ? '' : '<form class="v-sans"><a class="b plein" href="#/reglages">Donner une clé à Tôpe</a><button class="b" type="button" data-raconte>Raconte-moi quelque chose</button></form>') + '<form' + (avec ? '' : ' hidden') + '><textarea class="saisie" rows="2" aria-label="Ta question" placeholder="Pourquoi range(5) s\'arrête à 4 ?"></textarea><button class="b plein">Envoyer</button><a class="petit v-reste" href="#/reglages"></a></form></aside>');
     volet.dataset.ia = avec;
     const v = volet, sien = fil;
     v.onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); ouvre(); } };
@@ -210,6 +222,19 @@
       bulle('moi', MD.rendre(q));
       const r = bulle('ia', UI.attend(''));
       tete.dataset.h = 'pense';
+      if (DEMANDE_EXO.test(q) && !QUESTION.test(q)) {
+        r.innerHTML = '<p>' + UI.attend('J\'écris l\'exercice, puis Python vérifie mon corrigé…') + '</p>';
+        try {
+          const ex = await IA.genere({ theme: q, ici: sectionIci() });
+          const l = (k) => [...new Set(ex.questions.flatMap((x) => x[k] || []))].join(', ');
+          const dit = 'Voilà « ' + ex.titre + ' », en ' + Contenu.mods[ex.mod].titre + ', niveau ' + ex.niveau + '.' + (l('interdit') ? ' Interdit : ' + l('interdit') + '.' : '') + (l('exige') ? ' Imposé : ' + l('exige') + '.' : '') + (/\b(exos|exercices|plusieurs|\d+ ex)/i.test(q) ? ' J\'en écris un à la fois : redemande-moi pour le suivant.' : '');
+          sien.push({ role: 'ia', texte: dit });
+          r.innerHTML = '<p>' + esc(dit) + '</p><a class="b plein" href="#/exo/' + encodeURIComponent(ex.id) + '">Ouvrir l\'exercice' + ico('fleche') + '</a>';
+          Son.joue('tope'); tete.dataset.h = 'content';
+        } catch (x) { sien.pop(); r.innerHTML = '<p class="petit">' + esc(x.message) + '</p>'; tete.dataset.h = 'triste'; if (!t.value) t.value = q; }
+        z.scrollTop = z.scrollHeight; reste(); delete f.dataset.o;
+        return;
+      }
       try { const x = await IA.discute(contexte ? contexte() : '', sien.slice(-9)); sien.push({ role: 'ia', texte: x }); r.innerHTML = MD.rendre(x); Son.joue('tope'); tete.dataset.h = 'content'; $$('.essai', r).forEach((k) => k.replaceWith(elt('<pre class="code"><code>' + MD.colore(k.dataset.code) + '</code></pre>'))); } catch (x) { sien.pop(); r.innerHTML = '<p class="petit">' + esc(x.message) + '</p>'; tete.dataset.h = 'triste'; if (!t.value) t.value = q; }
       z.scrollTop = z.scrollHeight;
       reste();

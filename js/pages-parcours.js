@@ -108,7 +108,9 @@
         '<button class="b plein large go"' + (l.length ? '' : ' disabled') + '>Commencer' + ico('fleche') + '</button></div>' +
         '<div class="carte jour"><h2>Aujourd\'hui</h2><div class="batons" aria-hidden="true">' + Array.from({ length: Math.max(obj, Math.min(auj[1], 12)) }, (_, i) => '<i class="' + (i < auj[1] ? 'p' : '') + '"></i>').join('') + '</div><p>' + (auj[1] >= obj ? 'Objectif atteint : ' + auj[1] + ' exercice' + UI.s(auj[1]) + '.' : auj[1] + ' exercice' + UI.s(auj[1]) + ' sur ' + obj + '.') + '</p></div>' +
         (coin = coin || Tope.carteInfo(l[0] || 'general')) +
-        (IA.active() ? '' : '<a class="carte ia-c" href="#/reglages"><h2>Donner une IA à Tôpe</h2><p>Avec ta propre clé gratuite, il répond à tes questions et commente ton code.</p></a>');
+        (IA.active() ? '<div class="carte ia-c"><h2>Un exercice sur mesure</h2><p>Dis à Tôpe sur quoi tu veux t\'entraîner : il l\'écrit, Python vérifie son corrigé.</p><button class="b large" data-invente>' + ico('plus') + 'Demander un exercice</button></div>' : '<a class="carte ia-c" href="#/reglages"><h2>Donner une IA à Tôpe</h2><p>Avec ta propre clé gratuite, il répond à tes questions, relit ton code et invente des exercices sur mesure.</p></a>');
+      const inv = $('[data-invente]', cote);
+      if (inv) inv.onclick = () => P.inventer({ mod: l[0] });
       $$('[data-x]', cote).forEach((b) => { b.onclick = () => bascule(b.dataset.x, false); });
       $$('[data-nb]', cote).forEach((b) => { b.onclick = () => { Donnees.regle('nbExos', +b.dataset.nb); rendCote(); $('[data-nb="' + b.dataset.nb + '"]', cote).focus(); }; });
       $('.go', cote).onclick = async () => {
@@ -152,18 +154,44 @@
       '<section><h2>Exercices</h2><ol class="liste">' + exos.slice().sort((a, b) => a.niveau - b.niveau).map((e) => {
         const r = Donnees.d.exos[e.id];
         return '<li><a href="#/exo/' + encodeURIComponent(e.id) + '"><span class="l-niv" title="Niveau ' + e.niveau + '">' + e.niveau + '</span><span class="l-t">' + esc(e.titre) + (e.ia ? ' <small>créé par l\'IA</small>' : '') + (e.source ? ' <small>TP de cours</small>' : '') + '</span><span class="l-q">' + e.questions.length + ' question' + UI.s(e.questions.length) + '</span><span class="l-e ' + (!r ? '' : r.mieux >= 0.8 ? 'juste' : 'moyen') + '">' + (!r ? '' : r.mieux >= 0.8 ? 'réussi' : 'à revoir') + '</span></a></li>';
-      }).join('') + '</ol><button class="b" data-ia>' + ico('plus') + 'Demander un exercice inédit à Tôpe</button></section>' +
+      }).join('') + '</ol><button class="b" data-ia>' + ico('plus') + 'Un exercice sur mesure, par Tôpe</button></section>' +
       (sujets.length ? '<section><h2>DS et problèmes</h2><ol class="liste">' + sujets.map((x) => P.ligneSujet(x)).join('') + '</ol></section>' : '') +
       (suiv && Contenu.mods[suiv] ? '<p class="suivant">Ensuite : <a href="#/module/' + suiv + '">' + esc(Contenu.mods[suiv].titre) + '</a></p>' : '') + '</div>';
     $('[data-go]', app).onclick = () => { Moteur.creeSeance([id], { nb: Donnees.reglages().nbExos || 5 }); Route.va('#/seance'); };
-    $('[data-ia]', app).onclick = (e) => P.creeIA(id, m.niv, e.currentTarget).then((x) => x && Route.va('#/exo/' + encodeURIComponent(x.id)));
+    $('[data-ia]', app).onclick = () => P.inventer({ mod: id });
   };
-  P.creeIA = async function (mod, niv, bt) {
-    if (!IA.active()) { P.proposeIA(); return null; }
-    const t = bt.innerHTML;
-    bt.disabled = true;
-    bt.innerHTML = UI.attend('Tôpe écrit, Python vérifie…');
-    try { return await IA.genere(mod, niv, Moteur.exosDe(mod).map((e) => e.titre)); } catch (e) { UI.toast(e.message, 'faux'); return null; } finally { bt.disabled = false; bt.innerHTML = t; }
+  /* Un exercice sur mesure : l'élève dit sur quoi, choisit la section et le niveau.
+     o : { mod, theme, apres(ex) : sinon on ouvre l'exercice } */
+  const NOMS_NIV = ['Application directe', 'Facile', 'Exercice de TP', 'Difficile', 'Concours'];
+  P.inventer = function (o) {
+    o = o || {};
+    if (!IA.active()) { P.proposeIA('Pour inventer un exercice sur mesure, il me faut une IA.'); return; }
+    const sections = Contenu.CHAPITRES.map((c) => '<optgroup label="' + esc(c.nom) + '">' + c.mods.filter((m) => Contenu.mods[m]).map((m) => '<option value="' + m + '"' + (m === o.mod ? ' selected' : '') + '>' + esc(Contenu.mods[m].titre) + '</option>').join('') + '</optgroup>').join('');
+    const c = IA.credits();
+    const f = UI.fenetre({
+      titre: 'Un exercice sur mesure',
+      html: '<label class="champ"><span>Sur quoi ?</span><textarea id="i-theme" rows="3" maxlength="400" placeholder="Le maximum et le minimum d\'une liste, avec une boucle for, sans max ni min"></textarea></label>' +
+        '<p class="petit">Tu peux préciser une notion, un contexte, ce qui est interdit ou imposé. Laisse vide pour une surprise.</p>' +
+        '<div class="i-choix"><label class="champ"><span>Section</span><select id="i-mod"><option value="">Tôpe choisit</option>' + sections + '</select></label>' +
+        '<label class="champ"><span>Niveau</span><select id="i-niv"><option value="">Le mien</option>' + NOMS_NIV.map((n, i) => '<option value="' + (i + 1) + '">' + (i + 1) + ' · ' + n + '</option>').join('') + '</select></label></div>' +
+        '<p class="petit">Python vérifie le corrigé de Tôpe avant de te le donner. 1 demande d\'IA, parfois 2' + (c.large || c.reste === null ? '' : ' (il t\'en reste ' + (c.sur ? '' : 'environ ') + c.reste + ')') + '.</p><p class="champ-err" role="alert"></p>',
+      boutons: [{ nom: 'Annuler' }, { nom: 'Inventer l\'exercice', genre: 'plein', fait: async (api) => {
+        const bt = $('.b.plein', api.el), err = $('.champ-err', api.el), t = bt.innerHTML;
+        if (bt.disabled) return false;
+        bt.disabled = true; err.textContent = '';
+        bt.innerHTML = UI.attend('Tôpe écrit, Python vérifie…');
+        try {
+          const ex = await IA.genere({ theme: $('#i-theme', api.el).value, mod: $('#i-mod', api.el).value, niveau: +$('#i-niv', api.el).value || null, ici: o.mod });
+          if (!api.el.isConnected) { UI.toast('Ton exercice « ' + ex.titre + ' » est prêt, dans ' + Contenu.mods[ex.mod].titre + '.', 'juste'); return true; }
+          if (o.apres) o.apres(ex); else Route.va('#/exo/' + encodeURIComponent(ex.id));
+          return true;
+        } catch (x) { err.textContent = x.message; bt.disabled = false; bt.innerHTML = t; return false; }
+      } }],
+    });
+    const t = $('#i-theme', f.el);
+    if (o.theme) t.value = o.theme;
+    t.focus();
+    t.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('.b.plein', f.el).click(); } });
   };
   P.proposeIA = (texte) => UI.fenetre({ titre: 'Tôpe a besoin d\'une clé', html: Tope.carte('<p>' + (texte || 'Pour ça, il me faut une IA.') + '</p>', 'pense', { classe: 'petite' }) + '<p>C\'est gratuit : tu crées une clé chez Google, Groq, Mistral ou OpenRouter, et tu la colles dans les réglages. Tu la retrouves ensuite sur tous tes appareils.</p>', boutons: [{ nom: 'Plus tard' }, { nom: 'Ouvrir les réglages', genre: 'plein', fait: () => { Route.va('#/reglages'); } }] });
   P.introuvable = (app) => { app.innerHTML = '<div class="page"><header class="page-t"><h1>Page introuvable</h1></header>' + Tope.carte('<p>J\'ai creusé partout : ce lien ne mène nulle part.</p>', 'surpris') + '<a class="b plein" href="#/">Revenir au parcours</a></div>'; };

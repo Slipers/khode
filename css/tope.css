@@ -171,3 +171,11 @@ body:has(#charge:not(.parti)) { overflow: hidden; }
 .credit details { margin-top: 4px; } .credit summary { cursor: pointer; color: var(--bleu); font-weight: 600; font-size: .92rem; } .credit ul { margin: 6px 0; } .credit li { font-size: .94rem; }
 .v-reste { justify-self: center; }
 @media (max-width: 640px) { .tope-parti #demander { display: none; } }
+
+/* ---------- Exercice sur mesure ---------- */
+.i-choix { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; } .i-choix select { width: 100%; }
+@media (max-width: 520px) { .i-choix { grid-template-columns: 1fr; } }
+#i-theme { width: 100%; resize: vertical; min-height: 84px; }
+.exo-t .demande { margin: 6px 0 0; color: var(--encre2); font-size: .95rem; }
+.ia-c .b.large { margin-top: 8px; }
+.fil-ia .bulle .b.plein { margin-top: 4px; }
