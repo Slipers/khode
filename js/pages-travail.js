@@ -13,7 +13,7 @@
       (ex.questions.some((q) => q.type === 'sql') ? P.schemaSQL(ex) : '') + '<div class="questions"></div><footer class="exo-f"></footer></article>';
     const qs = $('.questions', zone), pied = $('.exo-f', zone), faits = new Set();
     const cases = ex.questions.map((q, i) => {
-      const c = Question.cree(ex, i, { mode: 'exo', neuf: refait, fini: (k) => { faits.add(k); etat(k); } });
+      const c = Question.cree(ex, i, { mode: 'exo', neuf: refait, fini: (k, R, revu) => { faits.add(k); if (revu && clos) revise(); else etat(k); } });
       if (c.R.fini) faits.add(i);
       qs.append(c.el);
       return c;
@@ -33,6 +33,13 @@
       const score = cases.reduce((a, c) => a + (c.R.note || 0) * c.q.points, 0) / tot;
       o.fini(score, pied, { secondes: (Date.now() - t0) / 1000, notes: cases.map((c) => c.R.note || 0), vif: k !== undefined });
       if (k !== undefined) setTimeout(() => pied.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 200);
+    }
+    /* Une question comptée juste après coup : la note de l'exercice suit, sans le recompter */
+    function revise() {
+      const tot = ex.questions.reduce((a, q) => a + q.points, 0), score = cases.reduce((a, c) => a + (c.R.note || 0) * c.q.points, 0) / tot;
+      if (!ex.genre) Moteur.revise(ex, score);
+      clos = false; etat();
+      UI.toast('Note de l\'exercice mise à jour : ' + Math.round(score * 100) + ' %.', 'juste');
     }
     etat();
     /* Deux minutes et demie sans rien écrire : Tôpe passe la tête, une fois */
@@ -297,17 +304,19 @@
     z.innerHTML = '<article class="feuille copie seyes"><header class="exo-t ds-t"><div><p class="surtitre">Copie corrigée · rendue en ' + UI.duree(d.s || 0) + '</p><h1>' + esc(d.titre) + '</h1><p class="manus rouge mention">' + mention + '</p></div><div class="ds-note" aria-label="Note : ' + UI.nombre(d.note) + ' sur 20"><span class="manus rouge">' + UI.nombre(d.note) + '</span><small>/20</small></div></header>' + Tope.carte('<p>' + motCopie(d) + '</p>', d.note >= 16 ? 'fete' : d.note >= 12 ? 'content' : d.note >= 8 ? 'pense' : 'triste') + '<div class="ds-c"></div><footer class="exo-f"><div class="rangee">' + (boutons || '<a class="b plein" href="#/ds">DS et problèmes</a>') + '</div></footer></article>';
     const corps = $('.ds-c', z);
     let n = 0;
+    /* Une note qui change (réponse rédigée notée, question comptée juste) : on recalcule et on réaffiche */
+    const renote = () => { d.note = 20 * d.det.reduce((x, y) => x + y.pts * y.note, 0) / d.det.reduce((x, y) => x + y.pts, 0); Donnees.sauve(); const y = scrollY; P.rendCopie(z, t, boutons); scrollTo(0, y); if (P.apresCopie) P.apresCopie(); };
     parts.forEach((p, k) => {
       if (parts.length > 1) corps.append(elt('<h2 class="ds-ex">Exercice ' + (k + 1) + ' : ' + esc(p.titre) + '</h2>'));
       if (p.intro) corps.append(elt('<div class="exo-i txt">' + MD.rendre(p.intro) + '</div>'));
       p.questions.forEach((q, i) => {
         const c = d.det.find((x) => x.p === p.id && x.i === i) || {};
-        const e = Question.cree(p, i, { mode: 'copie', cle: d.cle + '|' + p.id, num: ++n, correction: c });
+        const e = Question.cree(p, i, { mode: 'copie', cle: d.cle + '|' + p.id, num: ++n, correction: c, conteste: (qui) => { c.note = 1; c.valide = qui; renote(); } });
         if (c.attente) {
           $('.q-verdict', e.el).textContent = 'à noter';
           e.el.classList.remove('faux');
           const a = elt('<div class="auto"><p>Compare avec la réponse type. Tu avais :</p></div>');
-          [['Juste', 1], ['En partie', 0.5], ['Faux', 0]].forEach(([nom, v]) => { const b = elt('<button class="b">' + nom + '</button>'); b.onclick = () => { c.note = v; c.attente = false; d.note = 20 * d.det.reduce((x, y) => x + y.pts * y.note, 0) / d.det.reduce((x, y) => x + y.pts, 0); Donnees.sauve(); const y = scrollY; P.rendCopie(z, t, boutons); scrollTo(0, y); if (P.apresCopie) P.apresCopie(); }; a.append(b); });
+          [['Juste', 1], ['En partie', 0.5], ['Faux', 0]].forEach(([nom, v]) => { const b = elt('<button class="b">' + nom + '</button>'); b.onclick = () => { c.note = v; c.attente = false; renote(); }; a.append(b); });
           $('.q-retour', e.el).append(a);
         }
         corps.append(e.el);

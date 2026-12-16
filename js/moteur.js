@@ -61,6 +61,14 @@
     return { xp, avant: a, apres: niv, badges: badges() };
   }
 
+  /* Une question comptée juste après coup (la correction s'était trompée) */
+  function revise(ex, score) {
+    const e = D().exos[ex.id];
+    if (!e) return;
+    e.dernier = Math.max(e.dernier, score); e.mieux = Math.max(e.mieux, score);
+    Donnees.sauve();
+  }
+
   /* ---------- Niveau du joueur ---------- */
   const RANGS = ['Print hésitant', 'Apprenti de la boucle', 'Dompteur d\'indices', 'Chasseur de bugs', 'Artisan des fonctions', 'Trieur de listes', 'Maître du dictionnaire', 'Récursif assumé', 'Explorateur de graphes', 'Architecte d\'algorithmes', 'Major de l\'épreuve d\'info', 'Légende de la khôlle'];
   const seuil = (n) => Math.round(60 * Math.pow(n, 1.6));
@@ -151,5 +159,5 @@
   /* Le module conseillé : le premier du parcours qui n'est pas encore au niveau 3 */
   const conseil = () => Contenu.ORDRE.find((m) => mod(m).niv < 3 && !mod(m).max) || Contenu.ORDRE.find((m) => !mod(m).max) || Contenu.ORDRE[0];
 
-  window.Moteur = { mod, ecritMod, exo, exosDe, maitrise, choisir, resultat, joueur, BADGES, badges, ETAPES, creeSeance, sujetPour, composeDS, points, noteDS, ratees, conseil, RANGS };
+  window.Moteur = { mod, ecritMod, exo, exosDe, maitrise, choisir, resultat, revise, joueur, BADGES, badges, ETAPES, creeSeance, sujetPour, composeDS, points, noteDS, ratees, conseil, RANGS };
 })();

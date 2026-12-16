@@ -85,7 +85,7 @@
   function cree(ex, i, o) {
     const q = ex.questions[i], mode = o.mode, cleRep = o.cle || ex.id, num = o.num || i + 1;
     const R = Object.assign({ essais: 0, indices: 0 }, Donnees.reponses(cleRep)[i]);
-    if (o.neuf) { ['ok', 'fini', 'note', 'vu', 'auto', 'com', 'vars', 'sortie', 'v'].forEach((k) => delete R[k]); R.essais = 0; R.indices = 0; }
+    if (o.neuf) { ['ok', 'fini', 'note', 'vu', 'auto', 'com', 'vars', 'sortie', 'v', 'valide'].forEach((k) => delete R[k]); R.essais = 0; R.indices = 0; }
     let src = '';
     if (q.type === 'sortie') { R.vars = R.vars || {}; src = sansVar(q.code, R.vars); }
     const garde = () => { if (!o.libre) Donnees.note(cleRep, i, Object.assign({}, R)); };
@@ -223,6 +223,7 @@
           marque(c.note);
           sonne(c.note);
           termine(c.note);
+          if (c.note < 0.8) conteste();
         } catch (e) { R.essais--; message(e.message); autoEval(); }
         occupe = false;
         return;
@@ -252,16 +253,61 @@
       garde();
       if (!code) {
         const max = q.type === 'qcm' && q.choix.length < 4 ? 1 : 2;
-        if (R.essais >= max) { retour.innerHTML = corrigeHTML(); termine(0); return; }
+        if (R.essais >= max) { retour.innerHTML = corrigeHTML(); termine(0); conteste(); return; }
         retour.innerHTML = '<p class="contrainte">Ce n\'est pas ça. Il te reste un essai.</p>';
       } else if (ia) relireSurDemande(r);
       boutons();
+      if (!r.erreur) conteste();
     }
     function relireSurDemande(r) {
       const z = elt('<p class="relire"><button type="button" class="b aide"><span class="aide-t">' + Tope.svg('repos') + '</span>Demander à Tôpe de relire</button><small></small></p>'), c = IA.credits();
       $('small', z).textContent = '1 demande d\'IA.' + (c.large ? '' : ' Il t\'en reste ' + (c.sur || !c.reste ? '' : 'environ ') + c.reste + '.');
       $('button', z).onclick = () => { z.remove(); demandeIA(r); };
       retour.append(z);
+    }
+
+    /* ---------- La correction s'est trompée ? L'élève, ou Tôpe sur demande, tranche ---------- */
+    const PAR = { moi: 'Comptée juste, à ta demande.', ia: 'Comptée juste : Tôpe a validé ta réponse.' };
+    const parQui = (qui) => elt('<p class="valide-par">' + ico('coche') + PAR[qui] + '</p>');
+    function conteste() {
+      if (o.libre || R.vu || !(mode === 'exo' || (mode === 'copie' && o.conteste)) || vide(q, ed ? ed.valeur() : R.v)) return;
+      const z = elt('<div class="conteste"><p>La correction s\'est trompée ?</p><div class="c-bt"><button type="button" class="b leger" data-moi>' + ico('coche') + 'J\'ai eu juste</button><button type="button" class="b aide" data-ia><span class="aide-t">' + Tope.svg('repos') + '</span>Demander à Tôpe de valider</button></div><small></small></div>');
+      const moi = $('[data-moi]', z), ia = $('[data-ia]', z), note = $('small', z);
+      if (IA.active()) { const c = IA.credits(); note.textContent = 'Tôpe : 1 demande d\'IA.' + (c.large || c.reste === null ? '' : ' Il t\'en reste ' + (c.sur ? '' : 'environ ') + c.reste + '.'); }
+      moi.onclick = async () => {
+        if (!(await UI.confirme('Compter cette question juste ?', '<p>Fais-le si ta réponse est vraiment correcte et que la correction s\'est trompée. La question sera marquée « comptée juste, à ta demande ».</p>', 'C\'était juste'))) return;
+        z.remove(); accepte('moi');
+      };
+      ia.onclick = async () => {
+        if (!IA.active()) { Pages.proposeIA('Pour vérifier ta réponse, il me faut une IA.'); return; }
+        const t = ia.innerHTML;
+        ia.disabled = moi.disabled = true; ia.innerHTML = attend('Tôpe vérifie…'); note.textContent = '';
+        try {
+          if (ed && mode === 'exo') R.v = ed.valeur();
+          const c = await corrige(ex, i, R);
+          if (c && c.res && c.res.panne) throw new Error(c.res.erreur.message);
+          const v = await IA.tranche(ex, q, R.v, c && c.res, { code: src });
+          const avis = elt('<div class="stylo"><h4>' + Tope.svg(v.juste ? 'content' : 'pense') + 'Tôpe</h4>' + MD.rendre(v.raison || (v.juste ? 'Ta réponse est juste.' : 'Ce n\'est pas encore juste.')) + '</div>');
+          z.before(avis);
+          if (v.juste) { z.remove(); accepte('ia'); return; }
+          Son.joue('moyen');
+          ia.remove(); moi.disabled = false;
+          $('p', z).textContent = 'Tôpe pense que ce n\'est pas encore juste. Tu peux quand même la compter juste si tu as bien vérifié.';
+        } catch (e) { ia.disabled = moi.disabled = false; ia.innerHTML = t; note.textContent = e.message; }
+      };
+      retour.append(z);
+    }
+    function accepte(qui) {
+      Son.joue('juste');
+      if (mode === 'copie') { o.conteste(qui); return; }
+      const deja = R.fini;
+      R.valide = qui; R.fini = true; R.note = Math.max(R.note || 0, valeur());
+      marque(1);
+      if (!ed) $$('.contrainte', retour).forEach((x) => x.remove());
+      retour.append(parQui(qui));
+      if (!$('.corrige', retour)) retour.append(repliable(false, ed ? 'Comparer avec le corrigé' : 'Corrigé'));
+      garde(); boutons();
+      if (o.fini) o.fini(i, R, deja);
     }
 
     /* Sans IA : la réponse type s'affiche et l'élève se note lui-même */
@@ -358,11 +404,14 @@
       if (r && q.type === 'code') retour.insertAdjacentHTML('beforeend', rendTests(r));
       if (r && q.type === 'sql') retour.insertAdjacentHTML('beforeend', r.erreur ? rendErreur(r.erreur) : (r.remarque ? '<p class="contrainte">' + esc(r.remarque) + '</p>' : '') + rendTable(r.colonnes, r.lignes));
       if (r && r.sortie !== undefined && q.type === 'sortie') R.sortie = r.sortie;
-      retour.append(repliable((c.note || 0) < 0.8));
+      if (c.valide) retour.append(parQui(c.valide)); else if (!c.vide && !c.attente && (c.note || 0) < 0.8 && !(r && r.erreur)) conteste();
+      retour.append(repliable((c.note || 0) < 0.8 && !c.valide));
     } else if (R.fini && mode === 'exo') {
       marque(R.vu ? 0 : R.note >= 0.4 && !R.auto && q.type !== 'texte' ? 1 : R.note || 0, R.vu ? 'à revoir' : undefined);
       if (R.com) retour.insertAdjacentHTML('beforeend', rendCommentaire(R.com));
+      if (R.valide) retour.append(parQui(R.valide));
       retour.append(repliable(false));
+      if (!R.valide && !R.vu && !R.auto && (q.type === 'texte' ? (R.note || 0) < 0.8 : (R.note || 0) < 0.4)) conteste();
     }
     boutons();
     return { el: racine, R, q, ed, focus: () => { const f = $('textarea,input', racine); if (f) f.focus({ preventScroll: true }); } };

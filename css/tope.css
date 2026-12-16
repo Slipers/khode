@@ -179,3 +179,12 @@ body:has(#charge:not(.parti)) { overflow: hidden; }
 .exo-t .demande { margin: 6px 0 0; color: var(--encre2); font-size: .95rem; }
 .ia-c .b.large { margin-top: 8px; }
 .fil-ia .bulle .b.plein { margin-top: 4px; }
+
+/* ---------- La correction s'est trompée ? ---------- */
+.conteste { margin-top: 14px; padding: 10px 14px 12px; border: 1.5px dashed var(--ligne); border-radius: var(--r); }
+.conteste p { margin: 0 0 8px; font-size: .94rem; color: var(--encre2); }
+.conteste .c-bt { display: flex; flex-wrap: wrap; gap: 8px; }
+.conteste small { display: block; margin-top: 6px; color: var(--encre2); } .conteste small:empty { display: none; }
+.valide-par { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-weight: 600; color: var(--vert, inherit); font-size: .94rem; }
+.valide-par svg { width: 18px; height: 18px; flex: none; }
+.q-retour .stylo + .conteste { margin-top: 10px; }
