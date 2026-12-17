@@ -6,18 +6,32 @@
   P.quitte = () => { clearInterval(chrono); clearTimeout(veille); chrono = null; document.body.classList.remove('en-seance'); };
 
   /* ---------- Un exercice, question par question ---------- */
+  P.recommenceExo = function (zone, ex, o) {
+    Balade.arrete(true);
+    Donnees.oublieReponses(ex.id);
+    P.rendExo(zone, ex, Object.assign({}, o, { neuf: true }));
+    const h = zone.getBoundingClientRect().top + scrollY - 90;
+    if (scrollY > h) scrollTo(0, Math.max(0, h));
+  };
   P.rendExo = function (zone, ex, o) {
     const refait = o.neuf, t0 = Date.now();
-    zone.innerHTML = '<article class="feuille copie"><header class="exo-t"><p class="surtitre">' + (ex.genre ? (ex.genre === 'ds' ? 'Mini-DS' : 'Problème') + ' · ' + ex.duree + ' min' : esc(Contenu.mods[ex.mod].titre) + ' · niveau ' + ex.niveau + (ex.ia ? ' · créé par l\'IA' : '') + (ex.source ? ' · d\'après le TP de cours' : '')) + '</p><h1>' + esc(ex.titre) + '</h1>' + (ex.demande ? '<p class="demande">Ta demande : « ' + esc(ex.demande) + ' »</p>' : '') + '</header>' +
+    zone.innerHTML = '<article class="feuille copie"><header class="exo-t"><div class="exo-haut"><p class="surtitre">' + (ex.genre ? (ex.genre === 'ds' ? 'Mini-DS' : 'Problème') + ' · ' + ex.duree + ' min' : esc(Contenu.mods[ex.mod].titre) + ' · niveau ' + ex.niveau + (ex.ia ? ' · créé par l\'IA' : '') + (ex.source ? ' · d\'après le TP de cours' : '')) + '</p><button type="button" class="b leger petit-b recommence-exo" hidden title="Effacer tes réponses et repartir de zéro">' + ico('recommence') + 'Recommencer</button></div><h1>' + esc(ex.titre) + '</h1>' + (ex.demande ? '<p class="demande">Ta demande : « ' + esc(ex.demande) + ' »</p>' : '') + '</header>' +
       (ex.intro ? '<div class="exo-i txt">' + MD.rendre(ex.intro) + '</div>' : '') + (ex.fourni ? '<div class="exo-i"><p class="petit">Code fourni, déjà exécuté :</p><pre class="code"><code>' + MD.colore(ex.fourni) + '</code></pre></div>' : '') +
       (ex.questions.some((q) => q.type === 'sql') ? P.schemaSQL(ex) : '') + '<div class="questions"></div><footer class="exo-f"></footer></article>';
     const qs = $('.questions', zone), pied = $('.exo-f', zone), faits = new Set();
     const cases = ex.questions.map((q, i) => {
-      const c = Question.cree(ex, i, { mode: 'exo', neuf: refait, fini: (k, R, revu) => { faits.add(k); if (revu && clos) revise(); else etat(k); } });
+      const c = Question.cree(ex, i, { mode: 'exo', neuf: refait, change: () => { rec.hidden = false; }, fini: (k, R, revu) => { rec.hidden = false; faits.add(k); if (revu && clos) revise(); else etat(k); } });
       if (c.R.fini) faits.add(i);
       qs.append(c.el);
       return c;
     });
+    /* Recommencer quand on veut : on efface les réponses et on repart d'une copie blanche */
+    const rec = $('.recommence-exo', zone);
+    rec.hidden = !cases.some((c) => c.R.fini || c.R.essais > 0 || (c.R.v !== undefined && String(c.R.v).trim() !== '' && String(c.R.v).trim() !== String(c.q.depart || '').trim()));
+    rec.onclick = async () => {
+      if (!(await UI.confirme('Recommencer cet exercice ?', '<p>Tes réponses sont effacées et tu repars d\'une copie blanche. Ton meilleur résultat reste dans ton suivi.</p>', 'Recommencer'))) return;
+      P.recommenceExo(zone, ex, o);
+    };
     let clos = false;
     function etat(k) {
       const n = faits.size, N = cases.length;
@@ -76,7 +90,7 @@
           if (ex.genre) { const r = Moteur.noteDS({ ex: ex.id, titre: ex.titre, genre: ex.genre, mods: ex.mods, note: score * 20, libre: true, n: ex.questions.length, s: i.secondes }); h = '<div class="bilan juste"><p class="manus">' + UI.nombre(score * 20) + '/20</p><div><p><strong>+' + r.xp + ' XP</strong></p></div></div>'; P.feteBadges(r.badges); } else { const r = Moteur.resultat(ex, score); h = bilan(r, ex, score, true); P.feteBadges(r.badges); }
         }
         pied.innerHTML = h + '<div class="rangee"><button class="b" data-r>' + ico('recommence') + 'Refaire</button><a class="b plein" href="' + retour + '">Terminer</a></div>';
-        $('[data-r]', pied).onclick = () => { lance(true); scrollTo(0, 0); };
+        $('[data-r]', pied).onclick = () => { Balade.arrete(true); Donnees.oublieReponses(ex.id); lance(true); scrollTo(0, 0); };
       },
     });
     lance(false);

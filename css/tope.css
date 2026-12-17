@@ -188,3 +188,11 @@ body:has(#charge:not(.parti)) { overflow: hidden; }
 .valide-par { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-weight: 600; color: var(--vert, inherit); font-size: .94rem; }
 .valide-par svg { width: 18px; height: 18px; flex: none; }
 .q-retour .stylo + .conteste { margin-top: 10px; }
+
+/* ---------- Recommencer ---------- */
+.exo-haut { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.exo-haut .surtitre { margin-top: 6px; }
+.recommence-exo { flex: none; }
+.recommence-exo[hidden] { display: none; }
+.sec-t { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.page section .sec-t > h2 { margin: 0; }

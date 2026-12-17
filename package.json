@@ -1,6 +1,6 @@
 {
   "name": "khode",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "Khôde : s'entraîner à l'informatique de prépa (ITC)",
   "type": "module",

@@ -126,6 +126,8 @@
     touche: () => { D.t.seance = Date.now(); sauve(); },
     note: (ex, i, v) => { const r = D.rep[ex] = D.rep[ex] || { q: {} }; r.q[i] = v; r.t = Date.now(); sauve(true); },
     reponses: (ex) => (D.rep[ex] || { q: {} }).q,
+    /* Repartir d'une copie blanche. Une trace datée, sinon un autre appareil ferait revenir les réponses */
+    oublieReponses: (ids) => { const t = Date.now(); [].concat(ids).forEach((id) => { D.rep[id] = { q: {}, t }; }); sauve(); },
     /* À la déconnexion : la clé reste sur le compte, pas sur cet appareil */
     oublieIA: () => { D.ia = {}; },
     efface: () => { const r = D.reglages, ia = D.ia, conso = D.conso; D = NEUF(); D.reglages = r; D.ia = ia; D.conso = conso; D.raz = Date.now(); D.t = { reglages: Date.now(), seance: Date.now() }; ecrit(); sauve(); },

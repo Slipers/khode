@@ -151,7 +151,7 @@
     app.innerHTML = '<div class="page module"><a class="fil" href="#/">' + ico('retour') + 'Parcours</a><header class="page-t"><h1>' + esc(M.titre) + '</h1><p>' + esc(M.objectif || M.court) + '</p><div class="mod-etat">' + pastilles(id) + '<span>' + (m.t ? 'Niveau ' + m.niv + ' sur 5' : 'Pas encore commencé') + '</span></div></header>' +
       '<div class="rangee"><button class="b plein" data-go>Faire une séance' + ico('fleche') + '</button><a class="b" href="#/cours/' + id + '">' + ico('livre') + (m.cours ? 'Revoir le cours' : 'Lire le cours') + '</a><a class="b" href="#/fiches/' + id + '">Fiche</a></div>' +
       (M.avant.length ? '<p class="petit">À connaître avant : ' + M.avant.filter((x) => Contenu.mods[x]).map((x) => '<a href="#/module/' + x + '">' + esc(Contenu.mods[x].titre) + '</a>').join(', ') + '</p>' : '') +
-      '<section><h2>Exercices</h2><ol class="liste">' + exos.slice().sort((a, b) => a.niveau - b.niveau).map((e) => {
+      '<section><div class="sec-t"><h2>Exercices</h2>' + (exos.some((e) => Object.keys(Donnees.reponses(e.id)).length) || m.niv > 1 ? '<button class="b leger petit-b" data-raz>' + ico('recommence') + 'Recommencer le module</button>' : '') + '</div><ol class="liste">' + exos.slice().sort((a, b) => a.niveau - b.niveau).map((e) => {
         const r = Donnees.d.exos[e.id];
         return '<li><a href="#/exo/' + encodeURIComponent(e.id) + '"><span class="l-niv" title="Niveau ' + e.niveau + '">' + e.niveau + '</span><span class="l-t">' + esc(e.titre) + (e.ia ? ' <small>créé par l\'IA</small>' : '') + (e.source ? ' <small>TP de cours</small>' : '') + '</span><span class="l-q">' + e.questions.length + ' question' + UI.s(e.questions.length) + '</span><span class="l-e ' + (!r ? '' : r.mieux >= 0.8 ? 'juste' : 'moyen') + '">' + (!r ? '' : r.mieux >= 0.8 ? 'réussi' : 'à revoir') + '</span></a></li>';
       }).join('') + '</ol><button class="b" data-ia>' + ico('plus') + 'Un exercice sur mesure, par Tôpe</button></section>' +
@@ -159,6 +159,25 @@
       (suiv && Contenu.mods[suiv] ? '<p class="suivant">Ensuite : <a href="#/module/' + suiv + '">' + esc(Contenu.mods[suiv].titre) + '</a></p>' : '') + '</div>';
     $('[data-go]', app).onclick = () => { Moteur.creeSeance([id], { nb: Donnees.reglages().nbExos || 5 }); Route.va('#/seance'); };
     $('[data-ia]', app).onclick = () => P.inventer({ mod: id });
+    /* Recommencer tout le module, comme une feuille de TD neuve */
+    const raz = $('[data-raz]', app);
+    if (raz) raz.onclick = () => {
+      const faits = exos.filter((e) => Object.keys(Donnees.reponses(e.id)).length).length;
+      UI.fenetre({
+        titre: 'Recommencer « ' + M.titre + ' »',
+        html: '<p>' + (faits ? 'Tes réponses aux ' + faits + ' exercice' + UI.s(faits) + ' déjà commencé' + UI.s(faits) + ' sont effacées : tu retrouves la feuille vierge, comme un TD neuf.' : 'Tu n\'as pas de réponse enregistrée dans ce module.') + ' Ton XP et tes meilleurs résultats sont gardés.</p>' +
+          (m.niv > 1 ? '<label class="inter"><input type="checkbox" id="r-niv"' + (faits ? '' : ' checked') + '><span class="bouton-i" aria-hidden="true"></span><span>Remettre aussi le niveau à 1<small>Tu es au niveau ' + m.niv + '. Les séances repartiront des exercices faciles.</small></span></label>' : ''),
+        boutons: [{ nom: 'Annuler' }, { nom: 'Recommencer', genre: 'plein', fait: (f) => {
+          const niv = $('#r-niv', f.el);
+          if (!faits && !(niv && niv.checked)) return;
+          Donnees.oublieReponses(exos.map((e) => e.id));
+          if (niv && niv.checked) Moteur.ecritMod(id, { niv: 1, jauge: 0, rates: 0, max: false });
+          Donnees.sauve();
+          UI.toast('« ' + M.titre + ' » remis à neuf' + (niv && niv.checked ? ', niveau 1' : '') + '.', 'juste');
+          P.module(app, id);
+        } }],
+      });
+    };
   };
   /* Un exercice sur mesure : l'élève dit sur quoi, choisit la section et le niveau.
      o : { mod, theme, apres(ex) : sinon on ouvre l'exercice } */
